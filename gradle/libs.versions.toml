@@ -1,0 +1,46 @@
+[versions]
+robolectric = "4.17"
+agp = "9.4.0"
+android-compile = "37"
+android-min = "26"
+android-target = "37"
+kotlin = "2.4.20"
+coroutines = "1.11.0"
+compose = "1.12.0"
+material3 = "1.11.0-alpha07"
+activity = "1.13.0"
+lifecycle = "2.11.0"
+max-android = "13.6.4"
+max-ios = "13.7.0"
+ios-checksum = "4257176c53a3a8acc9db38ace78c366570be701bc0791a93d1e24ac47ef12e30"
+ump-android = "4.0.0"
+ump-ios = "3.1.0"
+ump-checksum = "90fe6bf3b0f4ce0d0199628c0871de58b6f673375148b98d52348aecc86db231"
+ios-sdk = "15.0"
+ios-compose-test = "18.0"
+maven-publish = "0.37.0"
+
+[libraries]
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+kotlin-gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+max-android = { module = "com.applovin:applovin-sdk", version.ref = "max-android" }
+ump-android = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump-android" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+lifecycle-runtime = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+
+[plugins]
+android-app = { id = "com.android.application", version.ref = "agp" }
+android-kmp = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publish" }

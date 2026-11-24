@@ -1,0 +1,171 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        A10000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MaxCmpIosApp.swift; sourceTree = "<group>"; };
+        A10000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = MaxCmp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A10000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = App/Info.plist; sourceTree = "<group>"; };
+        A10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AdConfiguration.xcconfig; sourceTree = "<group>"; };
+        A10000000000000000000005 = {isa = PBXBuildFile; fileRef = A10000000000000000000001; };
+        A10000000000000000000006 = {isa = PBXBuildFile; productRef = A10000000000000000000024; };
+        A10000000000000000000007 = {isa = PBXBuildFile; productRef = A10000000000000000000025; };
+        A10000000000000000000008 = {
+            isa = PBXGroup;
+            children = (A10000000000000000000001, A10000000000000000000003, A10000000000000000000004, A10000000000000000000009);
+            sourceTree = "<group>";
+        };
+        A10000000000000000000009 = {
+            isa = PBXGroup;
+            children = (A10000000000000000000002);
+            name = Products;
+            sourceTree = "<group>";
+        };
+        A10000000000000000000010 = {
+            isa = PBXProject;
+            attributes = {BuildIndependentTargetsInParallel = YES; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600;};
+            buildConfigurationList = A10000000000000000000018;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            knownRegions = (en, Base);
+            mainGroup = A10000000000000000000008;
+            packageReferences = (A10000000000000000000022, A10000000000000000000023);
+            productRefGroup = A10000000000000000000009;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A10000000000000000000011);
+        };
+        A10000000000000000000011 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A10000000000000000000019;
+            buildPhases = (A10000000000000000000012, A10000000000000000000013, A10000000000000000000014, A10000000000000000000015);
+            buildRules = ();
+            dependencies = ();
+            name = MaxCmp;
+            packageProductDependencies = (A10000000000000000000024, A10000000000000000000025);
+            productName = MaxCmp;
+            productReference = A10000000000000000000002;
+            productType = "com.apple.product-type.application";
+        };
+        A10000000000000000000012 = {
+            isa = PBXShellScriptBuildPhase;
+            alwaysOutOfDate = 1;
+            buildActionMask = 2147483647;
+            files = ();
+            name = "Build Shared Kotlin Framework";
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "set -eu\ncd \"$SRCROOT/..\"\n./gradlew -p \"${MAX_CMP_GRADLE_ROOT:-.}\" :shared:embedAndSignAppleFrameworkForXcode\n";
+        };
+        A10000000000000000000013 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (A10000000000000000000005);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        A10000000000000000000014 = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = (A10000000000000000000006, A10000000000000000000007);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        A10000000000000000000015 = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        A10000000000000000000016 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.1; SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-Onone";};
+            name = Debug;
+        };
+        A10000000000000000000017 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.1; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule;};
+            name = Release;
+        };
+        A10000000000000000000018 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A10000000000000000000016, A10000000000000000000017);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A10000000000000000000019 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A10000000000000000000020, A10000000000000000000021);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A10000000000000000000020 = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = A10000000000000000000004;
+            buildSettings = {
+                ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = App/Info.plist;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+                MARKETING_VERSION = 1.0.0;
+                OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", "JavaScriptCore");
+                PRODUCT_BUNDLE_IDENTIFIER = dev.garbage.max.cmp.app;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        A10000000000000000000021 = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = A10000000000000000000004;
+            buildSettings = {
+                ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = App/Info.plist;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+                MARKETING_VERSION = 1.0.0;
+                OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", "JavaScriptCore");
+                PRODUCT_BUNDLE_IDENTIFIER = dev.garbage.max.cmp.app;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+        A10000000000000000000022 = {
+            isa = XCRemoteSwiftPackageReference;
+            repositoryURL = "https://github.com/AppLovin/AppLovin-MAX-Swift-Package.git";
+            requirement = {kind = exactVersion; version = 13.7.0;};
+        };
+        A10000000000000000000023 = {
+            isa = XCRemoteSwiftPackageReference;
+            repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git";
+            requirement = {kind = exactVersion; version = 3.1.0;};
+        };
+        A10000000000000000000024 = {
+            isa = XCSwiftPackageProductDependency;
+            package = A10000000000000000000022;
+            productName = AppLovinSDK;
+        };
+        A10000000000000000000025 = {
+            isa = XCSwiftPackageProductDependency;
+            package = A10000000000000000000023;
+            productName = GoogleUserMessagingPlatform;
+        };
+    };
+    rootObject = A10000000000000000000010;
+}

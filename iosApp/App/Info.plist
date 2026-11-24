@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>MaxSdkKey</key>
+    <string>$(MAX_APP_SDK_KEY)</string>
+    <key>MaxBannerUnit</key>
+    <string>$(MAX_APP_BANNER)</string>
+    <key>MaxInterstitialUnit</key>
+    <string>$(MAX_APP_INTERSTITIAL)</string>
+    <key>MaxRewardedUnit</key>
+    <string>$(MAX_APP_REWARDED)</string>
+    <key>MaxNativeUnit</key>
+    <string>$(MAX_APP_NATIVE)</string>
+    <key>MaxAppOpenUnit</key>
+    <string>$(MAX_APP_APP_OPEN)</string>
+    <key>MaxTestDevices</key>
+    <string>$(MAX_APP_TEST_DEVICE_IDS)</string>
+    <key>GADApplicationIdentifier</key>
+    <string>$(MAX_APP_UMP_APP_ID)</string>
+    <key>UmpTestDevices</key>
+    <string>$(MAX_APP_UMP_TEST_DEVICE_IDS)</string>
+    <key>NSUserTrackingUsageDescription</key>
+    <string>Your permission enables personalized advertising in this verification app.</string>
+</dict>
+</plist>

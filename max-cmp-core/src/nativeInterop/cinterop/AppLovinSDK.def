@@ -1,0 +1,4 @@
+language = Objective-C
+modules = AppLovinSDK
+package = dev.garbage.max.cmp.interop.applovin
+userSetupHint = Add the compatible AppLovinSDK Swift package to your Xcode app. For standalone Kotlin/Native test executables, apply the MAX CMP iOS Gradle plugin.

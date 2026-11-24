@@ -1,0 +1,210 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.garbage.max.cmp:max-cmp-compose>
+final enum class dev.garbage.max.cmp.compose/MaxDiagnosticGroup : kotlin/Enum<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> { // dev.garbage.max.cmp.compose/MaxDiagnosticGroup|null[0]
+    enum entry Interaction // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Interaction|null[0]
+    enum entry Lifecycle // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Lifecycle|null[0]
+    enum entry Load // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Load|null[0]
+    enum entry Revenue // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Revenue|null[0]
+    enum entry Reward // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Reward|null[0]
+
+    final val entries // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.garbage.max.cmp.compose/MaxDiagnosticGroup // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.values|values#static(){}[0]
+}
+
+final enum class dev.garbage.max.cmp.compose/MaxDiagnosticSeverity : kotlin/Enum<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> { // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity|null[0]
+    enum entry Error // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.Error|null[0]
+    enum entry Info // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.Info|null[0]
+    enum entry Warning // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.Warning|null[0]
+
+    final val entries // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.garbage.max.cmp.compose/MaxDiagnosticSeverity // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> // dev.garbage.max.cmp.compose/MaxDiagnosticSeverity.values|values#static(){}[0]
+}
+
+abstract interface dev.garbage.max.cmp.compose/MaxAdRenderer { // dev.garbage.max.cmp.compose/MaxAdRenderer|null[0]
+    abstract fun Banner(dev.garbage.max.cmp/MaxBannerControl, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // dev.garbage.max.cmp.compose/MaxAdRenderer.Banner|Banner(dev.garbage.max.cmp.MaxBannerControl;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun NativeSlot(dev.garbage.max.cmp/MaxNativeFeedControl, kotlin/String, androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // dev.garbage.max.cmp.compose/MaxAdRenderer.NativeSlot|NativeSlot(dev.garbage.max.cmp.MaxNativeFeedControl;kotlin.String;androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+sealed interface dev.garbage.max.cmp.compose/MaxDiagnosticEntry { // dev.garbage.max.cmp.compose/MaxDiagnosticEntry|null[0]
+    abstract val receivedAt // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.receivedAt|{}receivedAt[0]
+        abstract fun <get-receivedAt>(): kotlin.time/Instant? // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.receivedAt.<get-receivedAt>|<get-receivedAt>(){}[0]
+    abstract val sequence // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.sequence|{}sequence[0]
+        abstract fun <get-sequence>(): kotlin/Long // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.sequence.<get-sequence>|<get-sequence>(){}[0]
+
+    final class AdEvent : dev.garbage.max.cmp.compose/MaxDiagnosticEntry { // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent|null[0]
+        constructor <init>(dev.garbage.max.cmp/MaxAdEvent, kotlin/Long = ..., kotlin.time/Instant? = ...) // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.<init>|<init>(dev.garbage.max.cmp.MaxAdEvent;kotlin.Long;kotlin.time.Instant?){}[0]
+
+        final val event // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.event|{}event[0]
+            final fun <get-event>(): dev.garbage.max.cmp/MaxAdEvent // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.event.<get-event>|<get-event>(){}[0]
+        final val receivedAt // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.receivedAt|{}receivedAt[0]
+            final fun <get-receivedAt>(): kotlin.time/Instant? // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.receivedAt.<get-receivedAt>|<get-receivedAt>(){}[0]
+        final val sequence // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.sequence|{}sequence[0]
+            final fun <get-sequence>(): kotlin/Long // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.sequence.<get-sequence>|<get-sequence>(){}[0]
+
+        final fun component1(): dev.garbage.max.cmp/MaxAdEvent // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.component1|component1(){}[0]
+        final fun component2(): kotlin/Long // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.component2|component2(){}[0]
+        final fun component3(): kotlin.time/Instant? // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.component3|component3(){}[0]
+        final fun copy(dev.garbage.max.cmp/MaxAdEvent = ..., kotlin/Long = ..., kotlin.time/Instant? = ...): dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.copy|copy(dev.garbage.max.cmp.MaxAdEvent;kotlin.Long;kotlin.time.Instant?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.AdEvent.toString|toString(){}[0]
+    }
+
+    final class Load : dev.garbage.max.cmp.compose/MaxDiagnosticEntry { // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load|null[0]
+        constructor <init>(dev.garbage.max.cmp/MaxLoadTelemetry, kotlin/Long = ..., kotlin.time/Instant? = ...) // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.<init>|<init>(dev.garbage.max.cmp.MaxLoadTelemetry;kotlin.Long;kotlin.time.Instant?){}[0]
+
+        final val receivedAt // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.receivedAt|{}receivedAt[0]
+            final fun <get-receivedAt>(): kotlin.time/Instant? // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.receivedAt.<get-receivedAt>|<get-receivedAt>(){}[0]
+        final val sequence // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.sequence|{}sequence[0]
+            final fun <get-sequence>(): kotlin/Long // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.sequence.<get-sequence>|<get-sequence>(){}[0]
+        final val telemetry // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.telemetry|{}telemetry[0]
+            final fun <get-telemetry>(): dev.garbage.max.cmp/MaxLoadTelemetry // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.telemetry.<get-telemetry>|<get-telemetry>(){}[0]
+
+        final fun component1(): dev.garbage.max.cmp/MaxLoadTelemetry // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.component1|component1(){}[0]
+        final fun component2(): kotlin/Long // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.component2|component2(){}[0]
+        final fun component3(): kotlin.time/Instant? // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.component3|component3(){}[0]
+        final fun copy(dev.garbage.max.cmp/MaxLoadTelemetry = ..., kotlin/Long = ..., kotlin.time/Instant? = ...): dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.copy|copy(dev.garbage.max.cmp.MaxLoadTelemetry;kotlin.Long;kotlin.time.Instant?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticEntry.Load.toString|toString(){}[0]
+    }
+}
+
+final class dev.garbage.max.cmp.compose/MaxDiagnosticFilter { // dev.garbage.max.cmp.compose/MaxDiagnosticFilter|null[0]
+    constructor <init>(dev.garbage.max.cmp.compose/MaxDiagnosticSeverity? = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., dev.garbage.max.cmp.compose/MaxDiagnosticGroup? = ..., kotlin/String = ..., kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> = ..., kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> = ...) // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.<init>|<init>(dev.garbage.max.cmp.compose.MaxDiagnosticSeverity?;kotlin.String;kotlin.String;kotlin.Boolean;dev.garbage.max.cmp.compose.MaxDiagnosticGroup?;kotlin.String;kotlin.collections.Set<dev.garbage.max.cmp.compose.MaxDiagnosticGroup>;kotlin.collections.Set<dev.garbage.max.cmp.compose.MaxDiagnosticSeverity>){}[0]
+
+    final val eventType // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.eventType|{}eventType[0]
+        final fun <get-eventType>(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.eventType.<get-eventType>|<get-eventType>(){}[0]
+    final val group // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.group|{}group[0]
+        final fun <get-group>(): dev.garbage.max.cmp.compose/MaxDiagnosticGroup? // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.group.<get-group>|<get-group>(){}[0]
+    final val groups // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.groups|{}groups[0]
+        final fun <get-groups>(): kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.groups.<get-groups>|<get-groups>(){}[0]
+    final val loadsOnly // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.loadsOnly|{}loadsOnly[0]
+        final fun <get-loadsOnly>(): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.loadsOnly.<get-loadsOnly>|<get-loadsOnly>(){}[0]
+    final val placement // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.placement|{}placement[0]
+        final fun <get-placement>(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.placement.<get-placement>|<get-placement>(){}[0]
+    final val severities // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.severities|{}severities[0]
+        final fun <get-severities>(): kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.severities.<get-severities>|<get-severities>(){}[0]
+    final val severity // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.severity|{}severity[0]
+        final fun <get-severity>(): dev.garbage.max.cmp.compose/MaxDiagnosticSeverity? // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.severity.<get-severity>|<get-severity>(){}[0]
+    final val tag // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.tag|{}tag[0]
+        final fun <get-tag>(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.tag.<get-tag>|<get-tag>(){}[0]
+
+    final fun component1(): dev.garbage.max.cmp.compose/MaxDiagnosticSeverity? // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component4|component4(){}[0]
+    final fun component5(): dev.garbage.max.cmp.compose/MaxDiagnosticGroup? // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component5|component5(){}[0]
+    final fun component6(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.component8|component8(){}[0]
+    final fun copy(dev.garbage.max.cmp.compose/MaxDiagnosticSeverity? = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., dev.garbage.max.cmp.compose/MaxDiagnosticGroup? = ..., kotlin/String = ..., kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> = ..., kotlin.collections/Set<dev.garbage.max.cmp.compose/MaxDiagnosticSeverity> = ...): dev.garbage.max.cmp.compose/MaxDiagnosticFilter // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.copy|copy(dev.garbage.max.cmp.compose.MaxDiagnosticSeverity?;kotlin.String;kotlin.String;kotlin.Boolean;dev.garbage.max.cmp.compose.MaxDiagnosticGroup?;kotlin.String;kotlin.collections.Set<dev.garbage.max.cmp.compose.MaxDiagnosticGroup>;kotlin.collections.Set<dev.garbage.max.cmp.compose.MaxDiagnosticSeverity>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.hashCode|hashCode(){}[0]
+    final fun matches(dev.garbage.max.cmp.compose/MaxDiagnosticEntry): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.matches|matches(dev.garbage.max.cmp.compose.MaxDiagnosticEntry){}[0]
+    final fun toString(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticFilter.toString|toString(){}[0]
+}
+
+final class dev.garbage.max.cmp.compose/MaxDiagnosticPlacement { // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement|null[0]
+    constructor <init>(dev.garbage.max.cmp/MaxFormat, dev.garbage.max.cmp/MaxPlacement) // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.<init>|<init>(dev.garbage.max.cmp.MaxFormat;dev.garbage.max.cmp.MaxPlacement){}[0]
+
+    final val format // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.format|{}format[0]
+        final fun <get-format>(): dev.garbage.max.cmp/MaxFormat // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.format.<get-format>|<get-format>(){}[0]
+    final val placement // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.placement|{}placement[0]
+        final fun <get-placement>(): dev.garbage.max.cmp/MaxPlacement // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.placement.<get-placement>|<get-placement>(){}[0]
+
+    final fun component1(): dev.garbage.max.cmp/MaxFormat // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.component1|component1(){}[0]
+    final fun component2(): dev.garbage.max.cmp/MaxPlacement // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.component2|component2(){}[0]
+    final fun copy(dev.garbage.max.cmp/MaxFormat = ..., dev.garbage.max.cmp/MaxPlacement = ...): dev.garbage.max.cmp.compose/MaxDiagnosticPlacement // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.copy|copy(dev.garbage.max.cmp.MaxFormat;dev.garbage.max.cmp.MaxPlacement){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.garbage.max.cmp.compose/MaxDiagnosticPlacement.toString|toString(){}[0]
+}
+
+final class dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder { // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Function0<kotlin.time/Instant> = ...) // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.<init>|<init>(kotlin.Int;kotlin.Function0<kotlin.time.Instant>){}[0]
+
+    final val capacity // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.capacity|{}capacity[0]
+        final fun <get-capacity>(): kotlin/Int // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.capacity.<get-capacity>|<get-capacity>(){}[0]
+    final val entries // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.entries|{}entries[0]
+        final fun <get-entries>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<dev.garbage.max.cmp.compose/MaxDiagnosticEntry>> // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.entries.<get-entries>|<get-entries>(){}[0]
+
+    final fun clear() // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.clear|clear(){}[0]
+    final suspend fun record() // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.record|record(){}[0]
+    final suspend fun record(dev.garbage.max.cmp/MaxAdSource) // dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder.record|record(dev.garbage.max.cmp.MaxAdSource){}[0]
+}
+
+final class dev.garbage.max.cmp.compose/MaxPlacements { // dev.garbage.max.cmp.compose/MaxPlacements|null[0]
+    constructor <init>(kotlin.collections/List<dev.garbage.max.cmp/MaxPlacement>) // dev.garbage.max.cmp.compose/MaxPlacements.<init>|<init>(kotlin.collections.List<dev.garbage.max.cmp.MaxPlacement>){}[0]
+
+    final fun get(kotlin/String): dev.garbage.max.cmp/MaxPlacement? // dev.garbage.max.cmp.compose/MaxPlacements.get|get(kotlin.String){}[0]
+}
+
+final val dev.garbage.max.cmp.compose/LocalMaxAdRenderer // dev.garbage.max.cmp.compose/LocalMaxAdRenderer|{}LocalMaxAdRenderer[0]
+    final fun <get-LocalMaxAdRenderer>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.garbage.max.cmp.compose/MaxAdRenderer?> // dev.garbage.max.cmp.compose/LocalMaxAdRenderer.<get-LocalMaxAdRenderer>|<get-LocalMaxAdRenderer>(){}[0]
+final val dev.garbage.max.cmp.compose/LocalMaxAdSource // dev.garbage.max.cmp.compose/LocalMaxAdSource|{}LocalMaxAdSource[0]
+    final fun <get-LocalMaxAdSource>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.garbage.max.cmp/MaxAdSource> // dev.garbage.max.cmp.compose/LocalMaxAdSource.<get-LocalMaxAdSource>|<get-LocalMaxAdSource>(){}[0]
+final val dev.garbage.max.cmp.compose/LocalMaxPlacements // dev.garbage.max.cmp.compose/LocalMaxPlacements|{}LocalMaxPlacements[0]
+    final fun <get-LocalMaxPlacements>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.garbage.max.cmp.compose/MaxPlacements> // dev.garbage.max.cmp.compose/LocalMaxPlacements.<get-LocalMaxPlacements>|<get-LocalMaxPlacements>(){}[0]
+final val dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_AdEvent$stableprop // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_AdEvent$stableprop|#static{}dev_garbage_max_cmp_compose_MaxDiagnosticEntry_AdEvent$stableprop[0]
+final val dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_Load$stableprop // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_Load$stableprop|#static{}dev_garbage_max_cmp_compose_MaxDiagnosticEntry_Load$stableprop[0]
+final val dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticFilter$stableprop // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticFilter$stableprop|#static{}dev_garbage_max_cmp_compose_MaxDiagnosticFilter$stableprop[0]
+final val dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticPlacement$stableprop // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticPlacement$stableprop|#static{}dev_garbage_max_cmp_compose_MaxDiagnosticPlacement$stableprop[0]
+final val dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticsRecorder$stableprop // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticsRecorder$stableprop|#static{}dev_garbage_max_cmp_compose_MaxDiagnosticsRecorder$stableprop[0]
+final val dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxPlacements$stableprop // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxPlacements$stableprop|#static{}dev_garbage_max_cmp_compose_MaxPlacements$stableprop[0]
+final val dev.garbage.max.cmp.compose/group // dev.garbage.max.cmp.compose/group|@dev.garbage.max.cmp.compose.MaxDiagnosticEntry{}group[0]
+    final fun (dev.garbage.max.cmp.compose/MaxDiagnosticEntry).<get-group>(): dev.garbage.max.cmp.compose/MaxDiagnosticGroup // dev.garbage.max.cmp.compose/group.<get-group>|<get-group>@dev.garbage.max.cmp.compose.MaxDiagnosticEntry(){}[0]
+final val dev.garbage.max.cmp.compose/loadTag // dev.garbage.max.cmp.compose/loadTag|@dev.garbage.max.cmp.compose.MaxDiagnosticEntry{}loadTag[0]
+    final fun (dev.garbage.max.cmp.compose/MaxDiagnosticEntry).<get-loadTag>(): kotlin/String? // dev.garbage.max.cmp.compose/loadTag.<get-loadTag>|<get-loadTag>@dev.garbage.max.cmp.compose.MaxDiagnosticEntry(){}[0]
+final val dev.garbage.max.cmp.compose/severity // dev.garbage.max.cmp.compose/severity|@dev.garbage.max.cmp.compose.MaxDiagnosticEntry{}severity[0]
+    final fun (dev.garbage.max.cmp.compose/MaxDiagnosticEntry).<get-severity>(): dev.garbage.max.cmp.compose/MaxDiagnosticSeverity // dev.garbage.max.cmp.compose/severity.<get-severity>|<get-severity>@dev.garbage.max.cmp.compose.MaxDiagnosticEntry(){}[0]
+
+final fun (dev.garbage.max.cmp/MaxAdEvent).dev.garbage.max.cmp.compose/diagnosticDetail(): kotlin/String // dev.garbage.max.cmp.compose/diagnosticDetail|diagnosticDetail@dev.garbage.max.cmp.MaxAdEvent(){}[0]
+final fun dev.garbage.max.cmp.compose/MaxBanner(dev.garbage.max.cmp/MaxPlacement, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxBannerSize?, dev.garbage.max.cmp/MaxBannerRefresh?, kotlin/Boolean, kotlin/Int, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxBanner|MaxBanner(dev.garbage.max.cmp.MaxPlacement;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxBannerSize?;dev.garbage.max.cmp.MaxBannerRefresh?;kotlin.Boolean;kotlin.Int;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxBanner(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxBannerConfiguration, androidx.compose.ui/Modifier?, kotlin/Boolean, kotlin/Int, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxBanner|MaxBanner(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxBannerConfiguration;androidx.compose.ui.Modifier?;kotlin.Boolean;kotlin.Int;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxBanner(dev.garbage.max.cmp/MaxPlacement, kotlin.time/Duration, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxBannerSize?, kotlin/Boolean, kotlin/Int, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxBanner|MaxBanner(dev.garbage.max.cmp.MaxPlacement;kotlin.time.Duration;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxBannerSize?;kotlin.Boolean;kotlin.Int;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxDiagnosticsLab(kotlin.collections/List<dev.garbage.max.cmp.compose/MaxDiagnosticPlacement>, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxConsentConfiguration?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxDiagnosticsLab|MaxDiagnosticsLab(kotlin.collections.List<dev.garbage.max.cmp.compose.MaxDiagnosticPlacement>;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxConsentConfiguration?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxDiagnosticsPanel(dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxDiagnosticsPanel|MaxDiagnosticsPanel(dev.garbage.max.cmp.compose.MaxDiagnosticsRecorder;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeAd(dev.garbage.max.cmp/MaxNativeLease, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxNativeLayout?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeAd|MaxNativeAd(dev.garbage.max.cmp.MaxNativeLease;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxNativeLayout?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeAd(dev.garbage.max.cmp/MaxNativeLease, dev.garbage.max.cmp.nativead/MaxNativeAdLayout, androidx.compose.ui/Modifier?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeAd|MaxNativeAd(dev.garbage.max.cmp.MaxNativeLease;dev.garbage.max.cmp.nativead.MaxNativeAdLayout;androidx.compose.ui.Modifier?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeAd(dev.garbage.max.cmp/MaxNativePool, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxNativeLayout?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeAd|MaxNativeAd(dev.garbage.max.cmp.MaxNativePool;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxNativeLayout?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeAd(dev.garbage.max.cmp/MaxNativePool, dev.garbage.max.cmp.nativead/MaxNativeAdLayout, androidx.compose.ui/Modifier?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeAd|MaxNativeAd(dev.garbage.max.cmp.MaxNativePool;dev.garbage.max.cmp.nativead.MaxNativeAdLayout;androidx.compose.ui.Modifier?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeAd(dev.garbage.max.cmp/MaxPlacement, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxNativeLayout?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeAd|MaxNativeAd(dev.garbage.max.cmp.MaxPlacement;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxNativeLayout?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeAd(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp.nativead/MaxNativeAdLayout, androidx.compose.ui/Modifier?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeAd|MaxNativeAd(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.nativead.MaxNativeAdLayout;androidx.compose.ui.Modifier?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeFeedSlot(dev.garbage.max.cmp/MaxNativeFeedControl?, kotlin/String, androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxNativeLayout?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeFeedSlot|MaxNativeFeedSlot(dev.garbage.max.cmp.MaxNativeFeedControl?;kotlin.String;androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxNativeLayout?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeFeedSlot(dev.garbage.max.cmp/MaxNativeFeedControl?, kotlin/String, dev.garbage.max.cmp.nativead/MaxNativeAdLayout, androidx.compose.ui/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeFeedSlot|MaxNativeFeedSlot(dev.garbage.max.cmp.MaxNativeFeedControl?;kotlin.String;dev.garbage.max.cmp.nativead.MaxNativeAdLayout;androidx.compose.ui.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxNativeLayoutPreview(dev.garbage.max.cmp.nativead/MaxNativeAdLayout, androidx.compose.ui/Modifier?, kotlin.collections/Map<dev.garbage.max.cmp.nativead/MaxNativeAsset, kotlin/String>?, kotlin/Double?, kotlin/Function1<dev.garbage.max.cmp.nativead/MaxNativeSlotStyle, androidx.compose.ui.text.font/FontFamily?>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxNativeLayoutPreview|MaxNativeLayoutPreview(dev.garbage.max.cmp.nativead.MaxNativeAdLayout;androidx.compose.ui.Modifier?;kotlin.collections.Map<dev.garbage.max.cmp.nativead.MaxNativeAsset,kotlin.String>?;kotlin.Double?;kotlin.Function1<dev.garbage.max.cmp.nativead.MaxNativeSlotStyle,androidx.compose.ui.text.font.FontFamily?>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/MaxSdkDiagnosticsPanel(androidx.compose.ui/Modifier?, dev.garbage.max.cmp/MaxAdManager?, dev.garbage.max.cmp/MaxConsentConfiguration?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.garbage.max.cmp.compose/MaxSdkDiagnosticsPanel|MaxSdkDiagnosticsPanel(androidx.compose.ui.Modifier?;dev.garbage.max.cmp.MaxAdManager?;dev.garbage.max.cmp.MaxConsentConfiguration?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_AdEvent$stableprop_getter(): kotlin/Int // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_AdEvent$stableprop_getter|dev_garbage_max_cmp_compose_MaxDiagnosticEntry_AdEvent$stableprop_getter(){}[0]
+final fun dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_Load$stableprop_getter(): kotlin/Int // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticEntry_Load$stableprop_getter|dev_garbage_max_cmp_compose_MaxDiagnosticEntry_Load$stableprop_getter(){}[0]
+final fun dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticFilter$stableprop_getter(): kotlin/Int // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticFilter$stableprop_getter|dev_garbage_max_cmp_compose_MaxDiagnosticFilter$stableprop_getter(){}[0]
+final fun dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticPlacement$stableprop_getter(): kotlin/Int // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticPlacement$stableprop_getter|dev_garbage_max_cmp_compose_MaxDiagnosticPlacement$stableprop_getter(){}[0]
+final fun dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticsRecorder$stableprop_getter(): kotlin/Int // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxDiagnosticsRecorder$stableprop_getter|dev_garbage_max_cmp_compose_MaxDiagnosticsRecorder$stableprop_getter(){}[0]
+final fun dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxPlacements$stableprop_getter(): kotlin/Int // dev.garbage.max.cmp.compose/dev_garbage_max_cmp_compose_MaxPlacements$stableprop_getter|dev_garbage_max_cmp_compose_MaxPlacements$stableprop_getter(){}[0]
+final fun dev.garbage.max.cmp.compose/maxPlacement(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): dev.garbage.max.cmp/MaxPlacement? // dev.garbage.max.cmp.compose/maxPlacement|maxPlacement(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxAdManager(androidx.compose.runtime/Composer?, kotlin/Int): dev.garbage.max.cmp/MaxAdManager // dev.garbage.max.cmp.compose/rememberMaxAdManager|rememberMaxAdManager(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxDiagnosticsRecorder(kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp.compose/MaxDiagnosticsRecorder // dev.garbage.max.cmp.compose/rememberMaxDiagnosticsRecorder|rememberMaxDiagnosticsRecorder(kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativeFeedControls, kotlin/String?, dev.garbage.max.cmp/MaxNativeRetentionPolicy?, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedControl? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativeFeedControls;kotlin.String?;dev.garbage.max.cmp.MaxNativeRetentionPolicy?;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, dev.garbage.max.cmp/MaxNativeFeedManager, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedSession? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;dev.garbage.max.cmp.MaxNativeFeedManager;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedControl? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativeRetentionPolicy, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, dev.garbage.max.cmp/MaxNativeFeedManager, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedSession? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativeRetentionPolicy;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;dev.garbage.max.cmp.MaxNativeFeedManager;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativeRetentionPolicy, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedControl? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativeRetentionPolicy;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(kotlin/String, dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativeRetentionPolicy?, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, dev.garbage.max.cmp/MaxNativeFeedManager, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedSession? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(kotlin.String;dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativeRetentionPolicy?;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;dev.garbage.max.cmp.MaxNativeFeedManager;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeed(kotlin/String, dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativeFeedWindow, dev.garbage.max.cmp/MaxNativeRetentionPolicy?, dev.garbage.max.cmp/MaxNativePoolPolicy?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedControl? // dev.garbage.max.cmp.compose/rememberMaxNativeFeed|rememberMaxNativeFeed(kotlin.String;dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativeFeedWindow;dev.garbage.max.cmp.MaxNativeRetentionPolicy?;dev.garbage.max.cmp.MaxNativePoolPolicy?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeedWindow(androidx.compose.foundation.lazy/LazyListState, kotlin.collections/Map<kotlin/Int, kotlin/String>, kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedWindow // dev.garbage.max.cmp.compose/rememberMaxNativeFeedWindow|rememberMaxNativeFeedWindow(androidx.compose.foundation.lazy.LazyListState;kotlin.collections.Map<kotlin.Int,kotlin.String>;kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFeedWindow(androidx.compose.foundation.lazy/LazyListState, kotlin.collections/Map<kotlin/Int, kotlin/String>, kotlin/Int, kotlin/Int, kotlin.collections/Map<kotlin/String, dev.garbage.max.cmp/MaxPlacement>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativeFeedWindow // dev.garbage.max.cmp.compose/rememberMaxNativeFeedWindow|rememberMaxNativeFeedWindow(androidx.compose.foundation.lazy.LazyListState;kotlin.collections.Map<kotlin.Int,kotlin.String>;kotlin.Int;kotlin.Int;kotlin.collections.Map<kotlin.String,dev.garbage.max.cmp.MaxPlacement>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativeFontFamily(androidx.compose.ui.text.font/FontFamily, androidx.compose.runtime/Composer?, kotlin/Int): dev.garbage.max.cmp.nativead/MaxNativeFontFamily // dev.garbage.max.cmp.compose/rememberMaxNativeFontFamily|rememberMaxNativeFontFamily(androidx.compose.ui.text.font.FontFamily;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativePool(dev.garbage.max.cmp/MaxPlacement, dev.garbage.max.cmp/MaxNativePoolPolicy, kotlin/Any?, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativePool // dev.garbage.max.cmp.compose/rememberMaxNativePool|rememberMaxNativePool(dev.garbage.max.cmp.MaxPlacement;dev.garbage.max.cmp.MaxNativePoolPolicy;kotlin.Any?;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.garbage.max.cmp.compose/rememberMaxNativePool(dev.garbage.max.cmp/MaxPlacement, kotlin/Int, kotlin/Boolean, kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.garbage.max.cmp/MaxNativePool // dev.garbage.max.cmp.compose/rememberMaxNativePool|rememberMaxNativePool(dev.garbage.max.cmp.MaxPlacement;kotlin.Int;kotlin.Boolean;kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]

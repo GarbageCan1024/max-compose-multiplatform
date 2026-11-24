@@ -1,0 +1,58 @@
+# Contributing
+
+Thank you for contributing to MAX Compose Multiplatform. Use issues for reproducible bugs or API proposals, and keep pull requests focused on one behavior. For SDK integration, read the [English README](README.md) or [简体中文说明](README.zh-CN.md).
+
+## Build from source
+
+Use an existing compatible JDK 17 from any vendor. Set `JAVA_HOME` and the IDE Gradle JVM to the same installation. Use the checked-in Gradle wrapper; dependency versions live in [libs.versions.toml](gradle/libs.versions.toml). Install the Android SDK matching the version catalog. iOS builds require macOS, Xcode and the Apple Silicon simulator/device SDKs.
+
+The Android SDK modules, `shared`, Android app and Gradle plugin target JVM 17. Keep Java source/target compatibility and Kotlin `jvmTarget` aligned when modifying build configuration; the build JDK and output bytecode target are separate settings.
+
+```sh
+./gradlew check :androidApp:assembleDebug
+./gradlew :max-cmp-core:iosSimulatorArm64Test :max-cmp-compose:iosSimulatorArm64Test :shared:iosSimulatorArm64Test
+```
+
+Open `iosApp/MaxCmpApp.xcodeproj`, select scheme `MaxCmp`, and build for an iOS simulator. Device runs require your own signing Team and Bundle Identifier. App settings and test-device configuration are described in the READMEs. Keep local iOS settings in `iosApp/Local.xcconfig` and Android `MAX_APP_*` settings in the root `local.properties`, preserving its `sdk.dir` entry. Android builds read that file directly, so normal Android Studio Sync/Run needs no ad environment variables. Both local files are ignored by Git.
+
+For publication or Gradle-plugin changes, also verify the isolated local repository and independent consumer:
+
+```sh
+./scripts/verify-published.sh
+```
+
+This script publishes only into `build/publication-verification/repository`; it requires no Central credentials and does not upload artifacts. It builds the Android consumer, standalone Kotlin/Native links and unsigned Xcode simulator/device apps. Use `--skip-xcode` to check Maven/native links separately. `MAX_CMP_XCODE_USE_SDK=1` enables SDK-based build-only verification when Xcode has no eligible destination; destination overrides are `MAX_CMP_SIMULATOR_DESTINATION` and `MAX_CMP_DEVICE_DESTINATION`. Local official archives can be reused through `ORG_GRADLE_PROJECT_maxCmpIosArchive` and `ORG_GRADLE_PROJECT_maxCmpUmpIosArchive`; checksums remain mandatory.
+
+## Prepare a pull request
+
+- Describe the trigger and resulting behavior, with reproduction steps for a bug.
+- Include relevant common/platform regression tests. Validate lifecycle, cancellation and resource cleanup when changing ad flows.
+- Run affected checks and state which platform/device/network checks you performed. Documentation-only changes need example and link checks.
+- Run `./gradlew :max-cmp-core:checkKotlinAbi :max-cmp-compose:checkKotlinAbi` for public API work. For an intentional signature change, refresh the affected baselines using `updateKotlinAbi` and explain compatibility impact.
+- Keep English and Chinese setup/API examples synchronized. Use placeholder values, and keep native SDK types out of common APIs.
+- Do not include generated outputs, IDE state, credentials or unrelated formatting changes.
+
+PR CI uses read-only repository permissions and does not receive release credentials. Maintainers review and merge contributions; publishing is a separate owner action.
+
+## Public files and local files
+
+Commit SDK/app sources, tests, ABI baselines, Gradle scripts and wrapper, version catalog, Xcode project/shared scheme/Package.resolved, CI workflows, documentation and license. Build and release scripts belong in the public repository so contributors can reproduce and review the process.
+
+Keep SDK keys, actual device IDs, Central tokens, signing private keys/passwords, `.env` files, local machine configuration and generated artifacts out of Git. `.gitignore` excludes credential files such as `credentials.properties`, `maven-central.properties`, `signing.properties` and `*.local.properties`, plus private-key containers. These ignore rules do not load those files into Gradle. Keep the project's `gradle.properties` public; put private publishing values in GitHub environment secrets or your user-level Gradle configuration, never in the project file. Gitignore cannot hide individual property values or remove a file already tracked by Git.
+
+## Release access (repository owner)
+
+The release workflow is manually dispatched and accepts runs only when the original actor and re-run actor are the personal repository owner, on the default branch. Code pushes, tags, PRs and merges do not trigger a Central upload. Ordinary CI only builds/tests and verifies artifacts in a local repository. All three publishing modules explicitly disable automatic final release; after a manual upload, the owner must publish the deployment in Central Portal. Forks and PR verification have no access to your publishing credentials. If the project moves to an organization, replace the personal-owner check with a reviewed maintainer allowlist before releasing.
+
+After creating the GitHub repository, configure these settings yourself; workflow YAML does not create protection rules:
+
+1. Protect the default branch with PR review and passing verification. Require your review for release workflows, Gradle publishing/build scripts and related changes; restrict direct pushes and additional administrators.
+2. Create an environment named `release`. Allow deployments only from the default branch and add yourself as its sole required reviewer. If you are both initiator and reviewer, leave **Prevent self-review** disabled. Choose administrator-bypass settings according to your ownership policy.
+3. Store `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_SIGNING_KEY` and `MAVEN_SIGNING_PASSWORD` as **release environment secrets**, not repository-wide secrets. Store `MAVEN_DEVELOPER_ID` and `MAVEN_DEVELOPER_NAME` as release environment variables. These variable/secret names are public; their secret values are private.
+4. Verify ownership of the `dev.garbage.max.cmp` namespace in Central Portal and use a token authorized for it. The workflow derives the SCM URL from the GitHub repository and injects publishing credentials only into the upload step.
+
+For each release, update `VERSION_NAME`, the plugin/default verification version, workflow input default and both README examples together. Keep the SDK modules and iOS Gradle plugin on the same version. Run the tests, device ad checks and isolated consumer verification before starting **Stage Maven Central release** with that version. Approve the `release` environment job, then review the staged deployment in Central Portal and manually publish it. Create the GitHub tag/release after the Maven coordinates resolve.
+
+Publishing scripts are not an authorization mechanism by themselves: anyone can build a fork or publish under their own namespace, but publishing to this project's namespace requires your authorized Central credentials. Do not share those credentials with PR contributors.
+
+[GitHub manual workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) · [GitHub environment protection](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) · [Central publishing](https://central.sonatype.org/publish/publish-portal-gradle/)

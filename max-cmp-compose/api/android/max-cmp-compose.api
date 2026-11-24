@@ -1,0 +1,193 @@
+public final class dev/garbage/max/cmp/compose/ComposableSingletons$MaxNativeFeedViewsKt {
+	public static final field INSTANCE Ldev/garbage/max/cmp/compose/ComposableSingletons$MaxNativeFeedViewsKt;
+	public fun <init> ()V
+	public final fun getLambda$-1192892593$dev_garbage_max_cmp_max_cmp_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-212278374$dev_garbage_max_cmp_max_cmp_compose ()Lkotlin/jvm/functions/Function2;
+}
+
+public abstract interface class dev/garbage/max/cmp/compose/MaxAdRenderer {
+	public abstract fun Banner (Ldev/garbage/max/cmp/MaxBannerControl;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun NativeSlot (Ldev/garbage/max/cmp/MaxNativeFeedControl;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/garbage/max/cmp/compose/MaxAdSourceCompositionKt {
+	public static final fun getLocalMaxAdRenderer ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMaxAdSource ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMaxPlacements ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun maxPlacement (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Ldev/garbage/max/cmp/MaxPlacement;
+	public static final fun rememberMaxAdManager (Landroidx/compose/runtime/Composer;I)Ldev/garbage/max/cmp/MaxAdManager;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxAdViewsKt {
+	public static final fun MaxBanner (Ldev/garbage/max/cmp/MaxPlacement;Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxBannerSize;Ldev/garbage/max/cmp/MaxBannerRefresh;ZILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MaxBanner (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Landroidx/compose/ui/Modifier;ZILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MaxBanner-k5Tw5DY (Ldev/garbage/max/cmp/MaxPlacement;JLandroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxBannerSize;ZILkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeAd (Ldev/garbage/max/cmp/MaxNativeLease;Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxNativeLayout;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeAd (Ldev/garbage/max/cmp/MaxNativeLease;Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeAd (Ldev/garbage/max/cmp/MaxNativePool;Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxNativeLayout;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeAd (Ldev/garbage/max/cmp/MaxNativePool;Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeAd (Ldev/garbage/max/cmp/MaxPlacement;Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxNativeLayout;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeAd (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberMaxNativePool (Ldev/garbage/max/cmp/MaxPlacement;IZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativePool;
+	public static final fun rememberMaxNativePool (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ljava/lang/Object;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativePool;
+}
+
+public abstract interface class dev/garbage/max/cmp/compose/MaxDiagnosticEntry {
+	public abstract fun getReceivedAt ()Lkotlin/time/Instant;
+	public abstract fun getSequence ()J
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticEntry$AdEvent : dev/garbage/max/cmp/compose/MaxDiagnosticEntry {
+	public static final field $stable I
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdEvent;JLkotlin/time/Instant;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxAdEvent;JLkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdEvent;
+	public final fun component2 ()J
+	public final fun component3 ()Lkotlin/time/Instant;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdEvent;JLkotlin/time/Instant;)Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry$AdEvent;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry$AdEvent;Ldev/garbage/max/cmp/MaxAdEvent;JLkotlin/time/Instant;ILjava/lang/Object;)Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry$AdEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvent ()Ldev/garbage/max/cmp/MaxAdEvent;
+	public fun getReceivedAt ()Lkotlin/time/Instant;
+	public fun getSequence ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticEntry$Load : dev/garbage/max/cmp/compose/MaxDiagnosticEntry {
+	public static final field $stable I
+	public fun <init> (Ldev/garbage/max/cmp/MaxLoadTelemetry;JLkotlin/time/Instant;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxLoadTelemetry;JLkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxLoadTelemetry;
+	public final fun component2 ()J
+	public final fun component3 ()Lkotlin/time/Instant;
+	public final fun copy (Ldev/garbage/max/cmp/MaxLoadTelemetry;JLkotlin/time/Instant;)Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry$Load;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry$Load;Ldev/garbage/max/cmp/MaxLoadTelemetry;JLkotlin/time/Instant;ILjava/lang/Object;)Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry$Load;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getReceivedAt ()Lkotlin/time/Instant;
+	public fun getSequence ()J
+	public final fun getTelemetry ()Ldev/garbage/max/cmp/MaxLoadTelemetry;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticFilter {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;Ljava/lang/String;Ljava/lang/String;ZLdev/garbage/max/cmp/compose/MaxDiagnosticGroup;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;Ljava/lang/String;Ljava/lang/String;ZLdev/garbage/max/cmp/compose/MaxDiagnosticGroup;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/Set;
+	public final fun component8 ()Ljava/util/Set;
+	public final fun copy (Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;Ljava/lang/String;Ljava/lang/String;ZLdev/garbage/max/cmp/compose/MaxDiagnosticGroup;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;)Ldev/garbage/max/cmp/compose/MaxDiagnosticFilter;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/compose/MaxDiagnosticFilter;Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;Ljava/lang/String;Ljava/lang/String;ZLdev/garbage/max/cmp/compose/MaxDiagnosticGroup;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Ldev/garbage/max/cmp/compose/MaxDiagnosticFilter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEventType ()Ljava/lang/String;
+	public final fun getGroup ()Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public final fun getGroups ()Ljava/util/Set;
+	public final fun getLoadsOnly ()Z
+	public final fun getPlacement ()Ljava/lang/String;
+	public final fun getSeverities ()Ljava/util/Set;
+	public final fun getSeverity ()Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun matches (Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticGroup : java/lang/Enum {
+	public static final field Interaction Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static final field Lifecycle Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static final field Load Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static final field Revenue Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static final field Reward Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static fun values ()[Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticPlacement {
+	public static final field $stable I
+	public fun <init> (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxPlacement;
+	public final fun copy (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;)Ldev/garbage/max/cmp/compose/MaxDiagnosticPlacement;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/compose/MaxDiagnosticPlacement;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;ILjava/lang/Object;)Ldev/garbage/max/cmp/compose/MaxDiagnosticPlacement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFormat ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun getPlacement ()Ldev/garbage/max/cmp/MaxPlacement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticSeverity : java/lang/Enum {
+	public static final field Error Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public static final field Info Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public static final field Warning Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public static fun values ()[Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticsKt {
+	public static final fun MaxDiagnosticsPanel (Ldev/garbage/max/cmp/compose/MaxDiagnosticsRecorder;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun diagnosticDetail (Ldev/garbage/max/cmp/MaxAdEvent;)Ljava/lang/String;
+	public static final fun getGroup (Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry;)Ldev/garbage/max/cmp/compose/MaxDiagnosticGroup;
+	public static final fun getLoadTag (Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry;)Ljava/lang/String;
+	public static final fun getSeverity (Ldev/garbage/max/cmp/compose/MaxDiagnosticEntry;)Ldev/garbage/max/cmp/compose/MaxDiagnosticSeverity;
+	public static final fun rememberMaxDiagnosticsRecorder (ILandroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/compose/MaxDiagnosticsRecorder;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticsLabKt {
+	public static final fun MaxDiagnosticsLab (Ljava/util/List;Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxConsentConfiguration;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/garbage/max/cmp/compose/MaxDiagnosticsRecorder {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ILkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (ILkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear ()V
+	public final fun getCapacity ()I
+	public final fun getEntries ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun record (Ldev/garbage/max/cmp/MaxAdSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun record (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxNativeFeedViewsKt {
+	public static final fun MaxNativeFeedSlot (Ldev/garbage/max/cmp/MaxNativeFeedControl;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxNativeLayout;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MaxNativeFeedSlot (Ldev/garbage/max/cmp/MaxNativeFeedControl;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberMaxNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativeFeedControls;Ljava/lang/String;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedControl;
+	public static final fun rememberMaxNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLdev/garbage/max/cmp/MaxNativeFeedManager;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedSession;
+	public static final fun rememberMaxNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedControl;
+	public static final fun rememberMaxNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLdev/garbage/max/cmp/MaxNativeFeedManager;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedSession;
+	public static final fun rememberMaxNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedControl;
+	public static final fun rememberMaxNativeFeed (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLdev/garbage/max/cmp/MaxNativeFeedManager;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedSession;
+	public static final fun rememberMaxNativeFeed (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedControl;
+	public static final fun rememberMaxNativeFeedWindow (Landroidx/compose/foundation/lazy/LazyListState;Ljava/util/Map;IILjava/util/Map;Landroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedWindow;
+	public static final fun rememberMaxNativeFeedWindow (Landroidx/compose/foundation/lazy/LazyListState;Ljava/util/Map;ILandroidx/compose/runtime/Composer;II)Ldev/garbage/max/cmp/MaxNativeFeedWindow;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxNativeFonts_androidKt {
+	public static final fun rememberMaxNativeFontFamily (Landroidx/compose/ui/text/font/FontFamily;Landroidx/compose/runtime/Composer;I)Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxNativeLayoutPreviewKt {
+	public static final fun MaxNativeLayoutPreview (Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;Landroidx/compose/ui/Modifier;Ljava/util/Map;Ljava/lang/Double;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/garbage/max/cmp/compose/MaxPlacements {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;)V
+	public final fun get (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxPlacement;
+}
+
+public final class dev/garbage/max/cmp/compose/MaxSdkDiagnosticsPanelKt {
+	public static final fun MaxSdkDiagnosticsPanel (Landroidx/compose/ui/Modifier;Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxConsentConfiguration;Landroidx/compose/runtime/Composer;II)V
+}
+

@@ -1,0 +1,2710 @@
+public final class dev/garbage/max/cmp/AndroidEmbeddedAdsKt {
+	public static final fun createMaxBanner (Landroid/content/Context;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;)Ldev/garbage/max/cmp/MaxEmbeddedView;
+	public static final fun createMaxNativeView (Landroid/content/Context;Ldev/garbage/max/cmp/MaxNativeLease;Ldev/garbage/max/cmp/MaxNativeLayout;)Ldev/garbage/max/cmp/MaxEmbeddedView;
+	public static final fun createMaxNativeView (Landroid/content/Context;Ldev/garbage/max/cmp/MaxNativeLease;Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;D)Ldev/garbage/max/cmp/MaxEmbeddedView;
+	public static final fun openMaxBannerController (Landroid/content/Context;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openMaxBannerController$default (Landroid/content/Context;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/AndroidMaxKt {
+	public static final fun installMaxAndroid (Landroid/app/Application;)V
+}
+
+public final class dev/garbage/max/cmp/MaxAdError {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdErrorKind;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxAdErrorKind;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/garbage/max/cmp/MaxWaterfall;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdErrorKind;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;)Ldev/garbage/max/cmp/MaxAdError;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdError;Ldev/garbage/max/cmp/MaxAdErrorKind;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public final fun getMediatedNetworkCode ()Ljava/lang/Long;
+	public final fun getMediatedNetworkMessage ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPlatformCode ()Ljava/lang/Long;
+	public final fun getWaterfall ()Ldev/garbage/max/cmp/MaxWaterfall;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdErrorKind : java/lang/Enum {
+	public static final field Busy Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Closed Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Configuration Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Consent Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Display Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Load Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field NoHost Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field NotInitialized Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field NotReady Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Timeout Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static final field Unsupported Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxAdErrorKind;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxAdErrorKind;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxAdEvent {
+	public abstract fun getPlacementId ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Clicked : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxAdEvent$Clicked;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Clicked;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Clicked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Collapsed : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxAdEvent$Collapsed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Collapsed;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Collapsed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Dismissed : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxAdEvent$Dismissed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Dismissed;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Dismissed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$DisplayFailed : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxAdEvent$DisplayFailed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$DisplayFailed;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$DisplayFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Displayed : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxAdEvent$Displayed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Displayed;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Displayed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Expanded : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxAdEvent$Expanded;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Expanded;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Expanded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Expired : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxAdEvent$Expired;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Expired;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Expired;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$LoadFailed : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxAdEvent$LoadFailed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$LoadFailed;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$LoadFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Loaded : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxAdEvent$Loaded;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Loaded;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Loaded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$Paid : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;Ldev/garbage/max/cmp/MaxAdValue;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun component3 ()Ldev/garbage/max/cmp/MaxAdValue;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;Ldev/garbage/max/cmp/MaxAdValue;)Ldev/garbage/max/cmp/MaxAdEvent$Paid;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$Paid;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdInfo;Ldev/garbage/max/cmp/MaxAdValue;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$Paid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun getPlacementId ()Ljava/lang/String;
+	public final fun getValue ()Ldev/garbage/max/cmp/MaxAdValue;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdEvent$RewardEarned : dev/garbage/max/cmp/MaxAdEvent {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxReward;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxReward;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxReward;)Ldev/garbage/max/cmp/MaxAdEvent$RewardEarned;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdEvent$RewardEarned;Ljava/lang/String;Ldev/garbage/max/cmp/MaxReward;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdEvent$RewardEarned;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPlacementId ()Ljava/lang/String;
+	public final fun getReward ()Ldev/garbage/max/cmp/MaxReward;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/Integer;
+	public final fun component12 ()Ljava/lang/Integer;
+	public final fun component13 ()Ljava/lang/Long;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/garbage/max/cmp/MaxWaterfall;
+	public final fun component7 ()Ljava/lang/Long;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;)Ldev/garbage/max/cmp/MaxAdInfo;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxWaterfall;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdReviewCreativeId ()Ljava/lang/String;
+	public final fun getAdUnitId ()Ljava/lang/String;
+	public final fun getCreativeId ()Ljava/lang/String;
+	public final fun getDspId ()Ljava/lang/String;
+	public final fun getDspName ()Ljava/lang/String;
+	public final fun getHeight ()Ljava/lang/Integer;
+	public final fun getInstanceId ()Ljava/lang/Long;
+	public final fun getNetworkName ()Ljava/lang/String;
+	public final fun getNetworkPlacement ()Ljava/lang/String;
+	public final fun getPlacement ()Ljava/lang/String;
+	public final fun getRequestLatencyMillis ()Ljava/lang/Long;
+	public final fun getWaterfall ()Ldev/garbage/max/cmp/MaxWaterfall;
+	public final fun getWidth ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxAdManager : dev/garbage/max/cmp/MaxAdSource {
+	public fun awaitNativeFeedCapacity (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getAppOpenEnvironment ()Ldev/garbage/max/cmp/MaxAppOpenEnvironment;
+	public abstract fun getConsent ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getConsentControls ()Ldev/garbage/max/cmp/MaxConsentControls;
+	public fun getDiagnostics ()Ldev/garbage/max/cmp/MaxSdkDiagnostics;
+	public fun getNativeFeeds ()Ldev/garbage/max/cmp/MaxNativeFeedControls;
+	public fun getPublisherControls ()Ldev/garbage/max/cmp/MaxPublisherControls;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun initialize (Ldev/garbage/max/cmp/MaxConfiguration;Ldev/garbage/max/cmp/MaxStartupOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun initialize$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxConfiguration;Ldev/garbage/max/cmp/MaxStartupOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun openBanner (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openBanner$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun openFullScreen (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openFullScreen$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun openNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openNativeFeed$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun openNativeFeedControl (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openNativeFeedControl$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun showPrivacyOptions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxAdManager$DefaultImpls {
+	public static fun awaitNativeFeedCapacity (Ldev/garbage/max/cmp/MaxAdManager;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getAppOpenEnvironment (Ldev/garbage/max/cmp/MaxAdManager;)Ldev/garbage/max/cmp/MaxAppOpenEnvironment;
+	public static fun getConsentControls (Ldev/garbage/max/cmp/MaxAdManager;)Ldev/garbage/max/cmp/MaxConsentControls;
+	public static fun getDiagnostics (Ldev/garbage/max/cmp/MaxAdManager;)Ldev/garbage/max/cmp/MaxSdkDiagnostics;
+	public static fun getInventoryRevision (Ldev/garbage/max/cmp/MaxAdManager;)Lkotlinx/coroutines/flow/StateFlow;
+	public static fun getNativeFeeds (Ldev/garbage/max/cmp/MaxAdManager;)Ldev/garbage/max/cmp/MaxNativeFeedControls;
+	public static fun getPublisherControls (Ldev/garbage/max/cmp/MaxAdManager;)Ldev/garbage/max/cmp/MaxPublisherControls;
+	public static synthetic fun initialize$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxConfiguration;Ldev/garbage/max/cmp/MaxStartupOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun openBanner$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun openFullScreen$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun openNativeFeed (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openNativeFeed$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun openNativeFeedControl (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun openNativeFeedControl$default (Ldev/garbage/max/cmp/MaxAdManager;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxAdRequest {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;Ljava/lang/String;)Ldev/garbage/max/cmp/MaxAdRequest;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdRequest;Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdUnitId ()Ljava/lang/String;
+	public final fun getFormat ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxAdSource {
+	public abstract fun getCanRequestAds ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getInventoryRevision ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getLoadTelemetry ()Lkotlinx/coroutines/flow/SharedFlow;
+}
+
+public final class dev/garbage/max/cmp/MaxAdSource$DefaultImpls {
+	public static fun getInventoryRevision (Ldev/garbage/max/cmp/MaxAdSource;)Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class dev/garbage/max/cmp/MaxAdUnitIds {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/garbage/max/cmp/MaxAdUnitIds;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdUnitIds;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdUnitIds;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAndroid ()Ljava/lang/String;
+	public final fun getIos ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdValue {
+	public fun <init> (JLdev/garbage/max/cmp/MaxRevenuePrecision;Ljava/lang/String;D)V
+	public synthetic fun <init> (JLdev/garbage/max/cmp/MaxRevenuePrecision;Ljava/lang/String;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()D
+	public final fun copy (JLdev/garbage/max/cmp/MaxRevenuePrecision;Ljava/lang/String;D)Ldev/garbage/max/cmp/MaxAdValue;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdValue;JLdev/garbage/max/cmp/MaxRevenuePrecision;Ljava/lang/String;DILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmountUsd ()D
+	public final fun getCurrencyCode ()Ljava/lang/String;
+	public final fun getPrecision ()Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public final fun getValueMicros ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxAdapterStartup {
+}
+
+public final class dev/garbage/max/cmp/MaxAdapterStartup$Finished : dev/garbage/max/cmp/MaxAdapterStartup {
+	public fun <init> (Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/util/List;Z)Ldev/garbage/max/cmp/MaxAdapterStartup$Finished;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdapterStartup$Finished;Ljava/util/List;ZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdapterStartup$Finished;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNetworks ()Ljava/util/List;
+	public final fun getTimedOut ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdapterStartup$Idle : dev/garbage/max/cmp/MaxAdapterStartup {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAdapterStartup$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdapterStartup$Waiting : dev/garbage/max/cmp/MaxAdapterStartup {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/garbage/max/cmp/MaxAdapterStartup$Waiting;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAdapterStartup$Waiting;Ljava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAdapterStartup$Waiting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNetworks ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAdapterStatus : java/lang/Enum {
+	public static final field DoesNotApply Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static final field Failed Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static final field Initialized Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static final field InitializedUnknown Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static final field Initializing Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static final field NotInitialized Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static final field Unreported Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxAdapterStatus;
+}
+
+public final class dev/garbage/max/cmp/MaxAds : dev/garbage/max/cmp/MaxAdManager, dev/garbage/max/cmp/MaxConsentControls, dev/garbage/max/cmp/MaxPublisherControls, dev/garbage/max/cmp/MaxSdkDiagnostics {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAds;
+	public final fun addRevenueListener (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun awaitNativeFeedCapacity (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun fullScreen (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Ldev/garbage/max/cmp/MaxRetryBackoff;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun fullScreen (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fullScreen$default (Ldev/garbage/max/cmp/MaxAds;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Ldev/garbage/max/cmp/MaxRetryBackoff;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun fullScreen$default (Ldev/garbage/max/cmp/MaxAds;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getAdInventoryRevision ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getAdapterStartup ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getAppOpenEnvironment ()Ldev/garbage/max/cmp/MaxAppOpenEnvironment;
+	public fun getCanRequestAds ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getConsent ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getConsentControls ()Ldev/garbage/max/cmp/MaxConsentControls;
+	public fun getDiagnostics ()Ldev/garbage/max/cmp/MaxSdkDiagnostics;
+	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getInventoryRevision ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getLoadMeasurements ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getLoadTelemetry ()Lkotlinx/coroutines/flow/SharedFlow;
+	public synthetic fun getNativeFeeds ()Ldev/garbage/max/cmp/MaxNativeFeedControls;
+	public fun getNativeFeeds ()Ldev/garbage/max/cmp/MaxNativeFeedManager;
+	public fun getPrivacyOptionsAvailable ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getPublisherControls ()Ldev/garbage/max/cmp/MaxPublisherControls;
+	public fun getPublisherInfo ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getRequests ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun initialize (Ldev/garbage/max/cmp/MaxConfiguration;Ldev/garbage/max/cmp/MaxStartupOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun initialize (Ldev/garbage/max/cmp/MaxConfiguration;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun mediatedNetworks (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openBanner (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openFullScreen (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openNativeFeedControl (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun refreshConsent (Ldev/garbage/max/cmp/MaxConsentConfiguration;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun reportPlatformEvent (Ldev/garbage/max/cmp/MaxAdEvent;)V
+	public fun requestTrackingAuthorization (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun resetConsentForTesting (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun sdkVersion (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setMuted (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun showCreativeDebugger (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun showMediationDebugger (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun showPrivacyOptions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun trackingAuthorization (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updatePrivacy (Ldev/garbage/max/cmp/MaxPrivacy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updatePublisherId (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateRequestSettings (Ldev/garbage/max/cmp/MaxRequestSettings;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenCoordinator {
+	public fun <init> (Ldev/garbage/max/cmp/MaxFullScreenAd;Ldev/garbage/max/cmp/MaxAppOpenPolicy;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxFullScreenAd;Ldev/garbage/max/cmp/MaxAppOpenPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/garbage/max/cmp/MaxFullScreenControl;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAppOpenEnvironment;Ldev/garbage/max/cmp/MaxAppOpenPolicy;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxFullScreenControl;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAppOpenEnvironment;Ldev/garbage/max/cmp/MaxAppOpenPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun evaluateReturn (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getPlacementId ()Ljava/lang/String;
+	public final fun getReturnReports ()Lkotlinx/coroutines/flow/SharedFlow;
+	public final fun getReturns ()Lkotlinx/coroutines/flow/SharedFlow;
+	public final fun onBackground (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun preload (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setBlocked (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setSkipAfterAdClick (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun showAtColdStart (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun showOnReturn (Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun start (Lkotlinx/coroutines/CoroutineScope;Ldev/garbage/max/cmp/MaxAppOpenLifecycleOptions;Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun start (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/flow/Flow;ZZLkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun start$default (Ldev/garbage/max/cmp/MaxAppOpenCoordinator;Lkotlinx/coroutines/CoroutineScope;Ldev/garbage/max/cmp/MaxAppOpenLifecycleOptions;Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun start$default (Ldev/garbage/max/cmp/MaxAppOpenCoordinator;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/flow/Flow;ZZLkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxAppOpenEnvironment {
+	public abstract fun getAnotherAdShowing ()Z
+	public abstract fun getClickSequence ()J
+	public abstract fun getDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
+	public abstract fun getForeground ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun getInitialization ()Ldev/garbage/max/cmp/MaxInitializationState;
+	public abstract fun getRequestPermission ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun markNow ()Lkotlin/time/TimeMark;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenEnvironment$DefaultImpls {
+	public static fun markNow (Ldev/garbage/max/cmp/MaxAppOpenEnvironment;)Lkotlin/time/TimeMark;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenLifecycleOptions {
+	public fun <init> ()V
+	public fun <init> (ZZZ)V
+	public synthetic fun <init> (ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (ZZZ)Ldev/garbage/max/cmp/MaxAppOpenLifecycleOptions;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAppOpenLifecycleOptions;ZZZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAppOpenLifecycleOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPreloadOnStart ()Z
+	public final fun getReloadOnReturn ()Z
+	public final fun getShowOnColdStart ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenPolicy {
+	public fun <init> ()V
+	public synthetic fun <init> (JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2-UwyO8pc ()J
+	public final fun component3-UwyO8pc ()J
+	public final fun copy-WzaCiaA (JJJ)Ldev/garbage/max/cmp/MaxAppOpenPolicy;
+	public static synthetic fun copy-WzaCiaA$default (Ldev/garbage/max/cmp/MaxAppOpenPolicy;JJJILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAppOpenPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCooldown-UwyO8pc ()J
+	public final fun getLoadingWindow-UwyO8pc ()J
+	public final fun getMinimumBackground-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxAppOpenReturn {
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$AnotherAdShowing : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$AnotherAdShowing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$Attempted : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public fun <init> (Ldev/garbage/max/cmp/MaxShowResult;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxShowResult;
+	public final fun copy (Ldev/garbage/max/cmp/MaxShowResult;)Ldev/garbage/max/cmp/MaxAppOpenReturn$Attempted;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxAppOpenReturn$Attempted;Ldev/garbage/max/cmp/MaxShowResult;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAppOpenReturn$Attempted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowResult ()Ldev/garbage/max/cmp/MaxShowResult;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$AwayTooShort : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$AwayTooShort;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$Blocked : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$Blocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$CoolingDown : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun copy-LRDsOJo (J)Ldev/garbage/max/cmp/MaxAppOpenReturn$CoolingDown;
+	public static synthetic fun copy-LRDsOJo$default (Ldev/garbage/max/cmp/MaxAppOpenReturn$CoolingDown;JILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAppOpenReturn$CoolingDown;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRemaining-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$NoAdLoaded : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$NoAdLoaded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$NoBackgroundSession : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$NoBackgroundSession;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$ReturnedFromAdClick : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$ReturnedFromAdClick;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturn$SdkNotReady : dev/garbage/max/cmp/MaxAppOpenReturn {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxAppOpenReturn$SdkNotReady;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxAppOpenReturnReport {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/time/Duration;Ldev/garbage/max/cmp/MaxAppOpenReturn;Ldev/garbage/max/cmp/MaxInitializationState;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-FghU774 ()Lkotlin/time/Duration;
+	public final fun component3 ()Ldev/garbage/max/cmp/MaxAppOpenReturn;
+	public final fun component4 ()Ldev/garbage/max/cmp/MaxInitializationState;
+	public final fun copy-hhJSO8g (Ljava/lang/String;Lkotlin/time/Duration;Ldev/garbage/max/cmp/MaxAppOpenReturn;Ldev/garbage/max/cmp/MaxInitializationState;)Ldev/garbage/max/cmp/MaxAppOpenReturnReport;
+	public static synthetic fun copy-hhJSO8g$default (Ldev/garbage/max/cmp/MaxAppOpenReturnReport;Ljava/lang/String;Lkotlin/time/Duration;Ldev/garbage/max/cmp/MaxAppOpenReturn;Ldev/garbage/max/cmp/MaxInitializationState;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxAppOpenReturnReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAwayFor-FghU774 ()Lkotlin/time/Duration;
+	public final fun getInitialization ()Ldev/garbage/max/cmp/MaxInitializationState;
+	public final fun getOutcome ()Ldev/garbage/max/cmp/MaxAppOpenReturn;
+	public final fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerConfiguration {
+	public fun <init> ()V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxBannerSize;Ldev/garbage/max/cmp/MaxBannerRefresh;IJLjava/lang/String;IJLdev/garbage/max/cmp/MaxRetryBackoff;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxBannerSize;Ldev/garbage/max/cmp/MaxBannerRefresh;IJLjava/lang/String;IJLdev/garbage/max/cmp/MaxRetryBackoff;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxBannerSize;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxBannerRefresh;
+	public final fun component3 ()I
+	public final fun component4-UwyO8pc ()J
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()I
+	public final fun component7-UwyO8pc ()J
+	public final fun component8 ()Ldev/garbage/max/cmp/MaxRetryBackoff;
+	public final fun copy-KPNkogs (Ldev/garbage/max/cmp/MaxBannerSize;Ldev/garbage/max/cmp/MaxBannerRefresh;IJLjava/lang/String;IJLdev/garbage/max/cmp/MaxRetryBackoff;)Ldev/garbage/max/cmp/MaxBannerConfiguration;
+	public static synthetic fun copy-KPNkogs$default (Ldev/garbage/max/cmp/MaxBannerConfiguration;Ldev/garbage/max/cmp/MaxBannerSize;Ldev/garbage/max/cmp/MaxBannerRefresh;IJLjava/lang/String;IJLdev/garbage/max/cmp/MaxRetryBackoff;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxBannerConfiguration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()I
+	public final fun getAvailableWidthDp ()I
+	public final fun getLoadTag ()Ljava/lang/String;
+	public final fun getLoadTimeout-UwyO8pc ()J
+	public final fun getRefresh ()Ldev/garbage/max/cmp/MaxBannerRefresh;
+	public final fun getRetryBackoff ()Ldev/garbage/max/cmp/MaxRetryBackoff;
+	public final fun getRetryDelay-UwyO8pc ()J
+	public final fun getSize ()Ldev/garbage/max/cmp/MaxBannerSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxBannerControl {
+	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun enqueueRefresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun load-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun load-VtjQ1oo$default (Ldev/garbage/max/cmp/MaxBannerControl;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun refresh-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun refresh-VtjQ1oo$default (Ldev/garbage/max/cmp/MaxBannerControl;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun setVisible (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerControl$DefaultImpls {
+	public static fun getEvents (Ldev/garbage/max/cmp/MaxBannerControl;)Lkotlinx/coroutines/flow/SharedFlow;
+	public static synthetic fun load-VtjQ1oo$default (Ldev/garbage/max/cmp/MaxBannerControl;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun refresh-VtjQ1oo$default (Ldev/garbage/max/cmp/MaxBannerControl;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun setVisible (Ldev/garbage/max/cmp/MaxBannerControl;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerController : dev/garbage/max/cmp/MaxBannerControl {
+	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun enqueueRefresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getView ()Ljava/lang/Object;
+	public final fun getViews ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun load-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun load-exY8QGI (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun load-exY8QGI$default (Ldev/garbage/max/cmp/MaxBannerController;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun refresh-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setVisible (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerRefresh : java/lang/Enum {
+	public static final field Automatic Ldev/garbage/max/cmp/MaxBannerRefresh;
+	public static final field Manual Ldev/garbage/max/cmp/MaxBannerRefresh;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxBannerRefresh;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxBannerRefresh;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxBannerSize {
+}
+
+public final class dev/garbage/max/cmp/MaxBannerSize$AnchoredAdaptive : dev/garbage/max/cmp/MaxBannerSize {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxBannerSize$AnchoredAdaptive;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerSize$InlineAdaptive : dev/garbage/max/cmp/MaxBannerSize {
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/garbage/max/cmp/MaxBannerSize$InlineAdaptive;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxBannerSize$InlineAdaptive;IILjava/lang/Object;)Ldev/garbage/max/cmp/MaxBannerSize$InlineAdaptive;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaximumHeightDp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerSize$MediumRectangle : dev/garbage/max/cmp/MaxBannerSize {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxBannerSize$MediumRectangle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxBannerSize$Standard : dev/garbage/max/cmp/MaxBannerSize {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxBannerSize$Standard;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxCapabilities {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxCapabilities;
+	public final fun getCollapsibleBanner ()Ldev/garbage/max/cmp/MaxCapability;
+	public final fun getFluidBanner ()Ldev/garbage/max/cmp/MaxCapability;
+	public final fun getNativeVideoLifecycle ()Ldev/garbage/max/cmp/MaxCapability;
+	public final fun getRequestScopedPublisherId ()Ldev/garbage/max/cmp/MaxCapability;
+	public final fun getRewardedInterstitial ()Ldev/garbage/max/cmp/MaxCapability;
+}
+
+public final class dev/garbage/max/cmp/MaxCapability : java/lang/Enum {
+	public static final field Composed Ldev/garbage/max/cmp/MaxCapability;
+	public static final field Native Ldev/garbage/max/cmp/MaxCapability;
+	public static final field Unsupported Ldev/garbage/max/cmp/MaxCapability;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxCapability;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxCapability;
+}
+
+public final class dev/garbage/max/cmp/MaxConfiguration {
+	public synthetic fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherInfo;Ldev/garbage/max/cmp/MaxConsentConfiguration;Ljava/util/List;ZZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherInfo;Ldev/garbage/max/cmp/MaxConsentConfiguration;Ljava/util/List;ZZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxPrivacy;
+	public final fun component3 ()Ldev/garbage/max/cmp/MaxPublisherInfo;
+	public final fun component4 ()Ldev/garbage/max/cmp/MaxConsentConfiguration;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8-UwyO8pc ()J
+	public final fun copy-Kk497nc (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherInfo;Ldev/garbage/max/cmp/MaxConsentConfiguration;Ljava/util/List;ZZJ)Ldev/garbage/max/cmp/MaxConfiguration;
+	public static synthetic fun copy-Kk497nc$default (Ldev/garbage/max/cmp/MaxConfiguration;Ljava/lang/String;Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherInfo;Ldev/garbage/max/cmp/MaxConsentConfiguration;Ljava/util/List;ZZJILjava/lang/Object;)Ldev/garbage/max/cmp/MaxConfiguration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdapterStartupWait-UwyO8pc ()J
+	public final fun getConsent ()Ldev/garbage/max/cmp/MaxConsentConfiguration;
+	public final fun getMuted ()Z
+	public final fun getPrivacy ()Ldev/garbage/max/cmp/MaxPrivacy;
+	public final fun getPublisher ()Ldev/garbage/max/cmp/MaxPublisherInfo;
+	public final fun getSdkKey ()Ljava/lang/String;
+	public final fun getTestDeviceAdvertisingIds ()Ljava/util/List;
+	public final fun getVerboseLogging ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxConsentConfiguration {
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/MaxConsentMode;Ldev/garbage/max/cmp/MaxConsentDebugGeography;Ljava/util/List;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxConsentMode;Ldev/garbage/max/cmp/MaxConsentDebugGeography;Ljava/util/List;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxConsentMode;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ldev/garbage/max/cmp/MaxConsentMode;Ldev/garbage/max/cmp/MaxConsentDebugGeography;Ljava/util/List;ZLjava/lang/String;)Ldev/garbage/max/cmp/MaxConsentConfiguration;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxConsentConfiguration;Ldev/garbage/max/cmp/MaxConsentMode;Ldev/garbage/max/cmp/MaxConsentDebugGeography;Ljava/util/List;ZLjava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxConsentConfiguration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDebugGeography ()Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public final fun getExpectedGoogleAppId ()Ljava/lang/String;
+	public final fun getMode ()Ldev/garbage/max/cmp/MaxConsentMode;
+	public final fun getTagForUnderAgeOfConsent ()Z
+	public final fun getTestDeviceHashedIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxConsentControls {
+	public abstract fun getConsent ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getPrivacyOptionsAvailable ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun refreshConsent (Ldev/garbage/max/cmp/MaxConsentConfiguration;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun refreshConsent$default (Ldev/garbage/max/cmp/MaxConsentControls;Ldev/garbage/max/cmp/MaxConsentConfiguration;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun requestTrackingAuthorization (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun resetConsentForTesting (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun showPrivacyOptions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun trackingAuthorization (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updatePrivacy (Ldev/garbage/max/cmp/MaxPrivacy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxConsentControls$DefaultImpls {
+	public static synthetic fun refreshConsent$default (Ldev/garbage/max/cmp/MaxConsentControls;Ldev/garbage/max/cmp/MaxConsentConfiguration;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxConsentDebugGeography : java/lang/Enum {
+	public static final field Default Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public static final field Eea Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public static final field NotEea Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public static final field RegulatedUsState Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxConsentDebugGeography;
+}
+
+public final class dev/garbage/max/cmp/MaxConsentMode : java/lang/Enum {
+	public static final field AppManaged Ldev/garbage/max/cmp/MaxConsentMode;
+	public static final field GatherBeforeInitialize Ldev/garbage/max/cmp/MaxConsentMode;
+	public static final field InitializeIfAlreadyAllowed Ldev/garbage/max/cmp/MaxConsentMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxConsentMode;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxConsentMode;
+}
+
+public final class dev/garbage/max/cmp/MaxConsentState {
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/MaxConsentStatus;Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;ZLdev/garbage/max/cmp/MaxAdError;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxConsentStatus;Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;ZLdev/garbage/max/cmp/MaxAdError;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxConsentStatus;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+	public final fun component3 ()Z
+	public final fun component4 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxConsentStatus;Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;ZLdev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxConsentState;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxConsentState;Ldev/garbage/max/cmp/MaxConsentStatus;Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;ZLdev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxConsentState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanRequestAds ()Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun getPrivacyOptions ()Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+	public final fun getStatus ()Ldev/garbage/max/cmp/MaxConsentStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxConsentStatus : java/lang/Enum {
+	public static final field NotRequired Ldev/garbage/max/cmp/MaxConsentStatus;
+	public static final field Obtained Ldev/garbage/max/cmp/MaxConsentStatus;
+	public static final field Required Ldev/garbage/max/cmp/MaxConsentStatus;
+	public static final field Unknown Ldev/garbage/max/cmp/MaxConsentStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxConsentStatus;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxConsentStatus;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxEmbeddedView {
+	public abstract fun close ()V
+	public abstract fun getView ()Ljava/lang/Object;
+	public abstract fun refresh ()V
+	public abstract fun setVisible (Z)V
+}
+
+public final class dev/garbage/max/cmp/MaxFormat : java/lang/Enum {
+	public static final field AppOpen Ldev/garbage/max/cmp/MaxFormat;
+	public static final field Banner Ldev/garbage/max/cmp/MaxFormat;
+	public static final field Interstitial Ldev/garbage/max/cmp/MaxFormat;
+	public static final field Native Ldev/garbage/max/cmp/MaxFormat;
+	public static final field Rewarded Ldev/garbage/max/cmp/MaxFormat;
+	public static final field RewardedInterstitial Ldev/garbage/max/cmp/MaxFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxFormat;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxFormat;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenAd : dev/garbage/max/cmp/MaxFullScreenControl {
+	public fun availability (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun cancelPreload (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getAppOpenEnvironment ()Ldev/garbage/max/cmp/MaxAppOpenEnvironment;
+	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public final fun getRequestedFormat ()Ldev/garbage/max/cmp/MaxFormat;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun load (Ldev/garbage/max/cmp/MaxFullScreenRequest;Ldev/garbage/max/cmp/MaxLoadOrigin;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun load (Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun show (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun show (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun show-KLykuaI (JLdev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun show-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenAvailability {
+	public synthetic fun <init> (ILkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-FghU774 ()Lkotlin/time/Duration;
+	public final fun copy-6Au4x4Y (ILkotlin/time/Duration;)Ldev/garbage/max/cmp/MaxFullScreenAvailability;
+	public static synthetic fun copy-6Au4x4Y$default (Ldev/garbage/max/cmp/MaxFullScreenAvailability;ILkotlin/time/Duration;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxFullScreenAvailability;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCachedAds ()I
+	public final fun getRemainingLifetime-FghU774 ()Lkotlin/time/Duration;
+	public fun hashCode ()I
+	public final fun isReady ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxFullScreenControl {
+	public fun availability (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun cancelPreload (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun load (Ldev/garbage/max/cmp/MaxFullScreenRequest;Ldev/garbage/max/cmp/MaxLoadOrigin;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun load (Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun load (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun show (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun show$default (Ldev/garbage/max/cmp/MaxFullScreenControl;Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenControl$DefaultImpls {
+	public static fun availability (Ldev/garbage/max/cmp/MaxFullScreenControl;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getEvents (Ldev/garbage/max/cmp/MaxFullScreenControl;)Lkotlinx/coroutines/flow/SharedFlow;
+	public static fun load (Ldev/garbage/max/cmp/MaxFullScreenControl;Ldev/garbage/max/cmp/MaxFullScreenRequest;Ldev/garbage/max/cmp/MaxLoadOrigin;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun load (Ldev/garbage/max/cmp/MaxFullScreenControl;Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun show (Ldev/garbage/max/cmp/MaxFullScreenControl;Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun show$default (Ldev/garbage/max/cmp/MaxFullScreenControl;Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenPool {
+	public final fun availability (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun cancelPreload (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCapacity ()I
+	public final fun preload (Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun preload$default (Ldev/garbage/max/cmp/MaxFullScreenPool;Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun show (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun show$default (Ldev/garbage/max/cmp/MaxFullScreenPool;Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenPoolKt {
+	public static final fun fullScreenPool (Ldev/garbage/max/cmp/MaxAds;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ljava/util/List;Ldev/garbage/max/cmp/MaxPreloadPolicy;Ldev/garbage/max/cmp/MaxRetryBackoff;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fullScreenPool$default (Ldev/garbage/max/cmp/MaxAds;Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ljava/util/List;Ldev/garbage/max/cmp/MaxPreloadPolicy;Ldev/garbage/max/cmp/MaxRetryBackoff;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenRequest {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;)Ldev/garbage/max/cmp/MaxFullScreenRequest;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxFullScreenRequest;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxFullScreenRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLocalExtras ()Ljava/util/Map;
+	public final fun getNetworkExtras ()Ljava/util/Map;
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxFullScreenShowOptions {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Ldev/garbage/max/cmp/MaxFullScreenShowOptions;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxFullScreenShowOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCustomData ()Ljava/lang/String;
+	public final fun getMuted ()Ljava/lang/Boolean;
+	public final fun getPlacement ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxInitializationHook {
+	public abstract fun onPhase (Ldev/garbage/max/cmp/MaxInitializationPhase;)V
+}
+
+public final class dev/garbage/max/cmp/MaxInitializationPhase : java/lang/Enum {
+	public static final field AfterSdk Ldev/garbage/max/cmp/MaxInitializationPhase;
+	public static final field BeforeConsent Ldev/garbage/max/cmp/MaxInitializationPhase;
+	public static final field BeforeSdk Ldev/garbage/max/cmp/MaxInitializationPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxInitializationPhase;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxInitializationPhase;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxInitializationState {
+}
+
+public final class dev/garbage/max/cmp/MaxInitializationState$Failed : dev/garbage/max/cmp/MaxInitializationState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxInitializationState$Failed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxInitializationState$Failed;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxInitializationState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxInitializationState$GatheringConsent : dev/garbage/max/cmp/MaxInitializationState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxInitializationState$GatheringConsent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxInitializationState$Idle : dev/garbage/max/cmp/MaxInitializationState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxInitializationState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxInitializationState$Initializing : dev/garbage/max/cmp/MaxInitializationState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxInitializationState$Initializing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxInitializationState$Ready : dev/garbage/max/cmp/MaxInitializationState {
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Ldev/garbage/max/cmp/MaxInitializationState$Ready;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxInitializationState$Ready;Ljava/lang/String;ZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxInitializationState$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCountryCode ()Ljava/lang/String;
+	public final fun getTestModeEnabled ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadAttempt {
+	public fun <init> (JLjava/lang/String;Ldev/garbage/max/cmp/MaxFormat;ILdev/garbage/max/cmp/MaxLoadOrigin;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (JLjava/lang/String;Ldev/garbage/max/cmp/MaxFormat;ILdev/garbage/max/cmp/MaxLoadOrigin;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun component4 ()I
+	public final fun component5 ()Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ldev/garbage/max/cmp/MaxFormat;ILdev/garbage/max/cmp/MaxLoadOrigin;Ljava/lang/String;Ljava/lang/String;)Ldev/garbage/max/cmp/MaxLoadAttempt;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadAttempt;JLjava/lang/String;Ldev/garbage/max/cmp/MaxFormat;ILdev/garbage/max/cmp/MaxLoadOrigin;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadAttempt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdUnitId ()Ljava/lang/String;
+	public final fun getAttempt ()I
+	public final fun getFormat ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun getId ()J
+	public final fun getOrigin ()Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public final fun getPlacementId ()Ljava/lang/String;
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadMeasurement {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;IJLdev/garbage/max/cmp/MaxLoadOutcome;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun component5 ()Ldev/garbage/max/cmp/MaxLoadOutcome;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;IJLdev/garbage/max/cmp/MaxLoadOutcome;)Ldev/garbage/max/cmp/MaxLoadMeasurement;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadMeasurement;Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;IJLdev/garbage/max/cmp/MaxLoadOutcome;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadMeasurement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempt ()I
+	public final fun getElapsedMillis ()J
+	public final fun getFormat ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun getOutcome ()Ldev/garbage/max/cmp/MaxLoadOutcome;
+	public final fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadOrigin : java/lang/Enum {
+	public static final field AppOpenReturn Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static final field AppOpenStartup Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static final field BannerAutoRefresh Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static final field Host Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static final field NativeFeed Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static final field ReloadAfterDisplay Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxLoadOrigin;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxLoadOrigin;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadOutcome : java/lang/Enum {
+	public static final field Loaded Ldev/garbage/max/cmp/MaxLoadOutcome;
+	public static final field NoFillOrFailed Ldev/garbage/max/cmp/MaxLoadOutcome;
+	public static final field TimedOut Ldev/garbage/max/cmp/MaxLoadOutcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxLoadOutcome;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxLoadOutcome;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxLoadResult {
+}
+
+public final class dev/garbage/max/cmp/MaxLoadResult$Cancelled : dev/garbage/max/cmp/MaxLoadResult {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadResult$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadResult$Discarded : dev/garbage/max/cmp/MaxLoadResult {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadResult$Discarded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadResult$Failed : dev/garbage/max/cmp/MaxLoadResult {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxLoadResult$Failed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadResult$Failed;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadResult$Loaded : dev/garbage/max/cmp/MaxLoadResult {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadResult$Loaded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadResult$NoFill : dev/garbage/max/cmp/MaxLoadResult {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxLoadResult$NoFill;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadResult$NoFill;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadResult$NoFill;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadResult$TimedOut : dev/garbage/max/cmp/MaxLoadResult {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadResult$TimedOut;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxLoadState {
+}
+
+public final class dev/garbage/max/cmp/MaxLoadState$Closed : dev/garbage/max/cmp/MaxLoadState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadState$Closed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadState$Failed : dev/garbage/max/cmp/MaxLoadState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxLoadState$Failed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadState$Failed;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadState$Idle : dev/garbage/max/cmp/MaxLoadState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadState$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadState$Loading : dev/garbage/max/cmp/MaxLoadState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadState$Ready : dev/garbage/max/cmp/MaxLoadState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdInfo;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxLoadState$Ready;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadState$Ready;Ldev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadState$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadState$Showing : dev/garbage/max/cmp/MaxLoadState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLoadState$Showing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadTag : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Ldev/garbage/max/cmp/MaxLoadTag$Key;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getValue ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadTag$Key : kotlin/coroutines/CoroutineContext$Key {
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxLoadTelemetry {
+}
+
+public final class dev/garbage/max/cmp/MaxLoadTelemetry$Finished : dev/garbage/max/cmp/MaxLoadTelemetry {
+	public fun <init> (Ldev/garbage/max/cmp/MaxLoadAttempt;Ldev/garbage/max/cmp/MaxLoadResult;JLdev/garbage/max/cmp/MaxAdInfo;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxLoadAttempt;Ldev/garbage/max/cmp/MaxLoadResult;JLdev/garbage/max/cmp/MaxAdInfo;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxLoadAttempt;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxLoadResult;
+	public final fun component3 ()J
+	public final fun component4 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxLoadAttempt;Ldev/garbage/max/cmp/MaxLoadResult;JLdev/garbage/max/cmp/MaxAdInfo;)Ldev/garbage/max/cmp/MaxLoadTelemetry$Finished;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadTelemetry$Finished;Ldev/garbage/max/cmp/MaxLoadAttempt;Ldev/garbage/max/cmp/MaxLoadResult;JLdev/garbage/max/cmp/MaxAdInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadTelemetry$Finished;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun getElapsedMillis ()J
+	public final fun getRequest ()Ldev/garbage/max/cmp/MaxLoadAttempt;
+	public final fun getResult ()Ldev/garbage/max/cmp/MaxLoadResult;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadTelemetry$InventoryExpired : dev/garbage/max/cmp/MaxLoadTelemetry {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;)Ldev/garbage/max/cmp/MaxLoadTelemetry$InventoryExpired;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadTelemetry$InventoryExpired;Ljava/lang/String;Ldev/garbage/max/cmp/MaxFormat;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadTelemetry$InventoryExpired;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFormat ()Ldev/garbage/max/cmp/MaxFormat;
+	public final fun getPlacementId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLoadTelemetry$Started : dev/garbage/max/cmp/MaxLoadTelemetry {
+	public fun <init> (Ldev/garbage/max/cmp/MaxLoadAttempt;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxLoadAttempt;
+	public final fun copy (Ldev/garbage/max/cmp/MaxLoadAttempt;)Ldev/garbage/max/cmp/MaxLoadTelemetry$Started;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLoadTelemetry$Started;Ldev/garbage/max/cmp/MaxLoadAttempt;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLoadTelemetry$Started;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Ldev/garbage/max/cmp/MaxLoadAttempt;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxLocalExtra {
+}
+
+public final class dev/garbage/max/cmp/MaxLocalExtra$Decimal : dev/garbage/max/cmp/MaxLocalExtra {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ldev/garbage/max/cmp/MaxLocalExtra$Decimal;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLocalExtra$Decimal;DILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLocalExtra$Decimal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLocalExtra$Flag : dev/garbage/max/cmp/MaxLocalExtra {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/garbage/max/cmp/MaxLocalExtra$Flag;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLocalExtra$Flag;ZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLocalExtra$Flag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLocalExtra$Text : dev/garbage/max/cmp/MaxLocalExtra {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxLocalExtra$Text;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLocalExtra$Text;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLocalExtra$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLocalExtra$TextList : dev/garbage/max/cmp/MaxLocalExtra {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/garbage/max/cmp/MaxLocalExtra$TextList;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLocalExtra$TextList;Ljava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLocalExtra$TextList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLocalExtra$WholeNumber : dev/garbage/max/cmp/MaxLocalExtra {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/garbage/max/cmp/MaxLocalExtra$WholeNumber;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxLocalExtra$WholeNumber;JILjava/lang/Object;)Ldev/garbage/max/cmp/MaxLocalExtra$WholeNumber;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxLogBuildMode : java/lang/Enum {
+	public static final field Debug Ldev/garbage/max/cmp/MaxLogBuildMode;
+	public static final field Release Ldev/garbage/max/cmp/MaxLogBuildMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxLogBuildMode;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxLogBuildMode;
+}
+
+public final class dev/garbage/max/cmp/MaxLogLevel : java/lang/Enum {
+	public static final field Debug Ldev/garbage/max/cmp/MaxLogLevel;
+	public static final field Error Ldev/garbage/max/cmp/MaxLogLevel;
+	public static final field Info Ldev/garbage/max/cmp/MaxLogLevel;
+	public static final field Verbose Ldev/garbage/max/cmp/MaxLogLevel;
+	public static final field Warn Ldev/garbage/max/cmp/MaxLogLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxLogLevel;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxLogLevel;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxLogSink {
+	public abstract fun log (Ldev/garbage/max/cmp/MaxLogLevel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+}
+
+public final class dev/garbage/max/cmp/MaxLogger {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxLogger;
+	public static final field TAG Ljava/lang/String;
+	public final fun d (Ljava/lang/String;)V
+	public final fun e (Ljava/lang/String;)V
+	public final fun e (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun getBuildMode ()Ldev/garbage/max/cmp/MaxLogBuildMode;
+	public final fun getDebugEnabled ()Z
+	public final fun getEnabled ()Z
+	public final fun getMinLevel ()Ldev/garbage/max/cmp/MaxLogLevel;
+	public final fun getReleaseEnabled ()Z
+	public final fun getSink ()Ldev/garbage/max/cmp/MaxLogSink;
+	public final fun i (Ljava/lang/String;)V
+	public final fun setBuildMode (Ldev/garbage/max/cmp/MaxLogBuildMode;)V
+	public final fun setDebugEnabled (Z)V
+	public final fun setEnabled (Z)V
+	public final fun setMinLevel (Ldev/garbage/max/cmp/MaxLogLevel;)V
+	public final fun setReleaseEnabled (Z)V
+	public final fun setSink (Ldev/garbage/max/cmp/MaxLogSink;)V
+	public final fun v (Ljava/lang/String;)V
+	public final fun w (Ljava/lang/String;)V
+	public final fun w (Ljava/lang/String;Ljava/lang/Throwable;)V
+}
+
+public final class dev/garbage/max/cmp/MaxManagedConsent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZ)Ldev/garbage/max/cmp/MaxManagedConsent;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxManagedConsent;Ljava/lang/String;Ljava/lang/String;ZZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxManagedConsent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getForceGdprForTesting ()Z
+	public final fun getPrivacyPolicyUrl ()Ljava/lang/String;
+	public final fun getShowTermsInGdpr ()Z
+	public final fun getTermsOfServiceUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxMediatedNetwork {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdapterStatus;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdapterStatus;)Ldev/garbage/max/cmp/MaxMediatedNetwork;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxMediatedNetwork;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdapterStatus;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxMediatedNetwork;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdapterClassName ()Ljava/lang/String;
+	public final fun getAdapterVersion ()Ljava/lang/String;
+	public final fun getInitializationStatus ()Ldev/garbage/max/cmp/MaxAdapterStatus;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSdkVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedBinding : dev/garbage/max/cmp/MaxNativeFeedHost {
+	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun isCurrent ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun setActive (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateWindow (Ldev/garbage/max/cmp/MaxNativeFeedWindow;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedCapacityException : java/lang/IllegalStateException {
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxNativeFeedControl {
+	public fun attachHost (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun mount (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun mount$default (Ldev/garbage/max/cmp/MaxNativeFeedControl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun release (Ljava/lang/String;Ldev/garbage/max/cmp/MaxNativeLease;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun retryFailed (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun setActive (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updateWindow (Ldev/garbage/max/cmp/MaxNativeFeedWindow;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedControl$DefaultImpls {
+	public static fun attachHost (Ldev/garbage/max/cmp/MaxNativeFeedControl;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getStatus (Ldev/garbage/max/cmp/MaxNativeFeedControl;)Lkotlinx/coroutines/flow/StateFlow;
+	public static synthetic fun mount$default (Ldev/garbage/max/cmp/MaxNativeFeedControl;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxNativeFeedControls {
+	public abstract fun awaitCapacity (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun closeSession (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getLimits ()Ldev/garbage/max/cmp/MaxNativeFeedLimits;
+	public abstract fun getMaximumAds ()I
+	public abstract fun getMaximumConcurrentLoads ()I
+	public abstract fun getMemoryPressure ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getReuseUnshownAds ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun open (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun open (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun open$default (Ldev/garbage/max/cmp/MaxNativeFeedControls;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun open$default (Ldev/garbage/max/cmp/MaxNativeFeedControls;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun session (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun session$default (Ldev/garbage/max/cmp/MaxNativeFeedControls;Ljava/lang/String;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun setMemoryPressure (Ldev/garbage/max/cmp/MaxNativeMemoryPressure;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun setReuseUnshownAds (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedControls$DefaultImpls {
+	public static synthetic fun open$default (Ldev/garbage/max/cmp/MaxNativeFeedControls;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun open$default (Ldev/garbage/max/cmp/MaxNativeFeedControls;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun session$default (Ldev/garbage/max/cmp/MaxNativeFeedControls;Ljava/lang/String;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxNativeFeedHost {
+	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun isCurrent ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun setActive (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updateWindow (Ldev/garbage/max/cmp/MaxNativeFeedWindow;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedHostOwner {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNativeFeedControl;Lkotlinx/coroutines/CoroutineDispatcher;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxNativeFeedControl;Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun attach (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedInventoryState {
+	public fun <init> (IIIII)V
+	public synthetic fun <init> (IIIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun copy (IIIII)Ldev/garbage/max/cmp/MaxNativeFeedInventoryState;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeFeedInventoryState;IIIIIILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeFeedInventoryState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInactiveSessions ()I
+	public final fun getLoading ()I
+	public final fun getParkedSessions ()I
+	public final fun getReadyOrMounted ()I
+	public final fun getSessions ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedLimits {
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/lang/Integer;IIJIJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/Integer;IIJIJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4-UwyO8pc ()J
+	public final fun component5 ()I
+	public final fun component6-UwyO8pc ()J
+	public final fun component7 ()I
+	public final fun copy-tuv2wNU (Ljava/lang/Integer;IIJIJI)Ldev/garbage/max/cmp/MaxNativeFeedLimits;
+	public static synthetic fun copy-tuv2wNU$default (Ldev/garbage/max/cmp/MaxNativeFeedLimits;Ljava/lang/Integer;IIJIJIILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeFeedLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInactiveTtl-UwyO8pc ()J
+	public final fun getMaxInactiveSessions ()I
+	public final fun getMaxSessions ()I
+	public final fun getReusableAds ()I
+	public final fun getReusableAdsPerPlacement ()I
+	public final fun getReuseLifetime-UwyO8pc ()J
+	public final fun getSpeculativeAds ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedManager : dev/garbage/max/cmp/MaxNativeFeedControls {
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IILdev/garbage/max/cmp/MaxNativeFeedLimits;)V
+	public fun awaitCapacity (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun closeSession (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getLimits ()Ldev/garbage/max/cmp/MaxNativeFeedLimits;
+	public fun getMaximumAds ()I
+	public fun getMaximumConcurrentLoads ()I
+	public fun getMemoryPressure ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getReuseUnshownAds ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun open (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun open (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun session (Ljava/lang/String;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setMemoryPressure (Ldev/garbage/max/cmp/MaxNativeMemoryPressure;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setReuseUnshownAds (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedSession : dev/garbage/max/cmp/MaxNativeFeedControl {
+	public fun attachHost (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun mount (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun mount (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun release (Ljava/lang/String;Ldev/garbage/max/cmp/MaxNativeLease;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun retryFailed (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setActive (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateWindow (Ldev/garbage/max/cmp/MaxNativeFeedWindow;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedStatus : java/lang/Enum {
+	public static final field Active Ldev/garbage/max/cmp/MaxNativeFeedStatus;
+	public static final field Closed Ldev/garbage/max/cmp/MaxNativeFeedStatus;
+	public static final field Inactive Ldev/garbage/max/cmp/MaxNativeFeedStatus;
+	public static final field Parked Ldev/garbage/max/cmp/MaxNativeFeedStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxNativeFeedStatus;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxNativeFeedStatus;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeFeedWindow {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/garbage/max/cmp/MaxNativeFeedWindow;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeFeedWindow;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeFeedWindow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlacements ()Ljava/util/Map;
+	public final fun getPrefetch ()Ljava/util/List;
+	public final fun getRetained ()Ljava/util/List;
+	public final fun getVisible ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeInfo {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/Double;
+	public final fun component7 ()Ljava/lang/Double;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;)Ldev/garbage/max/cmp/MaxNativeInfo;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeInfo;Ldev/garbage/max/cmp/MaxAdInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Double;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun getAdvertiser ()Ljava/lang/String;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getCallToAction ()Ljava/lang/String;
+	public final fun getMediaAspectRatio ()Ljava/lang/Double;
+	public final fun getStarRating ()Ljava/lang/Double;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeLayout : java/lang/Enum {
+	public static final field Card Ldev/garbage/max/cmp/MaxNativeLayout;
+	public static final field Compact Ldev/garbage/max/cmp/MaxNativeLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxNativeLayout;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxNativeLayout;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeLease {
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxNativeCreative;JJLdev/garbage/max/cmp/NativeLeaseEvents;Lkotlin/time/TimeMark;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public final fun isCurrent (J)Z
+	public static synthetic fun isCurrent$default (Ldev/garbage/max/cmp/MaxNativeLease;JILjava/lang/Object;)Z
+}
+
+public final class dev/garbage/max/cmp/MaxNativeMemoryPressure : java/lang/Enum {
+	public static final field Critical Ldev/garbage/max/cmp/MaxNativeMemoryPressure;
+	public static final field Moderate Ldev/garbage/max/cmp/MaxNativeMemoryPressure;
+	public static final field Normal Ldev/garbage/max/cmp/MaxNativeMemoryPressure;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxNativeMemoryPressure;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxNativeMemoryPressure;
+}
+
+public final class dev/garbage/max/cmp/MaxNativePool {
+	public fun <init> (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getReadyCount ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun preload (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun preload$default (Ldev/garbage/max/cmp/MaxNativePool;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun take (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxNativePoolPolicy {
+	public fun <init> ()V
+	public synthetic fun <init> (IJJIJLjava/lang/String;Ldev/garbage/max/cmp/MaxRetryBackoff;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (IJJIJLjava/lang/String;Ldev/garbage/max/cmp/MaxRetryBackoff;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-UwyO8pc ()J
+	public final fun component3-UwyO8pc ()J
+	public final fun component4 ()I
+	public final fun component5-UwyO8pc ()J
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/garbage/max/cmp/MaxRetryBackoff;
+	public final fun copy-HE1pGyw (IJJIJLjava/lang/String;Ldev/garbage/max/cmp/MaxRetryBackoff;)Ldev/garbage/max/cmp/MaxNativePoolPolicy;
+	public static synthetic fun copy-HE1pGyw$default (Ldev/garbage/max/cmp/MaxNativePoolPolicy;IJJIJLjava/lang/String;Ldev/garbage/max/cmp/MaxRetryBackoff;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativePoolPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()I
+	public final fun getCapacity ()I
+	public final fun getLifetime-UwyO8pc ()J
+	public final fun getLoadTag ()Ljava/lang/String;
+	public final fun getRequestTimeout-UwyO8pc ()J
+	public final fun getRetryBackoff ()Ldev/garbage/max/cmp/MaxRetryBackoff;
+	public final fun getRetryDelay-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeRetentionPolicy {
+	public fun <init> ()V
+	public fun <init> (IZ)V
+	public synthetic fun <init> (IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Z
+	public final fun copy (IZ)Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;IZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInactiveAds ()I
+	public final fun getRetainMountedAds ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxNativeSlotState {
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Consumed : dev/garbage/max/cmp/MaxNativeSlotState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxNativeSlotState$Consumed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Failed : dev/garbage/max/cmp/MaxNativeSlotState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxNativeSlotState$Failed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeSlotState$Failed;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeSlotState$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Loading : dev/garbage/max/cmp/MaxNativeSlotState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxNativeSlotState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Mounted : dev/garbage/max/cmp/MaxNativeSlotState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNativeInfo;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxNativeInfo;)Ldev/garbage/max/cmp/MaxNativeSlotState$Mounted;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeSlotState$Mounted;Ldev/garbage/max/cmp/MaxNativeInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeSlotState$Mounted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Prefetched : dev/garbage/max/cmp/MaxNativeSlotState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNativeInfo;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxNativeInfo;)Ldev/garbage/max/cmp/MaxNativeSlotState$Prefetched;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeSlotState$Prefetched;Ldev/garbage/max/cmp/MaxNativeInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeSlotState$Prefetched;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Ready : dev/garbage/max/cmp/MaxNativeSlotState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNativeInfo;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxNativeInfo;)Ldev/garbage/max/cmp/MaxNativeSlotState$Ready;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeSlotState$Ready;Ldev/garbage/max/cmp/MaxNativeInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeSlotState$Ready;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Reserved : dev/garbage/max/cmp/MaxNativeSlotState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNativeInfo;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxNativeInfo;)Ldev/garbage/max/cmp/MaxNativeSlotState$Reserved;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeSlotState$Reserved;Ldev/garbage/max/cmp/MaxNativeInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeSlotState$Reserved;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Retained : dev/garbage/max/cmp/MaxNativeSlotState {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNativeInfo;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public final fun copy (Ldev/garbage/max/cmp/MaxNativeInfo;)Ldev/garbage/max/cmp/MaxNativeSlotState$Retained;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNativeSlotState$Retained;Ldev/garbage/max/cmp/MaxNativeInfo;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNativeSlotState$Retained;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNativeSlotState$Waiting : dev/garbage/max/cmp/MaxNativeSlotState {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxNativeSlotState$Waiting;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNetworkLoadState : java/lang/Enum {
+	public static final field Failed Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public static final field Loaded Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public static final field NotAttempted Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public static final field Unknown Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxNetworkLoadState;
+}
+
+public final class dev/garbage/max/cmp/MaxNetworkResponse {
+	public fun <init> (Ldev/garbage/max/cmp/MaxNetworkLoadState;Ldev/garbage/max/cmp/MaxMediatedNetwork;JZLjava/lang/Long;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxMediatedNetwork;
+	public final fun component3 ()J
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/Long;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ldev/garbage/max/cmp/MaxNetworkLoadState;Ldev/garbage/max/cmp/MaxMediatedNetwork;JZLjava/lang/Long;Ljava/lang/String;)Ldev/garbage/max/cmp/MaxNetworkResponse;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxNetworkResponse;Ldev/garbage/max/cmp/MaxNetworkLoadState;Ldev/garbage/max/cmp/MaxMediatedNetwork;JZLjava/lang/Long;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxNetworkResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBidding ()Z
+	public final fun getErrorCode ()Ljava/lang/Long;
+	public final fun getErrorMessage ()Ljava/lang/String;
+	public final fun getLatencyMillis ()J
+	public final fun getNetwork ()Ldev/garbage/max/cmp/MaxMediatedNetwork;
+	public final fun getState ()Ldev/garbage/max/cmp/MaxNetworkLoadState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxNoOpAds : dev/garbage/max/cmp/MaxAdManager {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxNoOpAds;
+	public fun awaitNativeFeedCapacity (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getAppOpenEnvironment ()Ldev/garbage/max/cmp/MaxAppOpenEnvironment;
+	public fun getCanRequestAds ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getConsent ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getConsentControls ()Ldev/garbage/max/cmp/MaxConsentControls;
+	public fun getDiagnostics ()Ldev/garbage/max/cmp/MaxSdkDiagnostics;
+	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getInventoryRevision ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun getLoadTelemetry ()Lkotlinx/coroutines/flow/SharedFlow;
+	public fun getNativeFeeds ()Ldev/garbage/max/cmp/MaxNativeFeedControls;
+	public fun getPublisherControls ()Ldev/garbage/max/cmp/MaxPublisherControls;
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun initialize (Ldev/garbage/max/cmp/MaxConfiguration;Ldev/garbage/max/cmp/MaxStartupOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openBanner (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxBannerConfiguration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openFullScreen (Ldev/garbage/max/cmp/MaxFormat;Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxPreloadPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openNativeFeed (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun openNativeFeedControl (Ldev/garbage/max/cmp/MaxPlacement;Ldev/garbage/max/cmp/MaxNativePoolPolicy;Ldev/garbage/max/cmp/MaxNativeRetentionPolicy;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun showPrivacyOptions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxPlacement {
+	public fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdUnitIds;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdUnitIds;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdUnitIds;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdUnitIds;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;)Ldev/garbage/max/cmp/MaxPlacement;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxPlacement;Ljava/lang/String;Ldev/garbage/max/cmp/MaxAdUnitIds;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxPlacement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdUnitIds ()Ldev/garbage/max/cmp/MaxAdUnitIds;
+	public final fun getCustomData ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLocalExtras ()Ljava/util/Map;
+	public final fun getNetworkExtras ()Ljava/util/Map;
+	public final fun getPlacement ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/garbage/max/cmp/MaxPlatformViewApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/garbage/max/cmp/MaxPreloadPolicy {
+	public static final field Companion Ldev/garbage/max/cmp/MaxPreloadPolicy$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (IJJLkotlin/time/Duration;ZJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (IJJLkotlin/time/Duration;ZJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-UwyO8pc ()J
+	public final fun component3-UwyO8pc ()J
+	public final fun component4-FghU774 ()Lkotlin/time/Duration;
+	public final fun component5 ()Z
+	public final fun component6-UwyO8pc ()J
+	public final fun component7-UwyO8pc ()J
+	public final fun copy-BiP4jww (IJJLkotlin/time/Duration;ZJJ)Ldev/garbage/max/cmp/MaxPreloadPolicy;
+	public static synthetic fun copy-BiP4jww$default (Ldev/garbage/max/cmp/MaxPreloadPolicy;IJJLkotlin/time/Duration;ZJJILjava/lang/Object;)Ldev/garbage/max/cmp/MaxPreloadPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()I
+	public final fun getLifetime-FghU774 ()Lkotlin/time/Duration;
+	public final fun getLoadTimeout-UwyO8pc ()J
+	public final fun getPaidCallbackGrace-UwyO8pc ()J
+	public final fun getReloadAfterDisplay ()Z
+	public final fun getRetryDelay-UwyO8pc ()J
+	public final fun getRewardCallbackGrace-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxPreloadPolicy$Companion {
+	public final fun forFormat (Ldev/garbage/max/cmp/MaxFormat;)Ldev/garbage/max/cmp/MaxPreloadPolicy;
+}
+
+public final class dev/garbage/max/cmp/MaxPrivacy {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Boolean;
+	public final fun component2 ()Ljava/lang/Boolean;
+	public final fun copy (Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/garbage/max/cmp/MaxPrivacy;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxPrivacy;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxPrivacy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDoNotSell ()Ljava/lang/Boolean;
+	public final fun getHasUserConsent ()Ljava/lang/Boolean;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxPrivacyOptionsStatus : java/lang/Enum {
+	public static final field NotRequired Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+	public static final field Required Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+	public static final field Unknown Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxPrivacyOptionsStatus;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxPublisherControls {
+	public abstract fun getPublisherInfo ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun setMuted (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updatePublisherId (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updateRequestSettings (Ldev/garbage/max/cmp/MaxRequestSettings;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxPublisherIdUpdate {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxPublisherIdUpdate;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxPublisherIdUpdate;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxPublisherIdUpdate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxPublisherInfo {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Ldev/garbage/max/cmp/MaxPublisherInfo;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxPublisherInfo;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxPublisherInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSegments ()Ljava/util/Map;
+	public final fun getUserIdentifier ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxPublisherTargetingKt {
+	public static final fun withGoogleContentMapping (Ldev/garbage/max/cmp/MaxPlacement;Ljava/lang/String;Ljava/util/List;)Ldev/garbage/max/cmp/MaxPlacement;
+	public static synthetic fun withGoogleContentMapping$default (Ldev/garbage/max/cmp/MaxPlacement;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxPlacement;
+}
+
+public final class dev/garbage/max/cmp/MaxRequestSettings {
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherIdUpdate;Ljava/lang/Boolean;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherIdUpdate;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxPrivacy;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxPublisherIdUpdate;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun copy (Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherIdUpdate;Ljava/lang/Boolean;)Ldev/garbage/max/cmp/MaxRequestSettings;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxRequestSettings;Ldev/garbage/max/cmp/MaxPrivacy;Ldev/garbage/max/cmp/MaxPublisherIdUpdate;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxRequestSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMuted ()Ljava/lang/Boolean;
+	public final fun getPrivacy ()Ldev/garbage/max/cmp/MaxPrivacy;
+	public final fun getPublisher ()Ldev/garbage/max/cmp/MaxPublisherIdUpdate;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxRequestSettingsResult {
+}
+
+public final class dev/garbage/max/cmp/MaxRequestSettingsResult$Applied : dev/garbage/max/cmp/MaxRequestSettingsResult {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/garbage/max/cmp/MaxRequestSettingsResult$Applied;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxRequestSettingsResult$Applied;ZILjava/lang/Object;)Ldev/garbage/max/cmp/MaxRequestSettingsResult$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInvalidatedInventory ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxRequestSettingsResult$Failed : dev/garbage/max/cmp/MaxRequestSettingsResult {
+	public fun <init> (ZLdev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (ZLdev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxRequestSettingsResult$Failed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxRequestSettingsResult$Failed;ZLdev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxRequestSettingsResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun getInvalidatedInventory ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxRequestSettingsResult$NotInitialized : dev/garbage/max/cmp/MaxRequestSettingsResult {
+	public static final field INSTANCE Ldev/garbage/max/cmp/MaxRequestSettingsResult$NotInitialized;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxRetryBackoff {
+	public fun <init> ()V
+	public synthetic fun <init> (DJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (DJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2-UwyO8pc ()J
+	public final fun copy-HG0u8IE (DJ)Ldev/garbage/max/cmp/MaxRetryBackoff;
+	public static synthetic fun copy-HG0u8IE$default (Ldev/garbage/max/cmp/MaxRetryBackoff;DJILjava/lang/Object;)Ldev/garbage/max/cmp/MaxRetryBackoff;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaximumDelay-UwyO8pc ()J
+	public final fun getMultiplier ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxRevenuePrecision : java/lang/Enum {
+	public static final field Estimated Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public static final field Exact Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public static final field PublisherProvided Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public static final field Undefined Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxRevenuePrecision;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxRevenuePrecision;
+}
+
+public final class dev/garbage/max/cmp/MaxRevenueSubscription {
+	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxReward {
+	public fun <init> (JLjava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;)Ldev/garbage/max/cmp/MaxReward;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxReward;JLjava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxReward;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmount ()J
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxSdkDiagnostics {
+	public abstract fun getAdapterStartup ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getLoadMeasurements ()Lkotlinx/coroutines/flow/SharedFlow;
+	public abstract fun getRequests ()Lkotlinx/coroutines/flow/SharedFlow;
+	public abstract fun mediatedNetworks (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun sdkVersion (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun showCreativeDebugger (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun showMediationDebugger (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxShowResult {
+}
+
+public final class dev/garbage/max/cmp/MaxShowResult$Dismissed : dev/garbage/max/cmp/MaxShowResult {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdInfo;Ldev/garbage/max/cmp/MaxReward;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun component2 ()Ldev/garbage/max/cmp/MaxReward;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdInfo;Ldev/garbage/max/cmp/MaxReward;)Ldev/garbage/max/cmp/MaxShowResult$Dismissed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxShowResult$Dismissed;Ldev/garbage/max/cmp/MaxAdInfo;Ldev/garbage/max/cmp/MaxReward;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxShowResult$Dismissed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAd ()Ldev/garbage/max/cmp/MaxAdInfo;
+	public final fun getReward ()Ldev/garbage/max/cmp/MaxReward;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxShowResult$Unavailable : dev/garbage/max/cmp/MaxShowResult {
+	public fun <init> (Ldev/garbage/max/cmp/MaxAdError;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/MaxAdError;
+	public final fun copy (Ldev/garbage/max/cmp/MaxAdError;)Ldev/garbage/max/cmp/MaxShowResult$Unavailable;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxShowResult$Unavailable;Ldev/garbage/max/cmp/MaxAdError;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxShowResult$Unavailable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/garbage/max/cmp/MaxAdError;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/MaxStartupOptions {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;ZLdev/garbage/max/cmp/MaxManagedConsent;ZLjava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ZLdev/garbage/max/cmp/MaxManagedConsent;ZLjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun component3 ()Ldev/garbage/max/cmp/MaxManagedConsent;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;ZLdev/garbage/max/cmp/MaxManagedConsent;ZLjava/util/List;Ljava/util/List;)Ldev/garbage/max/cmp/MaxStartupOptions;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxStartupOptions;Ljava/util/List;ZLdev/garbage/max/cmp/MaxManagedConsent;ZLjava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxStartupOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdUnits ()Ljava/util/List;
+	public final fun getInitializationHooks ()Ljava/util/List;
+	public final fun getManagedConsent ()Ldev/garbage/max/cmp/MaxManagedConsent;
+	public final fun getRequireTestMode ()Z
+	public final fun getStartFromStoredConsent ()Z
+	public final fun getSuspendingInitializationHooks ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/MaxSuspendingInitializationHook {
+	public abstract fun onPhase (Ldev/garbage/max/cmp/MaxInitializationPhase;Ldev/garbage/max/cmp/MaxConfiguration;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/garbage/max/cmp/MaxTrackingAuthorization : java/lang/Enum {
+	public static final field Authorized Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+	public static final field Denied Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+	public static final field NotDetermined Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+	public static final field Restricted Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+	public static final field Unavailable Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+	public static fun values ()[Ldev/garbage/max/cmp/MaxTrackingAuthorization;
+}
+
+public final class dev/garbage/max/cmp/MaxWaterfall {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JLjava/util/List;)Ldev/garbage/max/cmp/MaxWaterfall;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/MaxWaterfall;Ljava/lang/String;Ljava/lang/String;JLjava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/MaxWaterfall;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLatencyMillis ()J
+	public final fun getName ()Ljava/lang/String;
+	public final fun getResponses ()Ljava/util/List;
+	public final fun getTestName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/AndroidNativeLayoutKt {
+	public static final fun maxNativeFont (Landroid/graphics/Typeface;)Ldev/garbage/max/cmp/nativead/MaxNativeFont;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeAdLayout {
+	public final fun getValidation ()Ldev/garbage/max/cmp/nativead/MaxNativeLayoutValidation;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeAdLayoutKt {
+	public static final fun applyTo (Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun maxNativeAdLayout (FLdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static final fun maxNativeAdLayout (ILdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static synthetic fun maxNativeAdLayout$default (FLdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static synthetic fun maxNativeAdLayout$default (ILdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static final fun validateMaxNativeAdLayout (Lkotlin/jvm/functions/Function1;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutValidation;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeAlignment : java/lang/Enum {
+	public static final field Center Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+	public static final field End Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+	public static final field Start Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeAsset : java/lang/Enum {
+	public static final field Advertiser Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field Body Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field CallToAction Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field Icon Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field Media Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field PrivacyOptions Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field StarRating Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static final field Title Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeBorder {
+	public fun <init> (IILjava/lang/Float;)V
+	public synthetic fun <init> (IILjava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun copy (IILjava/lang/Float;)Ldev/garbage/max/cmp/nativead/MaxNativeBorder;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeBorder;IILjava/lang/Float;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeBorder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()I
+	public final fun getResolvedWidthDp ()F
+	public final fun getThicknessDp ()Ljava/lang/Float;
+	public final fun getWidthDp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeBox {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;IILjava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeSize;Ldev/garbage/max/cmp/nativead/MaxNativeBorder;FLdev/garbage/max/cmp/nativead/MaxNativeClip;Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;FFFF)V
+	public synthetic fun <init> (Ljava/lang/Integer;IILjava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeSize;Ldev/garbage/max/cmp/nativead/MaxNativeBorder;FLdev/garbage/max/cmp/nativead/MaxNativeClip;Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component10 ()F
+	public final fun component11 ()Ldev/garbage/max/cmp/nativead/MaxNativeClip;
+	public final fun component12 ()Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;
+	public final fun component13 ()F
+	public final fun component14 ()F
+	public final fun component15 ()F
+	public final fun component16 ()F
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()I
+	public final fun component6 ()Ldev/garbage/max/cmp/nativead/MaxNativeInsets;
+	public final fun component7 ()Ldev/garbage/max/cmp/nativead/MaxNativeInsets;
+	public final fun component8 ()Ldev/garbage/max/cmp/nativead/MaxNativeSize;
+	public final fun component9 ()Ldev/garbage/max/cmp/nativead/MaxNativeBorder;
+	public final fun copy (Ljava/lang/Integer;IILjava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeSize;Ldev/garbage/max/cmp/nativead/MaxNativeBorder;FLdev/garbage/max/cmp/nativead/MaxNativeClip;Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;FFFF)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ljava/lang/Integer;IILjava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeInsets;Ldev/garbage/max/cmp/nativead/MaxNativeSize;Ldev/garbage/max/cmp/nativead/MaxNativeBorder;FLdev/garbage/max/cmp/nativead/MaxNativeClip;Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;FFFFILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackgroundColor ()Ljava/lang/Integer;
+	public final fun getBorder ()Ldev/garbage/max/cmp/nativead/MaxNativeBorder;
+	public final fun getClip ()Ldev/garbage/max/cmp/nativead/MaxNativeClip;
+	public final fun getCornerRadiusDp ()I
+	public final fun getDimensions ()Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;
+	public final fun getElevationDp ()F
+	public final fun getInsets ()Ldev/garbage/max/cmp/nativead/MaxNativeInsets;
+	public final fun getMargin ()Ldev/garbage/max/cmp/nativead/MaxNativeInsets;
+	public final fun getOffsetXDp ()F
+	public final fun getOffsetYDp ()F
+	public final fun getOpacity ()F
+	public final fun getPaddingDp ()I
+	public final fun getSize ()Ldev/garbage/max/cmp/nativead/MaxNativeSize;
+	public final fun getWeight ()I
+	public final fun getWidthDp ()Ljava/lang/Integer;
+	public final fun getZIndex ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeButtonStyle {
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;IIFLdev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;IIFLdev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()F
+	public final fun component5 ()Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;
+	public final fun component6 ()Ljava/lang/Float;
+	public final fun copy (Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;IIFLdev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;Ljava/lang/Float;)Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;IIFLdev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;Ljava/lang/Float;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackgroundColor ()I
+	public final fun getCornerRadiusDp ()I
+	public final fun getHorizontalPaddingDp ()F
+	public final fun getRadiusDp ()Ljava/lang/Float;
+	public final fun getTextCase ()Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;
+	public final fun getTextStyle ()Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeButtonTextCase : java/lang/Enum {
+	public static final field AsProvided Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;
+	public static final field SentenceCase Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeButtonTextCase;
+}
+
+public abstract interface class dev/garbage/max/cmp/nativead/MaxNativeClip {
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeClip$Bounds : dev/garbage/max/cmp/nativead/MaxNativeClip {
+	public static final field INSTANCE Ldev/garbage/max/cmp/nativead/MaxNativeClip$Bounds;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeClip$Circle : dev/garbage/max/cmp/nativead/MaxNativeClip {
+	public static final field INSTANCE Ldev/garbage/max/cmp/nativead/MaxNativeClip$Circle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeClip$Rounded : dev/garbage/max/cmp/nativead/MaxNativeClip {
+	public fun <init> (ILjava/lang/Float;)V
+	public synthetic fun <init> (ILjava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Float;
+	public final fun copy (ILjava/lang/Float;)Ldev/garbage/max/cmp/nativead/MaxNativeClip$Rounded;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeClip$Rounded;ILjava/lang/Float;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeClip$Rounded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPreciseRadiusDp ()Ljava/lang/Float;
+	public final fun getRadiusDp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/nativead/MaxNativeDimension {
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeDimension$Fill : dev/garbage/max/cmp/nativead/MaxNativeDimension {
+	public static final field INSTANCE Ldev/garbage/max/cmp/nativead/MaxNativeDimension$Fill;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeDimension$Fixed : dev/garbage/max/cmp/nativead/MaxNativeDimension {
+	public fun <init> (F)V
+	public final fun component1 ()F
+	public final fun copy (F)Ldev/garbage/max/cmp/nativead/MaxNativeDimension$Fixed;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeDimension$Fixed;FILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeDimension$Fixed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeDimension$Wrap : dev/garbage/max/cmp/nativead/MaxNativeDimension {
+	public static final field INSTANCE Ldev/garbage/max/cmp/nativead/MaxNativeDimension$Wrap;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeDimensions {
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ljava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ljava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/nativead/MaxNativeDimension;
+	public final fun component10 ()Ljava/lang/Float;
+	public final fun component2 ()Ldev/garbage/max/cmp/nativead/MaxNativeDimension;
+	public final fun component3 ()Ljava/lang/Float;
+	public final fun component4 ()Ljava/lang/Float;
+	public final fun component5 ()Ljava/lang/Float;
+	public final fun component6 ()Ljava/lang/Float;
+	public final fun component7 ()Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;
+	public final fun component8 ()Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;
+	public final fun component9 ()Ljava/lang/Float;
+	public final fun copy (Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ljava/lang/Float;Ljava/lang/Float;)Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ldev/garbage/max/cmp/nativead/MaxNativeDimension;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeDimensions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCornerRadiusDp ()Ljava/lang/Float;
+	public final fun getHeight ()Ldev/garbage/max/cmp/nativead/MaxNativeDimension;
+	public final fun getMargin ()Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;
+	public final fun getMaxHeightDp ()Ljava/lang/Float;
+	public final fun getMaxWidthDp ()Ljava/lang/Float;
+	public final fun getMinHeightDp ()Ljava/lang/Float;
+	public final fun getMinWidthDp ()Ljava/lang/Float;
+	public final fun getPadding ()Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;
+	public final fun getWeight ()Ljava/lang/Float;
+	public final fun getWidth ()Ldev/garbage/max/cmp/nativead/MaxNativeDimension;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeDimensionsKt {
+	public static final fun border (Ldev/garbage/max/cmp/nativead/MaxNativeBox;FI)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun clipRounded (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun cornerRadius (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun fillMaxHeight (Ldev/garbage/max/cmp/nativead/MaxNativeBox;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun fillMaxWidth (Ldev/garbage/max/cmp/nativead/MaxNativeBox;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun height (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun margin (Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun offset (Ldev/garbage/max/cmp/nativead/MaxNativeBox;FF)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static synthetic fun offset$default (Ldev/garbage/max/cmp/nativead/MaxNativeBox;FFILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun padding (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun padding (Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun shadow (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun weight (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun width (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun wrapContentHeight (Ldev/garbage/max/cmp/nativead/MaxNativeBox;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun wrapContentWidth (Ldev/garbage/max/cmp/nativead/MaxNativeBox;)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+	public static final fun zIndex (Ldev/garbage/max/cmp/nativead/MaxNativeBox;F)Ldev/garbage/max/cmp/nativead/MaxNativeBox;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeFont {
+	public fun <init> ([BLjava/lang/String;)V
+	public final fun getPostScriptName ()Ljava/lang/String;
+}
+
+public abstract interface class dev/garbage/max/cmp/nativead/MaxNativeFontFamily {
+	public fun face (Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;)Ldev/garbage/max/cmp/nativead/MaxNativeFont;
+	public fun getSystem ()Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeFontFamily$DefaultImpls {
+	public static fun face (Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;)Ldev/garbage/max/cmp/nativead/MaxNativeFont;
+	public static fun getSystem (Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;)Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeFontWeight : java/lang/Enum {
+	public static final field Bold Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public static final field Medium Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public static final field Normal Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeImageScale : java/lang/Enum {
+	public static final field Crop Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+	public static final field Fill Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+	public static final field Fit Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeInsets {
+	public fun <init> ()V
+	public fun <init> (IIII)V
+	public synthetic fun <init> (IIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Ldev/garbage/max/cmp/nativead/MaxNativeInsets;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeInsets;IIIIILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeInsets;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottomDp ()I
+	public final fun getLeftDp ()I
+	public final fun getRightDp ()I
+	public final fun getTopDp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/garbage/max/cmp/nativead/MaxNativeLayoutDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeLayoutIssue {
+	public fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeAsset;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeAsset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public final fun copy (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeAsset;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssue;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssue;Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeAsset;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsset ()Ldev/garbage/max/cmp/nativead/MaxNativeAsset;
+	public final fun getCode ()Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode : java/lang/Enum {
+	public static final field AttributionCount Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public static final field DuplicateAsset Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public static final field MissingPrivacy Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public static final field MissingTitle Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public static final field PrivacyTooSmall Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeLayoutIssueCode;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeLayoutMeasurement {
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun copy (DD)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutMeasurement;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutMeasurement;DDILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutMeasurement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightDp ()D
+	public final fun getWidthDp ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeLayoutScope {
+	public final fun asset (Ldev/garbage/max/cmp/nativead/MaxNativeAsset;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;Ljava/lang/Integer;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;)V
+	public final fun asset (Ldev/garbage/max/cmp/nativead/MaxNativeAsset;Ljava/lang/Integer;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;)V
+	public static synthetic fun asset$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ldev/garbage/max/cmp/nativead/MaxNativeAsset;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;Ljava/lang/Integer;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;ILjava/lang/Object;)V
+	public static synthetic fun asset$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ldev/garbage/max/cmp/nativead/MaxNativeAsset;Ljava/lang/Integer;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;ILjava/lang/Object;)V
+	public final fun attribution (Ljava/lang/String;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;)V
+	public static synthetic fun attribution$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ljava/lang/String;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;ILjava/lang/Object;)V
+	public final fun box (Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun box$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun callToAction (Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;ILdev/garbage/max/cmp/nativead/MaxNativeBox;)V
+	public static synthetic fun callToAction$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;ILdev/garbage/max/cmp/nativead/MaxNativeBox;ILjava/lang/Object;)V
+	public final fun column (FLdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;)V
+	public final fun column (ILdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;)V
+	public final fun column (Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun column$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;FLdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun column$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun column$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun row (FLdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;)V
+	public final fun row (ILdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;)V
+	public final fun row (Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun row$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;FLdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun row$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun row$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun spacer (ILdev/garbage/max/cmp/nativead/MaxNativeBox;)V
+	public static synthetic fun spacer$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;ILdev/garbage/max/cmp/nativead/MaxNativeBox;ILjava/lang/Object;)V
+	public final fun text (Ljava/lang/String;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;)V
+	public final fun text (Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;)V
+	public static synthetic fun text$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ljava/lang/String;ILdev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;ILjava/lang/Object;)V
+	public static synthetic fun text$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutScope;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeBox;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;ILjava/lang/Object;)V
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeLayoutValidation {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutValidation;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeLayoutValidation;Ljava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeLayoutValidation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIssues ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isValid ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeMissingAsset : java/lang/Enum {
+	public static final field Collapse Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;
+	public static final field ReserveSpace Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativePalette {
+	public static final field Companion Ldev/garbage/max/cmp/nativead/MaxNativePalette$Companion;
+	public fun <init> (IIIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun copy (IIIII)Ldev/garbage/max/cmp/nativead/MaxNativePalette;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativePalette;IIIIIILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativePalette;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionSurface ()I
+	public final fun getActionText ()I
+	public final fun getSecondaryText ()I
+	public final fun getSurface ()I
+	public final fun getTitle ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativePalette$Companion {
+	public final fun getDark ()Ldev/garbage/max/cmp/nativead/MaxNativePalette;
+	public final fun getLight ()Ldev/garbage/max/cmp/nativead/MaxNativePalette;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativePreview {
+	public fun <init> (DLjava/util/List;)V
+	public final fun component1 ()D
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (DLjava/util/List;)Ldev/garbage/max/cmp/nativead/MaxNativePreview;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativePreview;DLjava/util/List;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativePreview;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElements ()Ljava/util/List;
+	public final fun getHeightDp ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativePreviewClip {
+	public fun <init> (DDDDD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()D
+	public final fun copy (DDDDD)Ldev/garbage/max/cmp/nativead/MaxNativePreviewClip;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativePreviewClip;DDDDDILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativePreviewClip;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightDp ()D
+	public final fun getRadiusDp ()D
+	public final fun getWidthDp ()D
+	public final fun getXDp ()D
+	public final fun getYDp ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativePreviewElement {
+	public fun <init> (DDDDLjava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ljava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeSlotStyle;FLdev/garbage/max/cmp/nativead/MaxNativeBorder;Ljava/util/List;DF)V
+	public synthetic fun <init> (DDDDLjava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ljava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeSlotStyle;FLdev/garbage/max/cmp/nativead/MaxNativeBorder;Ljava/util/List;DFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component10 ()F
+	public final fun component11 ()Ldev/garbage/max/cmp/nativead/MaxNativeBorder;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()D
+	public final fun component14 ()F
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()I
+	public final fun component9 ()Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;
+	public final fun copy (DDDDLjava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ljava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeSlotStyle;FLdev/garbage/max/cmp/nativead/MaxNativeBorder;Ljava/util/List;DF)Ldev/garbage/max/cmp/nativead/MaxNativePreviewElement;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativePreviewElement;DDDDLjava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ljava/lang/Integer;ILdev/garbage/max/cmp/nativead/MaxNativeSlotStyle;FLdev/garbage/max/cmp/nativead/MaxNativeBorder;Ljava/util/List;DFILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativePreviewElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackground ()Ljava/lang/Integer;
+	public final fun getBorder ()Ldev/garbage/max/cmp/nativead/MaxNativeBorder;
+	public final fun getClips ()Ljava/util/List;
+	public final fun getCornerRadiusDp ()I
+	public final fun getElevationDp ()F
+	public final fun getHeightDp ()D
+	public final fun getOpacity ()F
+	public final fun getRadiusDp ()D
+	public final fun getSlotStyle ()Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTextStyle ()Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;
+	public final fun getWidthDp ()D
+	public final fun getXDp ()D
+	public final fun getYDp ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeSize {
+	public fun <init> ()V
+	public fun <init> (ILjava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Double;)V
+	public synthetic fun <init> (ILjava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Double;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ljava/lang/Double;
+	public final fun copy (ILjava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Double;)Ldev/garbage/max/cmp/nativead/MaxNativeSize;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeSize;ILjava/lang/Integer;ILjava/lang/Integer;Ljava/lang/Double;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAspectRatio ()Ljava/lang/Double;
+	public final fun getMaxHeightDp ()Ljava/lang/Integer;
+	public final fun getMaxWidthDp ()Ljava/lang/Integer;
+	public final fun getMinHeightDp ()I
+	public final fun getMinWidthDp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeSlotStyle {
+	public fun <init> ()V
+	public fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;Ldev/garbage/max/cmp/nativead/MaxNativeFont;Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;)V
+	public synthetic fun <init> (Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;Ldev/garbage/max/cmp/nativead/MaxNativeFont;Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+	public final fun component4 ()Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;
+	public final fun component5 ()Ldev/garbage/max/cmp/nativead/MaxNativeFont;
+	public final fun component6 ()Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;
+	public final fun component7 ()Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;
+	public final fun copy (Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;Ldev/garbage/max/cmp/nativead/MaxNativeFont;Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;)Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;Ldev/garbage/max/cmp/nativead/MaxNativeFont;Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlignment ()Ldev/garbage/max/cmp/nativead/MaxNativeAlignment;
+	public final fun getButton ()Ldev/garbage/max/cmp/nativead/MaxNativeButtonStyle;
+	public final fun getFamily ()Ldev/garbage/max/cmp/nativead/MaxNativeFontFamily;
+	public final fun getFont ()Ldev/garbage/max/cmp/nativead/MaxNativeFont;
+	public final fun getFontFamily ()Ljava/lang/String;
+	public final fun getImageScale ()Ldev/garbage/max/cmp/nativead/MaxNativeImageScale;
+	public final fun getMissingAsset ()Ldev/garbage/max/cmp/nativead/MaxNativeMissingAsset;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeSpacing {
+	public fun <init> ()V
+	public fun <init> (FFFF)V
+	public synthetic fun <init> (FFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;FFFFILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeSpacing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeSystemFont : java/lang/Enum, dev/garbage/max/cmp/nativead/MaxNativeFontFamily {
+	public static final field Default Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+	public static final field Monospace Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+	public static final field SansSerif Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+	public static final field Serif Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+	public fun face (Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;)Ldev/garbage/max/cmp/nativead/MaxNativeFont;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public fun getSystem ()Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+	public static fun valueOf (Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+	public static fun values ()[Ldev/garbage/max/cmp/nativead/MaxNativeSystemFont;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeTemplates {
+	public static final field INSTANCE Ldev/garbage/max/cmp/nativead/MaxNativeTemplates;
+	public final fun compact (Ldev/garbage/max/cmp/nativead/MaxNativePalette;Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static synthetic fun compact$default (Ldev/garbage/max/cmp/nativead/MaxNativeTemplates;Ldev/garbage/max/cmp/nativead/MaxNativePalette;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public final fun feedCard (Ldev/garbage/max/cmp/nativead/MaxNativePalette;Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static synthetic fun feedCard$default (Ldev/garbage/max/cmp/nativead/MaxNativeTemplates;Ldev/garbage/max/cmp/nativead/MaxNativePalette;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public final fun medium (Ldev/garbage/max/cmp/nativead/MaxNativePalette;Ljava/lang/String;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+	public static synthetic fun medium$default (Ldev/garbage/max/cmp/nativead/MaxNativeTemplates;Ldev/garbage/max/cmp/nativead/MaxNativePalette;Ljava/lang/String;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;
+}
+
+public abstract interface class dev/garbage/max/cmp/nativead/MaxNativeTextMeasurer {
+	public abstract fun measure (Ljava/lang/String;Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;Ldev/garbage/max/cmp/nativead/MaxNativeSlotStyle;D)Ldev/garbage/max/cmp/nativead/MaxNativeTextSize;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeTextSize {
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun copy (DD)Ldev/garbage/max/cmp/nativead/MaxNativeTextSize;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeTextSize;DDILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeTextSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightDp ()D
+	public final fun getWidthDp ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/MaxNativeTextStyle {
+	public fun <init> ()V
+	public fun <init> (IIZILjava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;)V
+	public synthetic fun <init> (IIZILjava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/Float;
+	public final fun component6 ()Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public final fun copy (IIZILjava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;)Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;
+	public static synthetic fun copy$default (Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;IIZILjava/lang/Float;Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativeTextStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Z
+	public final fun getColor ()I
+	public final fun getFontSizeSp ()Ljava/lang/Float;
+	public final fun getFontWeight ()Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public final fun getMaxLines ()I
+	public final fun getResolvedSizeSp ()F
+	public final fun getResolvedWeight ()Ldev/garbage/max/cmp/nativead/MaxNativeFontWeight;
+	public final fun getSizeSp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/garbage/max/cmp/nativead/NativeLayoutMeasureKt {
+	public static final fun getNativeLayoutMeasurements (Ldev/garbage/max/cmp/MaxNativeLease;)Lkotlinx/coroutines/flow/StateFlow;
+	public static final fun measureNativeLayoutHeight (Ldev/garbage/max/cmp/MaxNativeLease;Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;D)Ljava/lang/Double;
+	public static final fun preview (Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;DLjava/util/Map;Ljava/lang/Double;Ldev/garbage/max/cmp/nativead/MaxNativeTextMeasurer;)Ldev/garbage/max/cmp/nativead/MaxNativePreview;
+	public static synthetic fun preview$default (Ldev/garbage/max/cmp/nativead/MaxNativeAdLayout;DLjava/util/Map;Ljava/lang/Double;Ldev/garbage/max/cmp/nativead/MaxNativeTextMeasurer;ILjava/lang/Object;)Ldev/garbage/max/cmp/nativead/MaxNativePreview;
+}
+
