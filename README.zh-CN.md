@@ -4,6 +4,8 @@
 
 面向 Android 与 iOS 的 AppLovin MAX Kotlin Multiplatform／Compose Multiplatform SDK。通过一套 commonMain API 管理同意流程、预加载、原生视图、全屏展示与收入回调。
 
+本 SDK **仅面向 Kotlin Multiplatform 项目**，在共享模块的 `commonMain` 中引入，由 Android 与 iOS 宿主接入该共享模块。独立原生 Android 或 Swift／Objective-C 应用的直接接入不属于本项目支持范围。
+
 [引入依赖](#installation) · [兼容版本](#compatibility) · [iOS／SPM](#ios-setup) · [初始化](#initialization) · [广告格式](#full-screen-ads) · [Native](#native-layouts) · [UMP 测试](#consent-and-ump-testing) · [贡献指南](CONTRIBUTING.md)
 
 <a id="features"></a>
@@ -53,7 +55,7 @@ kotlin {
 }
 ```
 
-`max-cmp-compose` 已包含 `max-cmp-core`。不使用 Compose 时，改为依赖 `dev.garbage.max.cmp:max-cmp-core:1.0.0`。
+`max-cmp-compose` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目，可在 `commonMain` 中改为依赖 `dev.garbage.max.cmp:max-cmp-core:1.0.0`。
 
 需要链接独立 Kotlin/Native 可执行文件（包括 iOS 测试）的共享模块，同时应用同版本 iOS Gradle 插件：
 
@@ -141,7 +143,7 @@ class AdsApplication : Application() {
 
 ## 使用 Swift Package Manager 配置 iOS
 
-Kotlin 封装由 KMP 模块通过 Gradle 引入，随后编入该模块的 Framework，不作为独立 Swift Package 分发。纯 Swift 宿主需要通过 KMP 模块向 Swift 暴露应用接入入口。
+KMP 项目的共享模块通过 Gradle 引入封装，并将其编入 Kotlin Framework；iOS 宿主链接该 Framework 及下文的 MAX／UMP Swift Package。SPM 提供原生依赖，本 SDK 封装由共享 KMP 模块引入。
 
 ### 链接共享 Kotlin Framework
 
@@ -371,7 +373,7 @@ MaxBanner(
 
 递增 `refreshKey` 请求手动刷新，UI 刷新会等待在途加载和隐藏阶段。宿主计时刷新可使用 30～120 秒的 `refreshInterval`。`MaxBannerConfiguration` 提供尝试次数、加载总期限、退避和遥测标签。刷新失败保留当前素材，原生视图超时后会在符合条件时退役并替换。控制器 `refresh()` 属于显式预加载，可在隐藏时执行；`enqueueRefresh()` 会等待可见。
 
-原生 UI 可使用 `openMaxBannerController`，观察 `views` 替换视图，并在所有者结束时关闭控制器。
+KMP 应用的平台视图互操作可使用 `openMaxBannerController`，观察 `views` 替换视图，并在所有者结束时关闭控制器。
 
 <a id="native-layouts"></a>
 

@@ -4,6 +4,8 @@
 
 AppLovin MAX integration for Kotlin Multiplatform and Compose Multiplatform on Android and iOS. Use one commonMain API for consent, preloading, native views, full-screen ads and revenue callbacks.
 
+This SDK supports **Kotlin Multiplatform projects**. Add it to the shared module's `commonMain`; the Android and iOS host apps integrate that shared module. Standalone native Android and Swift/Objective-C app integrations are outside this project's supported scope.
+
 [Install](#installation) · [Compatibility](#compatibility) · [iOS / SPM](#ios-setup) · [Initialize](#initialization) · [Ad formats](#full-screen-ads) · [Native](#native-layouts) · [UMP testing](#consent-and-ump-testing) · [Contribute](CONTRIBUTING.md)
 
 ## Features
@@ -49,7 +51,7 @@ kotlin {
 }
 ```
 
-`max-cmp-compose` includes `max-cmp-core`. For a non-Compose integration, depend on `dev.garbage.max.cmp:max-cmp-core:1.0.0` instead.
+`max-cmp-compose` includes `max-cmp-core`. A KMP project that does not use Compose can depend on `dev.garbage.max.cmp:max-cmp-core:1.0.0` in `commonMain` instead.
 
 Apply the matching iOS Gradle plugin to shared modules that link standalone Kotlin/Native executables, including iOS tests:
 
@@ -135,7 +137,7 @@ Replace the Google application ID with your Android app's ID when using UMP. It 
 
 ## iOS setup with Swift Package Manager
 
-The Kotlin wrapper is consumed by a KMP module through Gradle and included in that module's framework. It is not a standalone Swift package. A Swift-only host needs a KMP module that exposes its application integration to Swift.
+In a KMP project, the shared module consumes the wrapper through Gradle and includes it in its Kotlin framework. The iOS host links that framework and the MAX/UMP Swift packages below. SPM supplies the native dependencies; the wrapper itself is consumed through the shared KMP module.
 
 ### Link the shared Kotlin framework
 
@@ -357,7 +359,7 @@ Use `Standard`, `MediumRectangle`, `AnchoredAdaptive` or `InlineAdaptive`. Compo
 
 Increment `refreshKey` to request a manual refresh. UI refreshes queue through active loads and hidden periods. For a host timer, use `refreshInterval` between 30 and 120 seconds. `MaxBannerConfiguration` exposes attempts, total load timeout, retry backoff and telemetry tags. A failed refresh preserves the displayed creative; a timed-out native view is retired and replaced when eligible. Controller `refresh()` is an explicit preload operation and may run while hidden; `enqueueRefresh()` waits for visibility.
 
-For native UI, use `openMaxBannerController`, observe `views` for replacements, and close the controller when its owner ends.
+For platform-view interop within a KMP app, use `openMaxBannerController`, observe `views` for replacements, and close the controller when its owner ends.
 
 ## Native layouts
 
