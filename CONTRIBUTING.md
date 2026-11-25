@@ -51,7 +51,18 @@ After creating the GitHub repository, configure these settings yourself; workflo
 3. Store `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_SIGNING_KEY` and `MAVEN_SIGNING_PASSWORD` as **release environment secrets**, not repository-wide secrets. Store `MAVEN_DEVELOPER_ID` and `MAVEN_DEVELOPER_NAME` as release environment variables. These variable/secret names are public; their secret values are private.
 4. Verify ownership of the `dev.garbage.max.cmp` namespace in Central Portal and use a token authorized for it. The workflow derives the SCM URL from the GitHub repository and injects publishing credentials only into the upload step.
 
-For each release, update `VERSION_NAME`, the plugin/default verification version, workflow input default and both README examples together. Keep the SDK modules and iOS Gradle plugin on the same version. Run the tests, device ad checks and isolated consumer verification before starting **Stage Maven Central release** with that version. Approve the `release` environment job, then review the staged deployment in Central Portal and manually publish it. Create the GitHub tag/release after the Maven coordinates resolve.
+The only SDK version source is `VERSION_NAME` in the root `gradle.properties`. The Maven modules, included Gradle-plugin build and Android app `versionName` read that value. Use Python 3 for the version tasks. After editing `VERSION_NAME`, run:
+
+```sh
+./gradlew syncVersion
+./gradlew checkVersionConsistency testVersionManagement
+```
+
+`syncVersion` updates both README dependency/plugin examples, the marked current compatibility row, the native-SDK version heading and `iosApp/Version.xcconfig`. The iOS app inherits `MARKETING_VERSION` from that generated file. Review and commit those changes together with `gradle.properties`. Keep historical compatibility rows outside the current-row markers. CI, Gradle `check` and each module's Maven publication tasks detect stale generated versions without rewriting files. `testVersionManagement` exercises upgrades and failure cases in temporary fixtures. These tasks neither build nor upload Maven releases.
+
+Application build numbers are independent: maintain Android `versionCode` in `androidApp/build.gradle.kts` and iOS `CURRENT_PROJECT_VERSION` in the Xcode project when distributing host apps. Version synchronization does not change them or any third-party dependency versions. Do not override `VERSION_NAME` through `-P` or environment variables; a different value is rejected. The publication verification script also rejects a `MAX_CMP_VERSION` that differs from the repository version.
+
+Run the SDK tests, device ad checks and isolated consumer verification before manually starting **Stage Maven Central release**. Its optional version input is a confirmation and must match the repository version; leaving it empty uses the repository version. The workflow checks synchronization before validation/upload. Approve the `release` environment job, then review the staged deployment in Central Portal and manually publish it. Pushes, tags and PRs do not trigger this release workflow. Create the GitHub tag/release after the Maven coordinates resolve.
 
 Publishing scripts are not an authorization mechanism by themselves: anyone can build a fork or publish under their own namespace, but publishing to this project's namespace requires your authorized Central credentials. Do not share those credentials with PR contributors.
 

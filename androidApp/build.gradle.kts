@@ -26,12 +26,12 @@ android {
         minSdk = libs.versions.android.min.get().toInt()
         targetSdk = libs.versions.android.target.get().toInt()
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = rootProject.version.toString()
         manifestPlaceholders["umpAppId"] = appAdSettings.getValue("UMP_APP_ID")
             .ifBlank { "ca-app-pub-3940256099942544~3347511713" }
 
-        appAdSettings.forEach { (name, value) ->
-            buildConfigField("String", "MAX_APP_$name", JsonOutput.toJson(value))
+        for ((name, value) in appAdSettings) {
+            this@defaultConfig.buildConfigField("String", "MAX_APP_$name", JsonOutput.toJson(value))
         }
     }
     buildFeatures { buildConfig = true }

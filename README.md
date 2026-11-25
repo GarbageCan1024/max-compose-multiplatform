@@ -71,9 +71,13 @@ Source-build requirements and PR checks are in [Contributing](CONTRIBUTING.md).
 
 Use the following compiler and library versions when integrating this release:
 
+<!-- sdk-version-current:start -->
+
 | MAX CMP / iOS Gradle plugin | Kotlin | Compose Multiplatform | Android minimum | iOS minimum |
 | --- | --- | --- | --- | --- |
 | 1.0.0 | 2.4.20 | 1.12.0 | API 26 | 15.0 |
+
+<!-- sdk-version-current:end -->
 
 - The iOS artifacts contain Kotlin/Native and cinterop klibs. Start with Kotlin **2.4.20**; compatibility with arbitrary Kotlin compiler versions is not guaranteed. Use the same version for the Kotlin and Compose Compiler Gradle plugins. Compose Multiplatform is required by `max-cmp-compose`; `max-cmp-core` has no Compose dependency.
 - The SDK uses coroutines **1.11.0**. Android compilation requires JDK **17** from any compatible vendor and Java/Kotlin targets set to **17**.

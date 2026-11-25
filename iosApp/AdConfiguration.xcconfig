@@ -8,3 +8,4 @@ MAX_APP_TEST_DEVICE_IDS =
 MAX_APP_UMP_APP_ID =
 MAX_APP_UMP_TEST_DEVICE_IDS =
 #include? "Local.xcconfig"
+#include "Version.xcconfig"

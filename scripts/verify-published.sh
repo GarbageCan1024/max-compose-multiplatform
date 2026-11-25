@@ -2,7 +2,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-version="${MAX_CMP_VERSION:-1.0.0}"
+python3 "$root/scripts/versioning.py" check
+version="$(python3 "$root/scripts/versioning.py" get --expect-version "${MAX_CMP_VERSION:-}")"
 group="dev.garbage.max.cmp"
 verification="$root/build/publication-verification"
 repo="$verification/repository"
@@ -10,7 +11,7 @@ consumer="$verification/consumer"
 mkdir -p "$repo" "$consumer"
 export MAX_CMP_CHECKOUT="$root" MAX_CMP_VERIFY_MAVEN="$repo" MAX_CMP_VERIFY_VERSION="$version"
 
-"$root/gradlew" -p "$root" --console=plain "-PVERSION_NAME=$version" "-PverificationRepository=$repo" \
+"$root/gradlew" -p "$root" --console=plain "-PverificationRepository=$repo" \
     :max-cmp-core:publishAllPublicationsToVerificationRepository \
     :max-cmp-compose:publishAllPublicationsToVerificationRepository \
     :max-cmp-gradle-plugin:publishAllPublicationsToVerificationRepository
@@ -86,7 +87,9 @@ plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
 }
+version = providers.gradleProperty("VERSION_NAME").get()
 subprojects {
+    version = rootProject.version
     layout.buildDirectory.set(rootProject.layout.buildDirectory.dir(project.name))
 }
 GRADLE
@@ -95,6 +98,7 @@ android.useAndroidX=true
 kotlin.mpp.enableCInteropCommonization=true
 org.gradle.jvmargs=-Xmx4096M -Dfile.encoding=UTF-8
 kotlin.daemon.jvmargs=-Xmx3072M
+VERSION_NAME=$version
 maxCmpAppCoordinates=$group:max-cmp-compose:$version
 EOF_PROPERTIES
 mkdir -p "$consumer/gradle"

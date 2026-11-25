@@ -75,9 +75,13 @@ plugins {
 
 接入本版本时，使用以下编译器与库版本组合：
 
+<!-- sdk-version-current:start -->
+
 | MAX CMP／iOS Gradle 插件 | Kotlin | Compose Multiplatform | Android 最低版本 | iOS 最低版本 |
 | --- | --- | --- | --- | --- |
 | 1.0.0 | 2.4.20 | 1.12.0 | API 26 | 15.0 |
+
+<!-- sdk-version-current:end -->
 
 - iOS 制品包含 Kotlin/Native 与 cinterop klib。建议从 Kotlin **2.4.20** 开始接入，不保证与任意 Kotlin 编译器版本兼容。Kotlin 与 Compose Compiler Gradle 插件使用相同版本。`max-cmp-compose` 需要 Compose Multiplatform；`max-cmp-core` 没有 Compose 依赖。
 - SDK 使用 coroutines **1.11.0**。Android 使用任意兼容发行商的 JDK **17**，Java／Kotlin 编译目标均设为 **17**。

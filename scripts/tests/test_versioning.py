@@ -1,0 +1,124 @@
+import importlib.util
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("versioning", ROOT / "scripts/versioning.py")
+versioning = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(versioning)
+
+
+class VersionManagementTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(prefix="max-cmp-version-test-")
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        for name in (
+            "gradle.properties", "README.md", "README.zh-CN.md", "settings.gradle.kts",
+            "androidApp/build.gradle.kts", "iosApp/AdConfiguration.xcconfig",
+            "iosApp/MaxCmpApp.xcodeproj/project.pbxproj",
+        ):
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+        self.current = versioning.sdk_version(self.root)
+        major, minor, patch = map(int, self.current.split("."))
+        self.next = f"{major}.{minor}.{patch + 1}"
+        versioning.synchronize(self.root, write=True)
+
+    def bump(self):
+        path = self.root / "gradle.properties"
+        path.write_text(versioning.VERSION_LINE.sub("VERSION_NAME=" + self.next, path.read_text(), count=1))
+
+    def test_upgrade_updates_both_readmes_and_ios_without_touching_build_numbers_or_tools(self):
+        independent = ["settings.gradle.kts", "androidApp/build.gradle.kts", "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"]
+        before = {name: (self.root / name).read_bytes() for name in independent}
+        self.bump()
+        changed = versioning.synchronize(self.root, write=True)
+        self.assertEqual({"README.md", "README.zh-CN.md", "iosApp/Version.xcconfig"},
+                         {str(path.relative_to(self.root)) for path in changed})
+        for name in ("README.md", "README.zh-CN.md"):
+            text = (self.root / name).read_text()
+            self.assertIn("max-cmp-compose:" + self.next, text)
+            self.assertIn("max-cmp-core:" + self.next, text)
+            self.assertIn('version "' + self.next + '"', text)
+            self.assertIn("| " + self.next + " |", text)
+            self.assertIn("MAX CMP " + self.next, text)
+        self.assertIn("MARKETING_VERSION = " + self.next, (self.root / "iosApp/Version.xcconfig").read_text())
+        for name, content in before.items():
+            self.assertEqual(content, (self.root / name).read_bytes())
+        self.assertEqual([], versioning.synchronize(self.root, write=True))
+        self.assertEqual([], versioning.synchronize(self.root))
+
+    def test_check_detects_drift_without_writing(self):
+        self.bump()
+        before = (self.root / "README.md").read_bytes()
+        with self.assertRaisesRegex(versioning.VersionError, "syncVersion"):
+            versioning.synchronize(self.root)
+        self.assertEqual(before, (self.root / "README.md").read_bytes())
+
+    def test_missing_generated_ios_file_is_reported_and_can_be_regenerated(self):
+        generated = self.root / "iosApp/Version.xcconfig"
+        generated.unlink()
+        with self.assertRaisesRegex(versioning.VersionError, "Version.xcconfig"):
+            versioning.synchronize(self.root)
+        versioning.synchronize(self.root, write=True)
+        self.assertTrue(generated.is_file())
+
+    def test_release_confirmation_cannot_override_the_repository_version(self):
+        self.assertEqual(self.current, versioning.sdk_version(self.root, self.current))
+        self.assertEqual(self.current, versioning.sdk_version(self.root, ""))
+        with self.assertRaisesRegex(versioning.VersionError, "does not match"):
+            versioning.sdk_version(self.root, self.next)
+
+    def test_missing_duplicate_and_invalid_canonical_versions_are_rejected(self):
+        for content in ("", "VERSION_NAME=1.0.0\nVERSION_NAME=1.0.1\n", "VERSION_NAME=01.0.0\n",
+                        "VERSION_NAME=v1.0.0\n", "VERSION_NAME=1.0.0-SNAPSHOT\n"):
+            with self.subTest(content=content):
+                (self.root / "gradle.properties").write_text(content)
+                with self.assertRaises(versioning.VersionError):
+                    versioning.sdk_version(self.root)
+
+    def test_malformed_readme_aborts_sync_before_any_file_is_written(self):
+        path = self.root / "README.zh-CN.md"
+        path.write_text(path.read_text().replace("sdk-version-current:start", "missing-marker"))
+        self.bump()
+        before = (self.root / "README.md").read_bytes()
+        with self.assertRaisesRegex(versioning.VersionError, "current compatibility row"):
+            versioning.synchronize(self.root, write=True)
+        self.assertEqual(before, (self.root / "README.md").read_bytes())
+
+    def test_historical_compatibility_rows_and_third_party_versions_are_preserved(self):
+        path = self.root / "README.md"
+        historical = "| 0.9.0 | 2.3.20 | 1.11.1 | API 26 | 15.0 |"
+        path.write_text(path.read_text().replace("<!-- sdk-version-current:end -->",
+                                                "<!-- sdk-version-current:end -->\n" + historical))
+        self.bump()
+        versioning.synchronize(self.root, write=True)
+        text = path.read_text()
+        self.assertIn(historical, text)
+        self.assertIn("13.6.4", text)
+        self.assertIn("13.7.0", text)
+        self.assertIn("3.1.0", text)
+
+    def test_ios_project_cannot_override_the_generated_marketing_version(self):
+        path = self.root / "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"
+        path.write_text(path.read_text() + "\nMARKETING_VERSION = 99.0.0;\n")
+        with self.assertRaisesRegex(versioning.VersionError, "MARKETING_VERSION overrides"):
+            versioning.synchronize(self.root)
+
+    def test_cli_rejects_wrong_release_version(self):
+        result = subprocess.run([sys.executable, str(ROOT / "scripts/versioning.py"), "get",
+                                 "--expect-version", self.next], capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual("", result.stdout)
+        self.assertIn("does not match", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

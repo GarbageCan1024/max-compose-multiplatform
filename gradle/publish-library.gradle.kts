@@ -1,6 +1,16 @@
 val publishToCentral = providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(false)
 val repositoryUrl = providers.gradleProperty("POM_URL").orElse("https://example.invalid/max-compose-multiplatform")
 
+val checkPublicationVersion = tasks.register<Exec>("checkPublicationVersion") {
+    group = "verification"
+    description = "Checks release metadata before publishing this module to any Maven repository."
+    workingDir(layout.projectDirectory.dir("..").asFile)
+    commandLine("python3", "scripts/versioning.py", "check")
+}
+tasks.withType<org.gradle.api.publish.maven.tasks.AbstractPublishToMaven>().configureEach {
+    dependsOn(checkPublicationVersion)
+}
+
 extensions.configure<PublishingExtension> {
     repositories {
         maven {

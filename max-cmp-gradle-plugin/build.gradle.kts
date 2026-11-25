@@ -1,3 +1,5 @@
+import java.io.StringReader
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,8 +7,19 @@ plugins {
     alias(libs.plugins.maven.publish)
 }
 
-group = providers.gradleProperty("GROUP").orElse("dev.garbage.max.cmp").get()
-version = providers.gradleProperty("VERSION_NAME").orElse("1.0.0").get()
+// Included builds do not inherit the enclosing build's gradle.properties.
+val repositoryProperties = Properties().apply {
+    load(StringReader(providers.fileContents(layout.projectDirectory.file("../gradle.properties")).asText.get()))
+}
+val sdkVersion = checkNotNull(repositoryProperties.getProperty("VERSION_NAME")).trim()
+require(sdkVersion.matches(Regex("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)"))) {
+    "VERSION_NAME in root gradle.properties must be MAJOR.MINOR.PATCH."
+}
+require(providers.gradleProperty("VERSION_NAME").orNull?.let { it == sdkVersion } != false) {
+    "VERSION_NAME must match root gradle.properties. Edit that file and run ./gradlew syncVersion."
+}
+group = providers.gradleProperty("GROUP").orElse(repositoryProperties.getProperty("GROUP")).get()
+version = sdkVersion
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17

@@ -9,6 +9,7 @@ Use these conventions for issues and pull requests. User-facing setup and API ex
 - `max-cmp-gradle-plugin`: native framework preparation and Kotlin/Native executable linking.
 - `shared`: shared Compose app; `androidApp` and `iosApp`: platform hosts.
 - Keep SDK packages and Maven coordinates under `dev.garbage.max.cmp`.
+- The root `gradle.properties` `VERSION_NAME` is the sole SDK version source. Run `syncVersion` after changing it and `checkVersionConsistency` before publishing; application build numbers are maintained independently.
 
 ## Implementation conventions
 
