@@ -13,7 +13,7 @@ The Android SDK modules, `shared`, Android app and Gradle plugin target JVM 17. 
 ./gradlew :max-cmp-core:iosSimulatorArm64Test :max-cmp-compose:iosSimulatorArm64Test :shared:iosSimulatorArm64Test
 ```
 
-Open `iosApp/MaxCmpApp.xcodeproj`, select scheme `MaxCmp`, and build for an iOS simulator. Device runs require your own signing Team and Bundle Identifier. App settings and test-device configuration are described in the READMEs. Keep local iOS settings in `iosApp/Local.xcconfig` and Android `MAX_APP_*` settings in the root `local.properties`, preserving its `sdk.dir` entry. Android builds read that file directly, so normal Android Studio Sync/Run needs no ad environment variables. Both local files are ignored by Git.
+Open `iosApp/MaxCmpApp.xcodeproj`, select scheme `MaxCmp`, and build for an iOS simulator. Device runs require your own signing Team and Bundle Identifier. App settings and test-device configuration are described in the [English app guide](docs/guide/run-apps.md) and [中文运行指南](docs/zh/guide/run-apps.md). Keep local iOS settings in `iosApp/Local.xcconfig` and Android `MAX_APP_*` settings in the root `local.properties`, preserving its `sdk.dir` entry. Android builds read that file directly, so normal Android Studio Sync/Run needs no ad environment variables. Both local files are ignored by Git.
 
 For publication or Gradle-plugin changes, also verify the isolated local repository and independent consumer:
 
@@ -22,6 +22,40 @@ For publication or Gradle-plugin changes, also verify the isolated local reposit
 ```
 
 This script publishes only into `build/publication-verification/repository`; it requires no Central credentials and does not upload artifacts. It builds the Android consumer, standalone Kotlin/Native links and unsigned Xcode simulator/device apps. Use `--skip-xcode` to check Maven/native links separately. `MAX_CMP_XCODE_USE_SDK=1` enables SDK-based build-only verification when Xcode has no eligible destination; destination overrides are `MAX_CMP_SIMULATOR_DESTINATION` and `MAX_CMP_DEVICE_DESTINATION`. Local official archives can be reused through `ORG_GRADLE_PROJECT_maxCmpIosArchive` and `ORG_GRADLE_PROJECT_maxCmpUmpIosArchive`; checksums remain mandatory.
+
+## Documentation
+
+The VitePress site lives in this repository. English guides are in `docs/guide`, with matching Chinese routes in `docs/zh/guide`. The READMEs provide the overview and quick start. Keep language pairs aligned and retain configuration, ownership and native-provider limitations when editing examples.
+
+Use Node.js 24 (see `.nvmrc`), npm and Python 3. From the repository root:
+
+```sh
+npm ci --ignore-scripts
+npm run docs:dev
+```
+
+Before opening a documentation PR, run:
+
+```sh
+npm run docs:build
+python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
+```
+
+The build runs SDK-version checks and documentation regression tests, then validates the generated HTML's links, assets, anchors and dependency examples. Use `npm run docs:preview` to preview the production site. Commit `package-lock.json` along with intentional documentation dependency changes.
+
+Use `{{ sdkVersion }}` for SDK versions in site Markdown, including Kotlin code fences. The site reads root `gradle.properties` directly and replaces the token before rendering Markdown; navigation, searchable text and copyable snippets use the same version. Do not put a second SDK version in `package.json` or site configuration. Both READMEs remain synchronized by `./gradlew syncVersion`.
+
+### GitHub Pages setup (repository owner)
+
+1. In **Settings > Pages > Build and deployment**, choose **GitHub Actions** as the source. GitHub Free requires a public repository for Pages.
+2. In **Settings > Actions > General**, allow the actions used by `.github/workflows/docs.yml`. The workflow requests deployment permissions only for the deploy job; no Central token or signing secret is needed.
+3. If the `github-pages` environment has branch restrictions, allow `master`. Leave required reviewers disabled for automatic documentation deployment. Keep the separate Maven `release` environment's owner protections.
+4. Push the documentation changes to `master`, or manually run **Documentation** from the Actions tab on that branch. PRs build and check the site without deploying it. If the default branch is renamed, update the workflow's push branch filter and the Pages environment rule.
+5. After deployment succeeds, set **About > Website** to `https://garbagecan1024.github.io/max-compose-multiplatform/`. Chinese pages live under `/zh/`. A custom domain is optional.
+
+Only documentation-related changes and `VERSION_NAME` changes trigger the automatic Pages build/deploy. The Pages workflow does not call Gradle publishing or the Maven release workflow. Maven Central staging remains a separate owner-triggered action.
+
+[VitePress deployment](https://vuejs.github.io/vitepress/v1/guide/deploy) · [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 
 ## Prepare a pull request
 
@@ -59,6 +93,8 @@ The only SDK version source is `VERSION_NAME` in the root `gradle.properties`. T
 ```
 
 `syncVersion` updates both README dependency/plugin examples, the marked current compatibility row, the native-SDK version heading and `iosApp/Version.xcconfig`. The iOS app inherits `MARKETING_VERSION` from that generated file. Review and commit those changes together with `gradle.properties`. Keep historical compatibility rows outside the current-row markers. CI, Gradle `check` and each module's Maven publication tasks detect stale generated versions without rewriting files. `testVersionManagement` exercises upgrades and failure cases in temporary fixtures. These tasks neither build nor upload Maven releases.
+
+The documentation site does not need generated version stamps: its Markdown placeholders and navigation read the same file at build time. Include `npm run docs:build` when verifying a version change so the rendered English and Chinese examples are checked as well.
 
 Application build numbers are independent: maintain Android `versionCode` in `androidApp/build.gradle.kts` and iOS `CURRENT_PROJECT_VERSION` in the Xcode project when distributing host apps. Version synchronization does not change them or any third-party dependency versions. Do not override `VERSION_NAME` through `-P` or environment variables; a different value is rejected. The publication verification script also rejects a `MAX_CMP_VERSION` that differs from the repository version.
 

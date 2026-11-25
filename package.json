@@ -1,0 +1,17 @@
+{
+  "name": "max-cmp-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:check": "python3 scripts/versioning.py check && node --test scripts/tests/docs.test.mjs",
+    "docs:build": "npm run docs:check && vitepress build docs && python3 scripts/check-docs.py",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

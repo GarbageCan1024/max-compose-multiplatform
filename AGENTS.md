@@ -1,6 +1,6 @@
 # Repository collaboration guide
 
-Use these conventions for issues and pull requests. User-facing setup and API examples live in [README.md](README.md) and [README.zh-CN.md](README.zh-CN.md); source-build checks and maintainer release procedures live in [CONTRIBUTING.md](CONTRIBUTING.md).
+Use these conventions for issues and pull requests. Quick setup lives in [README.md](README.md) and [README.zh-CN.md](README.zh-CN.md); complete English and Chinese integration guides live in `docs/guide` and `docs/zh/guide`. Source-build checks and maintainer release procedures live in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Module ownership
 
@@ -26,6 +26,6 @@ Use these conventions for issues and pull requests. User-facing setup and API ex
 
 - Explain the observable behavior, implementation and relevant validation. Distinguish automated coverage from checks requiring physical devices or live networks.
 - Add meaningful regression coverage for changed state/lifecycle behavior. Run the checks relevant to affected modules from the contribution guide.
-- Update both READMEs when setup, defaults, public APIs or limitations change. Examples must match actual signatures and ownership rules.
+- Update matching English and Chinese documentation pages when setup, defaults, public APIs or limitations change; keep both README quick starts aligned. Examples must match actual signatures and ownership rules. Site SDK versions use `{{ sdkVersion }}` and are rendered from root `VERSION_NAME`, including inside code fences. Run `npm run docs:build` for content, navigation or documentation configuration changes.
 - Never commit real SDK keys, device identifiers, credentials, signing material, local configuration, generated binaries or IDE state.
 - Do not publish artifacts, create releases or upload credentials as part of a PR. The repository owner controls releases through the protected release workflow.
