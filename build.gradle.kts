@@ -35,6 +35,16 @@ allprojects {
     version = sdkVersion
 }
 
+tasks.register("publishLocal") {
+    group = "publishing"
+    description = "Publishes the SDK and iOS Gradle plugin to the local Maven repository for closed testing."
+    dependsOn(
+        ":max-cmp-core:publishToMavenLocal",
+        ":max-cmp-compose:publishToMavenLocal",
+        gradle.includedBuild("max-cmp-gradle-plugin").task(":publishToMavenLocal"),
+    )
+}
+
 val syncVersion = tasks.register<Exec>("syncVersion") {
     group = "versioning"
     description = "Synchronizes README examples and iOS marketing version from root VERSION_NAME."

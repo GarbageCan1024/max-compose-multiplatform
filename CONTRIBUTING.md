@@ -23,6 +23,26 @@ For publication or Gradle-plugin changes, also verify the isolated local reposit
 
 This script publishes only into `build/publication-verification/repository`; it requires no Central credentials and does not upload artifacts. It builds the Android consumer, standalone Kotlin/Native links and unsigned Xcode simulator/device apps. Use `--skip-xcode` to check Maven/native links separately. `MAX_CMP_XCODE_USE_SDK=1` enables SDK-based build-only verification when Xcode has no eligible destination; destination overrides are `MAX_CMP_SIMULATOR_DESTINATION` and `MAX_CMP_DEVICE_DESTINATION`. Local official archives can be reused through `ORG_GRADLE_PROJECT_maxCmpIosArchive` and `ORG_GRADLE_PROJECT_maxCmpUmpIosArchive`; checksums remain mandatory.
 
+### Publish to Maven Local for closed testing
+
+After syncing Gradle in Android Studio, open **Gradle > MaxCMP (root) > Tasks > publishing** and double-click **publishLocal**. The equivalent terminal command is:
+
+```sh
+./gradlew publishLocal
+```
+
+Run this task on macOS to publish both Android and iOS variants of `max-cmp-core`, `max-cmp-compose`, and the iOS Gradle plugin (including its plugin marker). It retains the normal publication version checks and reads the SDK version from root `VERSION_NAME`. The destination is the local Maven repository, normally `~/.m2/repository`, or the location selected by your Maven configuration. It does not upload to Maven Central and requires no Central credentials or release signing configuration.
+
+In the separate KMP testing app, add the following repository **before remote repositories in both** `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`:
+
+```kotlin
+mavenLocal {
+    content { includeGroupAndSubgroups("dev.garbage.max.cmp") }
+}
+```
+
+Keep the dependency coordinates and iOS Gradle-plugin version aligned with the SDK's `VERSION_NAME`; use the setup and host integration documented in the READMEs and integration guides. After SDK changes, run **publishLocal** again, then sync and rebuild the testing app. Remove the testing app's local repository declarations when validating the actual Maven Central release, so local artifacts do not override the published version.
+
 ## Documentation
 
 The VitePress site lives in this repository. English guides are in `docs/guide`, with matching Chinese routes in `docs/zh/guide`. The READMEs provide the overview and quick start. Keep language pairs aligned and retain configuration, ownership and native-provider limitations when editing examples.
