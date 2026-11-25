@@ -41,7 +41,10 @@ jobs:
       - name: Validate version
         run: |
           [[ "$MAX_CMP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-      - run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
       - run: ./gradlew :max-cmp-core:testAndroidHostTest :max-cmp-core:iosSimulatorArm64Test :max-cmp-gradle-plugin:test
       - run: ./scripts/verify-published.sh
       - name: Upload signed artifacts for review
