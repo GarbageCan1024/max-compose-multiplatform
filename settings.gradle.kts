@@ -31,5 +31,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "MaxCMP"
 include(":max-cmp-core", ":max-cmp-compose", ":shared", ":androidApp")
-
-includeBuild("max-cmp-gradle-plugin")

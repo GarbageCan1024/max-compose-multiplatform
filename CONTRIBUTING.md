@@ -6,7 +6,7 @@ Thank you for contributing to MAX Compose Multiplatform. Use issues for reproduc
 
 Use an existing compatible JDK 17 from any vendor. Set `JAVA_HOME` and the IDE Gradle JVM to the same installation. Use the checked-in Gradle wrapper; dependency versions live in [libs.versions.toml](gradle/libs.versions.toml). Install the Android SDK matching the version catalog. iOS builds require macOS, Xcode and the Apple Silicon simulator/device SDKs.
 
-The Android SDK modules, `shared`, Android app and Gradle plugin target JVM 17. Keep Java source/target compatibility and Kotlin `jvmTarget` aligned when modifying build configuration; the build JDK and output bytecode target are separate settings.
+The Android targets in both SDK modules and `shared`, along with the Android app, target JVM 17. Keep Java source/target compatibility and Kotlin `jvmTarget` aligned when modifying build configuration; the build JDK and output bytecode target are separate settings.
 
 ```sh
 ./gradlew check :androidApp:assembleDebug
@@ -15,13 +15,25 @@ The Android SDK modules, `shared`, Android app and Gradle plugin target JVM 17. 
 
 Open `iosApp/MaxCmpApp.xcodeproj`, select scheme `MaxCmp`, and build for an iOS simulator. Device runs require your own signing Team and Bundle Identifier. App settings and test-device configuration are described in the [English app guide](docs/guide/run-apps.md) and [中文运行指南](docs/zh/guide/run-apps.md). Keep local iOS settings in `iosApp/Local.xcconfig` and Android `MAX_APP_*` settings in the root `local.properties`, preserving its `sdk.dir` entry. Android builds read that file directly, so normal Android Studio Sync/Run needs no ad environment variables. Both local files are ignored by Git.
 
-For publication or Gradle-plugin changes, also verify the isolated local repository and independent consumer:
+### iOS dependency ownership
+
+`max-cmp-core` declares the two Swift packages with the exact versions from `gradle/libs.versions.toml`. Kotlin generates the Objective-C bindings and publishes SwiftPM metadata for consumers. The included app tracks Kotlin's local linkage package, the Xcode project and both SwiftPM locks. After changing native dependencies, regenerate the linkage from the repository root, resolve packages in Xcode, build the app and review the generated files.
+
+```sh
+XCODEPROJ_PATH="$PWD/iosApp/MaxCmpApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
+```
+
+Keep `iosApp/KotlinMultiplatformLinkedPackage/` (including its empty source stubs), the Xcode workspace's `Package.resolved` and `.swiftpm-locks/default/swiftImport/Package.resolved` in version control. Keep downloaded packages and binary artifacts out of commits. The SDK and included app use Kotlin's built-in SwiftPM Import.
+
+After changing publication or dependency settings, verify that an independent KMP app can use the SDK from a local Maven repository.
 
 ```sh
 ./scripts/verify-published.sh
 ```
 
-This script publishes only into `build/publication-verification/repository`; it requires no Central credentials and does not upload artifacts. It builds the Android consumer, standalone Kotlin/Native links and unsigned Xcode simulator/device apps. Use `--skip-xcode` to check Maven/native links separately. `MAX_CMP_XCODE_USE_SDK=1` enables SDK-based build-only verification when Xcode has no eligible destination; destination overrides are `MAX_CMP_SIMULATOR_DESTINATION` and `MAX_CMP_DEVICE_DESTINATION`. Local official archives can be reused through `ORG_GRADLE_PROJECT_maxCmpIosArchive` and `ORG_GRADLE_PROJECT_maxCmpUmpIosArchive`; checksums remain mandatory.
+The script creates a private Maven repository and a fresh KMP consumer in a system temporary directory. It removes both on exit, including when a check fails. It uses no Central credentials and uploads nothing. The consumer resolves the SDK from that repository and inherits both native packages through Kotlin SwiftPM Import. The checks cover Android assembly, Kotlin/Native simulator tests, device test linkage, first-time Xcode integration, Maven metadata, package versions and unsigned simulator/device builds. Use `--skip-xcode` to skip the app builds and linkage-package check. SwiftPM Import itself requires Xcode.
+
+Install the iOS platform support for your Xcode version and a compatible simulator runtime in **Xcode → Settings → Components**. Check available destinations with `xcodebuild -project iosApp/MaxCmpApp.xcodeproj -scheme MaxCmp -showdestinations`. The verification script uses the generic iOS Simulator and iOS destinations by default. Set `MAX_CMP_SIMULATOR_DESTINATION` or `MAX_CMP_DEVICE_DESTINATION` to select a specific available destination.
 
 ### Publish to Maven Local for closed testing
 
@@ -31,9 +43,9 @@ After syncing Gradle in Android Studio, open **Gradle > MaxCMP (root) > Tasks > 
 ./gradlew publishLocal
 ```
 
-Run this task on macOS to publish both Android and iOS variants of `max-cmp-core`, `max-cmp-compose`, and the iOS Gradle plugin (including its plugin marker). It retains the normal publication version checks and reads the SDK version from root `VERSION_NAME`. The destination is the local Maven repository, normally `~/.m2/repository`, or the location selected by your Maven configuration. It does not upload to Maven Central and requires no Central credentials or release signing configuration.
+Run this task on macOS to publish both Android and iOS variants of `max-cmp-core` and `max-cmp-compose`. It retains the normal publication version checks and reads the SDK version from root `VERSION_NAME`. The destination is the local Maven repository, normally `~/.m2/repository`, or the location selected by your Maven configuration. It does not upload to Maven Central and requires no Central credentials or release signing configuration.
 
-In the separate KMP testing app, add the following repository **before remote repositories in both** `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` in `settings.gradle.kts`:
+In the separate KMP testing app, add the following repository **before remote repositories** in `dependencyResolutionManagement.repositories` in `settings.gradle.kts`:
 
 ```kotlin
 mavenLocal {
@@ -41,7 +53,7 @@ mavenLocal {
 }
 ```
 
-Keep the dependency coordinates and iOS Gradle-plugin version aligned with the SDK's `VERSION_NAME`; use the setup and host integration documented in the READMEs and integration guides. After SDK changes, run **publishLocal** again, then sync and rebuild the testing app. Remove the testing app's local repository declarations when validating the actual Maven Central release, so local artifacts do not override the published version.
+Use the SDK's `VERSION_NAME` and follow the iOS linkage step in the README. After SDK changes, run **publishLocal** again, then sync and rebuild the testing app. Remove the testing app's local repository declarations when validating the actual Maven Central release, so local artifacts do not override the published version.
 
 ## Documentation
 
@@ -96,7 +108,7 @@ Keep SDK keys, actual device IDs, Central tokens, signing private keys/passwords
 
 ## Release access (repository owner)
 
-The release workflow is manually dispatched and accepts runs only when the original actor and re-run actor are the personal repository owner, on the default branch. Code pushes, tags, PRs and merges do not trigger a Central upload. Ordinary CI only builds/tests and verifies artifacts in a local repository. All three publishing modules explicitly disable automatic final release; after a manual upload, the owner must publish the deployment in Central Portal. Forks and PR verification have no access to your publishing credentials. If the project moves to an organization, replace the personal-owner check with a reviewed maintainer allowlist before releasing.
+The release workflow is manually dispatched and accepts runs only when the original actor and re-run actor are the personal repository owner, on the default branch. Code pushes, tags, PRs and merges do not trigger a Central upload. Ordinary CI only builds/tests and verifies artifacts in a local repository. Both SDK modules disable automatic release. After a manual upload, the owner must publish the deployment in Central Portal. Forks and PR verification have no access to your publishing credentials. If the project moves to an organization, replace the personal-owner check with a reviewed maintainer allowlist before releasing.
 
 After creating the GitHub repository, configure these settings yourself; workflow YAML does not create protection rules:
 
@@ -105,14 +117,14 @@ After creating the GitHub repository, configure these settings yourself; workflo
 3. Store `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_SIGNING_KEY` and `MAVEN_SIGNING_PASSWORD` as **release environment secrets**, not repository-wide secrets. Store `MAVEN_DEVELOPER_ID` and `MAVEN_DEVELOPER_NAME` as release environment variables. These variable/secret names are public; their secret values are private.
 4. Verify ownership of the `dev.garbage.max.cmp` namespace in Central Portal and use a token authorized for it. The workflow derives the SCM URL from the GitHub repository and injects publishing credentials only into the upload step.
 
-The only SDK version source is `VERSION_NAME` in the root `gradle.properties`. The Maven modules, included Gradle-plugin build and Android app `versionName` read that value. Use Python 3 for the version tasks. After editing `VERSION_NAME`, run:
+The only SDK version source is `VERSION_NAME` in the root `gradle.properties`. Both Maven modules and the Android app's `versionName` read that value. Use Python 3 for the version tasks. After editing `VERSION_NAME`, run:
 
 ```sh
 ./gradlew syncVersion
 ./gradlew checkVersionConsistency testVersionManagement
 ```
 
-`syncVersion` updates both README dependency/plugin examples, the marked current compatibility row, the native-SDK version heading and `iosApp/Version.xcconfig`. The iOS app inherits `MARKETING_VERSION` from that generated file. Review and commit those changes together with `gradle.properties`. Keep historical compatibility rows outside the current-row markers. CI, Gradle `check` and each module's Maven publication tasks detect stale generated versions without rewriting files. `testVersionManagement` exercises upgrades and failure cases in temporary fixtures. These tasks neither build nor upload Maven releases.
+`syncVersion` updates both README dependency examples, the marked current compatibility row, the native-SDK version heading and `iosApp/Version.xcconfig`. The iOS app inherits `MARKETING_VERSION` from that generated file. Review and commit those changes together with `gradle.properties`. Keep historical compatibility rows outside the current-row markers. CI, Gradle `check` and each module's Maven publication tasks detect stale generated versions without rewriting files. `testVersionManagement` exercises upgrades and failure cases in temporary fixtures. These tasks neither build nor upload Maven releases.
 
 The documentation site does not need generated version stamps: its Markdown placeholders and navigation read the same file at build time. Include `npm run docs:build` when verifying a version change so the rendered English and Chinese examples are checked as well.
 

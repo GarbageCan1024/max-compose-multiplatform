@@ -25,7 +25,7 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
-      - run: ./gradlew :androidApp:assembleDebug :max-cmp-core:testAndroidHostTest :max-cmp-gradle-plugin:test
+      - run: ./gradlew :androidApp:assembleDebug :max-cmp-core:testAndroidHostTest :max-cmp-compose:testAndroidHostTest :shared:testAndroidHostTest
 
   ios-and-consumer:
     runs-on: macos-26
@@ -42,6 +42,6 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
-      - run: ./gradlew :max-cmp-core:iosSimulatorArm64Test :max-cmp-core:checkKotlinAbi :max-cmp-compose:checkKotlinAbi
+      - run: ./gradlew :max-cmp-core:iosSimulatorArm64Test :max-cmp-compose:iosSimulatorArm64Test :max-cmp-core:checkKotlinAbi :max-cmp-compose:checkKotlinAbi
       - name: Verify local artifacts and consumer (no upload)
         run: ./scripts/verify-published.sh

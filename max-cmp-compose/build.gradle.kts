@@ -8,7 +8,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.maven.publish)
 }
-apply<dev.garbage.max.cmp.gradle.MaxCmpIosPlugin>()
 
 kotlin {
     explicitApi()

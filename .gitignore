@@ -9,6 +9,12 @@
 **/build/
 **/xcuserdata/
 **/.swiftpm/
+**/.build/
+.swiftpm-locks/*/*
+!.swiftpm-locks/*/swiftImport/
+.swiftpm-locks/*/swiftImport/*
+!.swiftpm-locks/*/swiftImport/Package.resolved
+.swiftpm-locks/*/.gitignore
 .DS_Store
 *.hprof
 *.log

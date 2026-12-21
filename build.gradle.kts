@@ -1,15 +1,6 @@
 import java.io.StringReader
 import java.util.Properties
 
-buildscript {
-    val sdkGroup = providers.gradleProperty("GROUP").get()
-    val repositoryProperties = java.util.Properties().apply {
-        load(java.io.StringReader(providers.fileContents(layout.projectDirectory.file("gradle.properties")).asText.get()))
-    }
-    val sdkVersion = checkNotNull(repositoryProperties.getProperty("VERSION_NAME")).trim()
-    dependencies { classpath("$sdkGroup:max-cmp-gradle-plugin:$sdkVersion") }
-}
-
 plugins {
     alias(libs.plugins.android.app) apply false
     alias(libs.plugins.android.kmp) apply false
@@ -37,11 +28,10 @@ allprojects {
 
 tasks.register("publishLocal") {
     group = "publishing"
-    description = "Publishes the SDK and iOS Gradle plugin to the local Maven repository for closed testing."
+    description = "Publishes max-cmp-core and max-cmp-compose to the local Maven repository."
     dependsOn(
         ":max-cmp-core:publishToMavenLocal",
         ":max-cmp-compose:publishToMavenLocal",
-        gradle.includedBuild("max-cmp-gradle-plugin").task(":publishToMavenLocal"),
     )
 }
 

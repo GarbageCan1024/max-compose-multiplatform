@@ -6,10 +6,27 @@ plugins {
     alias(libs.plugins.android.kmp)
     alias(libs.plugins.maven.publish)
 }
-apply<dev.garbage.max.cmp.gradle.MaxCmpIosPlugin>()
 
 kotlin {
     explicitApi()
+
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    swiftPMDependencies {
+        iosMinimumDeploymentTarget.set(libs.versions.ios.sdk.get())
+        discoverClangModulesImplicitly.set(false)
+        swiftPackage(
+            url = url("https://github.com/AppLovin/AppLovin-MAX-Swift-Package.git"),
+            version = exact(libs.versions.max.ios.get()),
+            products = listOf(product("AppLovinSDK")),
+        )
+        swiftPackage(
+            url = url("https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git"),
+            version = exact(libs.versions.ump.ios.get()),
+            products = listOf(product("GoogleUserMessagingPlatform")),
+            importedClangModules = listOf("UserMessagingPlatform"),
+        )
+    }
+
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     abiValidation { }
 
@@ -56,8 +73,4 @@ if (providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(
         publishToMavenCentral(automaticRelease = false)
         signAllPublications()
     }
-}
-
-configure<dev.garbage.max.cmp.gradle.MaxCmpIosExtension> {
-    bindFrameworks(file("src/nativeInterop/cinterop"))
 }

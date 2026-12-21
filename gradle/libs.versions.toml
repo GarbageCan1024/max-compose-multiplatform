@@ -12,19 +12,15 @@ activity = "1.13.0"
 lifecycle = "2.11.0"
 max-android = "13.6.4"
 max-ios = "13.7.0"
-ios-checksum = "4257176c53a3a8acc9db38ace78c366570be701bc0791a93d1e24ac47ef12e30"
 ump-android = "4.0.0"
 ump-ios = "3.1.0"
-ump-checksum = "90fe6bf3b0f4ce0d0199628c0871de58b6f673375148b98d52348aecc86db231"
 ios-sdk = "15.0"
 ios-compose-test = "18.0"
 maven-publish = "0.37.0"
 
 [libraries]
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
-kotlin-gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
-kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

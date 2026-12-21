@@ -46,7 +46,7 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
-      - run: ./gradlew :max-cmp-core:testAndroidHostTest :max-cmp-core:iosSimulatorArm64Test :max-cmp-gradle-plugin:test
+      - run: ./gradlew :max-cmp-core:testAndroidHostTest :max-cmp-compose:testAndroidHostTest :max-cmp-core:iosSimulatorArm64Test :max-cmp-compose:iosSimulatorArm64Test
       - run: ./scripts/verify-published.sh
       - name: Upload signed artifacts for review
         env:
@@ -56,5 +56,4 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
         run: |
           ./gradlew -PcentralRelease=true \
-            :max-cmp-core:publishToMavenCentral :max-cmp-compose:publishToMavenCentral \
-            :max-cmp-gradle-plugin:publishToMavenCentral
+            :max-cmp-core:publishToMavenCentral :max-cmp-compose:publishToMavenCentral

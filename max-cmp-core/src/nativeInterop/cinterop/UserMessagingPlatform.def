@@ -1,4 +1,0 @@
-language = Objective-C
-modules = UserMessagingPlatform
-package = dev.garbage.max.cmp.interop.ump
-userSetupHint = Add the compatible GoogleUserMessagingPlatform Swift package to your Xcode app. For standalone Kotlin/Native test executables, apply the MAX CMP iOS Gradle plugin.

@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
 }
-apply<dev.garbage.max.cmp.gradle.MaxCmpIosPlugin>()
 
 kotlin {
     android {
