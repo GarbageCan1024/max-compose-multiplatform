@@ -53,15 +53,13 @@ kotlin {
 
 `max-cmp-compose` includes `max-cmp-core`. A KMP project that does not use Compose can depend on `dev.garbage.max.cmp:max-cmp-core:1.0.0` in `commonMain` instead.
 
-Apply the matching iOS Gradle plugin to shared modules that link standalone Kotlin/Native executables, including iOS tests:
+**First iOS build** — For an existing static framework with direct Xcode integration, run this once from your project root. Replace the project path and shared module name.
 
-```kotlin
-plugins {
-    id("dev.garbage.max.cmp.max-cmp-ios") version "1.0.0"
-}
+```sh
+XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-The plugin supplies checksum-verified MAX and UMP frameworks for those executable links. The Xcode app still links the Swift packages in the [iOS setup guide](docs/guide/ios.md). Keep the SDK and plugin versions equal.
+Kotlin generates `KotlinMultiplatformLinkedPackage/` and updates the Xcode project. Commit both along with the SwiftPM lock files. The app and Kotlin/Native tests inherit the SDK's pinned MAX and UMP versions automatically. Finish [iOS host setup](docs/guide/ios.md), including the UMP app ID and your choice of mediation adapters.
 
 Source-build requirements and PR checks are in [Contributing](CONTRIBUTING.md).
 
@@ -71,24 +69,25 @@ Use the following compiler and library versions when integrating this release:
 
 <!-- sdk-version-current:start -->
 
-| MAX CMP / iOS Gradle plugin | Kotlin | Compose Multiplatform | Android minimum | iOS minimum |
+| MAX CMP | Kotlin | Compose Multiplatform | Android minimum | iOS minimum |
 | --- | --- | --- | --- | --- |
-| 1.0.0 | 2.4.20 | 1.12.0 | API 26 | 15.0 |
+| 1.0.0 | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
 <!-- sdk-version-current:end -->
 
-- The iOS artifacts contain Kotlin/Native and cinterop klibs. Start with Kotlin **2.4.20**; compatibility with arbitrary Kotlin compiler versions is not guaranteed. Use the same version for the Kotlin and Compose Compiler Gradle plugins. Compose Multiplatform is required by `max-cmp-compose`; `max-cmp-core` has no Compose dependency.
+- The iOS artifacts contain Kotlin/Native and cinterop klibs. Use the Kotlin version in the table for both the Kotlin and Compose Compiler Gradle plugins. `max-cmp-compose` requires Compose Multiplatform. You can use `max-cmp-core` on its own.
 - The SDK uses coroutines **1.11.0**. Android compilation requires JDK **17** from any compatible vendor and Java/Kotlin targets set to **17**.
-- iOS targets are `iosArm64` and `iosSimulatorArm64`. The included Xcode app deploys to **iOS 18.1**. This is an OS deployment target, not an Xcode version. Select Xcode according to the [Kotlin compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html), which lists Xcode **26.4** for Kotlin 2.4.20. Adapters may impose additional requirements.
+- Supported iOS targets are `iosArm64` and `iosSimulatorArm64`. The included app requires **iOS 27.3** or later. Mediation adapters may impose additional requirements.
+- The [Kotlin compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) lists Xcode **27.0** for the Kotlin version above. We built the included app with Xcode **27.3** and launched it on an **iOS 27.3** simulator.
 
 Native SDK versions used by MAX CMP 1.0.0:
 
 | Platform | AppLovin MAX | Google UMP | Supplied by |
 | --- | --- | --- | --- |
 | Android | 13.6.4 | 4.0.0 | Gradle dependencies of `max-cmp-core` |
-| iOS | 13.7.0 | 3.1.0 | Swift packages linked by the consuming Xcode app |
+| iOS | 13.7.0 | 3.1.0 | Kotlin SwiftPM Import via `max-cmp-core` |
 
-Keep the iOS packages at these exact versions. Maven artifacts provide the Kotlin wrapper and bindings; the app supplies the native binaries. The iOS Gradle plugin provides the same versions for standalone native tests and does not install mediation adapters into the app. When upgrading, update the wrapper, plugin and host packages as a compatible set.
+Gradle Module Metadata carries the native iOS dependencies. Keep Gradle's default metadata resolution enabled. [SwiftPM Import](https://kotlinlang.org/docs/whatsnew25.html#swiftpm-import-is-now-in-beta) is in Beta in this Kotlin release.
 
 ## Quick start
 

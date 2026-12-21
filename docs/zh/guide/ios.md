@@ -1,10 +1,12 @@
 # 使用 Swift Package Manager 配置 iOS {#ios-setup}
 
-KMP 项目的共享模块通过 Gradle 引入封装，并将其编入 Kotlin Framework；iOS 宿主链接该 Framework 及下文的 MAX／UMP Swift Package。SPM 提供原生依赖，本 SDK 封装由共享 KMP 模块引入。
+SDK 在 `max-cmp-core` 声明 MAX 和 UMP 的精确版本。Kotlin 通过 Maven 元数据读取依赖，生成本地 Swift Package 供 Xcode 链接。底层仍使用 SwiftPM，宿主无需逐个搜索、选择版本或添加这两个原生库。
 
 ## 链接共享 Kotlin Framework
 
-已有共享 Framework 接入配置的宿主继续沿用。通过 Xcode 直接集成时，将共享模块配置为静态 Framework：
+已经使用 Xcode 直接集成的宿主可以沿用现有配置。若通过 Kotlin CocoaPods 插件将共享模块作为 Pod 构建，需先[将该模块迁移到直接集成](https://kotlinlang.org/docs/multiplatform/multiplatform-cocoapods-spm-migration.html)。宿主中的其他无关原生库仍可使用 CocoaPods。
+
+将共享模块配置为静态 Framework：
 
 ```kotlin
 // shared/build.gradle.kts: inside kotlin { ... }
@@ -28,16 +30,20 @@ cd "$SRCROOT/.."
 
 下文 Swift 示例使用 Framework 名称 `Shared`；实际导入时改为自己的名称。仓库内应用使用 `MaxCmpApp`。
 
-## 添加 MAX 与 UMP
+## 首次生成链接包
 
-在 Xcode 选择 **File > Add Package Dependencies…**，依次输入下列仓库 URL，Dependency Rule 选择 **Exact Version**，并将对应 **Product 添加到应用 target**。封装需要这两个原生库，宿主自行管理同意流程时也需要链接 UMP。
+在 macOS 安装 Xcode 对应的 iOS 平台组件。先按[引入依赖](./installation)添加 Maven 依赖并完成上面的直接集成。关闭 Xcode，在 KMP 根目录运行以下命令，将工程路径和模块名换成自己的。
 
-| Package | 仓库 URL | Exact Version | Product |
-| --- | --- | --- | --- |
-| AppLovin MAX | [AppLovin/AppLovin-MAX-Swift-Package](https://github.com/AppLovin/AppLovin-MAX-Swift-Package.git) | `13.7.0` | `AppLovinSDK` |
-| Google UMP | [googleads/swift-package-manager-google-user-messaging-platform](https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git) | `3.1.0` | `GoogleUserMessagingPlatform` |
+```sh
+XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
+```
 
-MAX 与所有 MAX 中介适配器统一使用 SPM；移除通过 CocoaPods 或手动 XCFramework 重复安装的对应组件。SPM 会将传递依赖与上述 MAX／UMP 精确版本统一解析，无需再重复安装广告网络 SDK。保留应用的 `Package.resolved`，以便复现选定版本。[MAX SPM 接入说明](https://github.com/AppLovin/AppLovin-MAX-Swift-Package#installation) · [UMP 接入说明](https://developers.google.com/admob/ios/privacy)
+1. Kotlin 的任务会修改 `.xcodeproj`，并在旁边创建 `KotlinMultiplatformLinkedPackage/`。重新打开 Xcode，确认应用 target 链接了这个本地包。提交工程变动、生成的整个链接包及相应的 `Package.resolved`。同事和 CI 拉取后可直接构建。仓库自带的应用已完成此步骤。
+2. `max-cmp-compose` 和仅使用 `max-cmp-core` 的项目均由 SDK 指定 MAX、UMP 版本，见[兼容版本](./compatibility)。升级 SDK 或更换依赖来源后，重新运行上述任务，解析 Swift Package 并提交更新。保留 Gradle 默认元数据解析，单独复制 klib 或仅解析 POM 会丢失 SwiftPM 依赖信息。
+3. 如果之前曾为本 SDK 手动添加 MAX 或 UMP，请移除相应的直接引用。保留其他业务仍需要的引用，核对版本兼容性。MAX 及其适配器统一通过 SwiftPM 管理，避免同时通过 CocoaPods 或手动 XCFramework 重复链接。自管同意流程时也保留 UMP 链接。
+4. Kotlin/Native 测试由 Gradle 单独解析和链接依赖，可用 `./gradlew :shared:iosSimulatorArm64Test` 验证。无需为测试创建 Xcode target。首次构建需要能访问两个官方包仓库及其二进制下载地址。
+
+本指南验证了静态 Framework 的直接集成。SwiftPM Import 目前为 Beta。多 target 工程请审查生成的工程差异，确认包只链接到需要它的 target。参考 [Kotlin SwiftPM Import](https://kotlinlang.org/docs/multiplatform/multiplatform-spm-import.html) 和 [Google UMP 配置](https://developers.google.com/admob/ios/privacy)。
 
 ## 配置应用 target
 
@@ -48,7 +54,7 @@ Debug 与 Release 均应用以下设置，并保留继承值：
 | Other Linker Flags | `$(inherited) -ObjC -framework JavaScriptCore` |
 | Runpath Search Paths | `$(inherited) @executable_path/Frameworks` |
 | Always Embed Swift Standard Libraries | `YES` |
-| iOS Deployment Target | 至少 `15.0`；适配器要求更高时按更高值；仓库内应用为 `18.1` |
+| iOS Deployment Target | SDK 最低支持 `15.0`。若适配器要求更高版本，请按其要求设置。仓库内应用的最低部署版本为 `27.3`。 |
 
 在**应用自身的** Info.plist 中配置 UMP 的 Google 应用 ID 和 Compose 帧时长选项：
 
@@ -114,8 +120,8 @@ GoogleNativeHostKt.configureGoogleNativeHost { placementId in
 
 | 现象 | 检查项 |
 | --- | --- |
-| Xcode 应用链接时缺少 AppLovin／UMP 符号 | 必需 Package 的 Product 是否已链接到应用 target；宿主管理同意流程也需要 UMP。 |
-| 只有 Kotlin/Native 测试缺少原生符号 | 应用同版本 iOS Gradle 插件；Xcode Package 链接不会为独立测试可执行文件提供依赖。 |
+| Xcode 应用链接时缺少 AppLovin／UMP 符号 | 重新执行 `integrateLinkagePackage`，确认应用 target 链接了 `KotlinMultiplatformLinkedPackage`，并在 Xcode 重新解析包。 |
+| 只有 Kotlin/Native 测试缺少原生符号 | 核对 Kotlin 版本、Gradle 模块元数据、SwiftPM 解析日志及 Xcode 平台组件。 |
 | SPM 版本解析冲突 | 核对适配器编码标签和所有原生 SDK 约束，保持 MAX／UMP 精确版本，不要单独升级某一项。 |
 | UMP 报应用 ID 错误或未出现预期表单 | 检查构建后应用的 `GADApplicationIdentifier`、后台隐私消息、地区和 UMP 测试设备设置。 |
 

@@ -20,7 +20,7 @@ features:
     details: 可取消预加载、Native 信息流调度、中介诊断与收入回调。
 ---
 
-当前 SDK 与 iOS Gradle 插件版本：**{{ sdkVersion }}**。
+当前 SDK 版本：**{{ sdkVersion }}**。
 
 本 SDK **仅面向 Kotlin Multiplatform 项目**。在共享模块的 `commonMain` 中引入，由 Android 与 iOS 宿主接入该模块。Native 素材绑定、点击与曝光跟踪仍由 MAX 原生视图负责。
 

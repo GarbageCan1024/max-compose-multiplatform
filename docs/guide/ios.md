@@ -1,10 +1,12 @@
 # iOS setup with Swift Package Manager {#ios-setup}
 
-In a KMP project, the shared module consumes the wrapper through Gradle and includes it in its Kotlin framework. The iOS host links that framework and the MAX/UMP Swift packages below. SPM supplies the native dependencies; the wrapper itself is consumed through the shared KMP module.
+The SDK pins MAX and UMP in `max-cmp-core`. Kotlin reads those dependencies from Maven metadata and generates a local Swift package for Xcode to link. SwiftPM resolves both libraries without manual package selection in Xcode.
 
 ## Link the shared Kotlin framework
 
-If the host already integrates its shared framework, keep that integration. For direct Xcode integration, configure the shared module as a static framework:
+Keep an existing direct Xcode integration. If Xcode builds the shared module through the Kotlin CocoaPods plugin, [migrate that module to direct integration](https://kotlinlang.org/docs/multiplatform/multiplatform-cocoapods-spm-migration.html) first. The app can continue using CocoaPods for unrelated native libraries.
+
+Configure the shared module as a static framework:
 
 ```kotlin
 // shared/build.gradle.kts: inside kotlin { ... }
@@ -28,16 +30,20 @@ This path assumes the Xcode project is in `iosApp/` next to `shared/`. Adjust it
 
 The framework name `Shared` is used in the Swift example below; use your own name when importing it. The included app uses `MaxCmpApp`.
 
-## Add MAX and UMP
+## Generate the linkage package once
 
-In Xcode, choose **File > Add Package Dependencies…**, enter each repository URL below, select **Exact Version**, and add its **Product to the application target**. Both native libraries are required by the wrapper, including when the host manages consent itself.
+Install the iOS platform components for your Xcode on macOS. Add the [Maven dependency](./installation) and complete direct integration above. Close Xcode and run this from your KMP project root with your own project path and module name.
 
-| Package | Repository URL | Exact Version | Product |
-| --- | --- | --- | --- |
-| AppLovin MAX | [AppLovin/AppLovin-MAX-Swift-Package](https://github.com/AppLovin/AppLovin-MAX-Swift-Package.git) | `13.7.0` | `AppLovinSDK` |
-| Google UMP | [googleads/swift-package-manager-google-user-messaging-platform](https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git) | `3.1.0` | `GoogleUserMessagingPlatform` |
+```sh
+XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
+```
 
-Keep MAX and all MAX adapters under SPM. Remove duplicate installations of those components through CocoaPods or manual XCFrameworks. SPM can share transitive dependencies with the explicit MAX/UMP pins above; do not add another copy of a network SDK. Keep the app's `Package.resolved` to reproduce the selected versions. [MAX SPM setup](https://github.com/AppLovin/AppLovin-MAX-Swift-Package#installation) · [UMP setup](https://developers.google.com/admob/ios/privacy)
+1. Kotlin updates the `.xcodeproj` and creates `KotlinMultiplatformLinkedPackage/` next to it. Reopen Xcode and confirm the app target links this local product. Commit the project changes, the complete generated package and the corresponding `Package.resolved` files. Teammates and CI can then build directly. The included app already has this setup.
+2. Both `max-cmp-compose` and core-only consumers inherit the [SDK's exact versions](./compatibility). After upgrading or switching dependency sources, rerun the task, resolve Swift packages and commit the changes. Keep Gradle Module Metadata enabled. A copied klib or POM-only resolution loses SwiftPM dependency information.
+3. If you previously added MAX or UMP manually for this SDK, remove those direct references. Keep references required independently by your app and check compatible versions. Manage MAX and all MAX adapters through SwiftPM to avoid duplicate CocoaPods or manual XCFramework linkage. UMP stays linked even with app-managed consent.
+4. Gradle resolves and links Kotlin/Native tests independently. Run `./gradlew :shared:iosSimulatorArm64Test` without a separate Xcode test target. Initial resolution requires access to the official package repositories and their binary downloads.
+
+This guide covers direct integration with a static framework. SwiftPM Import is in Beta. For multi-target projects, review the project diff to check which targets link the package. See [Kotlin SwiftPM Import](https://kotlinlang.org/docs/multiplatform/multiplatform-spm-import.html) and [Google UMP setup](https://developers.google.com/admob/ios/privacy).
 
 ## Configure the application target
 
@@ -48,7 +54,7 @@ Apply these settings to both Debug and Release, preserving inherited values:
 | Other Linker Flags | `$(inherited) -ObjC -framework JavaScriptCore` |
 | Runpath Search Paths | `$(inherited) @executable_path/Frameworks` |
 | Always Embed Swift Standard Libraries | `YES` |
-| iOS Deployment Target | At least `15.0`, or the higher minimum required by your adapters; included app: `18.1` |
+| iOS Deployment Target | The SDK requires `15.0` or later. Use a higher minimum if your adapters require it. The included app targets `27.3`. |
 
 Set the Google application ID for UMP and the Compose frame-duration option in the **app's** Info.plist:
 
@@ -114,8 +120,8 @@ Build for an Apple Silicon simulator and a signed iOS device. After initializati
 
 | Symptom | Check |
 | --- | --- |
-| Undefined AppLovin or UMP symbols in the Xcode app | Required package Products are linked to the app target, including UMP when consent is app-managed. |
-| Undefined native symbols only in Kotlin/Native tests | Apply the matching iOS Gradle plugin; Xcode package linkage does not supply a standalone test executable. |
+| Undefined AppLovin or UMP symbols in the Xcode app | Rerun `integrateLinkagePackage`, check that the target links `KotlinMultiplatformLinkedPackage` and resolve packages in Xcode. |
+| Undefined native symbols only in Kotlin/Native tests | Check Kotlin compatibility, Gradle Module Metadata, SwiftPM resolution logs and Xcode platform components. |
 | SPM cannot resolve versions | Check the encoded adapter tag and every native SDK constraint; keep MAX/UMP at the pinned versions instead of changing one dependency independently. |
 | UMP reports an app-ID error or no expected form | Check the built app's `GADApplicationIdentifier`, configured privacy message, region and UMP test-device settings. |
 

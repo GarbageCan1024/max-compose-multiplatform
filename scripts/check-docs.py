@@ -79,8 +79,8 @@ def check_site(site, base, version):
         for module in ("max-cmp-compose", "max-cmp-core"):
             if f"dev.garbage.max.cmp:{module}:{version}" not in text:
                 raise ValueError(f"{installation}: wrong rendered {module} version")
-        if f'id("dev.garbage.max.cmp.max-cmp-ios") version "{version}"' not in text:
-            raise ValueError(f"{installation}: wrong rendered Gradle-plugin version")
+        if "XCODEPROJ_PATH=" not in text or ":shared:integrateLinkagePackage" not in text:
+            raise ValueError(f"{installation}: expected automatic iOS linkage via Kotlin")
     print(f"Checked {len(pages)} HTML pages: internal links, assets, anchors and SDK {version} examples.")
 
 

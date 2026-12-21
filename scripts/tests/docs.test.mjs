@@ -52,17 +52,21 @@ test('English and Chinese guides have matching routes and nonempty content', () 
   }
 })
 
-test('both languages keep all SDK coordinate and plugin examples dynamic', () => {
+test('both languages use the published SDK and Kotlin linkage task', () => {
   for (const prefix of ['docs', 'docs/zh']) {
     const installation = readFileSync(join(root, prefix, 'guide/installation.md'), 'utf8')
     assert.equal((installation.match(/max-cmp-(?:compose|core):\{\{ sdkVersion \}\}/g) || []).length, 2)
-    assert.ok(installation.includes('id("dev.garbage.max.cmp.max-cmp-ios") version "{{ sdkVersion }}"'))
+    const ios = readFileSync(join(root, prefix, 'guide/ios.md'), 'utf8')
+    for (const page of [installation, ios]) {
+      assert.ok(page.includes(':shared:integrateLinkagePackage'))
+      assert.ok(page.includes('XCODEPROJ_PATH='))
+    }
     assert.ok(readFileSync(join(root, prefix, 'guide/compatibility.md'), 'utf8').includes('| {{ sdkVersion }} |'))
     const files = [join(root, prefix, 'index.md'), ...readdirSync(join(root, prefix, 'guide')).map((name) => join(root, prefix, 'guide', name))]
     for (const path of files) {
       const text = readFileSync(path, 'utf8')
       assert.doesNotMatch(text, /dev\.garbage\.max\.cmp:max-cmp-(?:compose|core):\d/)
-      assert.doesNotMatch(text, /id\("dev\.garbage\.max\.cmp\.max-cmp-ios"\) version "\d/)
+      assert.doesNotMatch(text, /id\("dev\.garbage\.max\.cmp\./)
       assert.doesNotMatch(text, /MAX CMP \d+\.\d+\.\d+/)
     }
   }

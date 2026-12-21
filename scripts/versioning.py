@@ -43,10 +43,6 @@ def readme_version(text: str, version: str, label: str) -> str:
         text, r'(dev\.garbage\.max\.cmp:max-cmp-(?:compose|core):)([^`"\s)]+)()',
         version, 2, label + " Maven examples",
     )
-    text = replace_version(
-        text, r'(id\("dev\.garbage\.max\.cmp\.max-cmp-ios"\) version ")([^"]+)(")',
-        version, 1, label + " Gradle plugin example",
-    )
     # Only the marked current row changes; historical compatibility rows stay intact.
     text = replace_version(
         text, r'(<!-- sdk-version-current:start -->\n\n\|[^\n]*\n\|[^\n]*\n\| )([^ |\n]+)( \|[^\n]*\n\n<!-- sdk-version-current:end -->)',

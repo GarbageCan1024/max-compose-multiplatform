@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,15 @@ class VersionManagementTest(unittest.TestCase):
         path = self.root / "gradle.properties"
         path.write_text(versioning.VERSION_LINE.sub("VERSION_NAME=" + self.next, path.read_text(), count=1))
 
+    def test_kotlin_and_compose_compatibility_matches_version_catalog(self):
+        catalog = (ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8")
+        versions = dict(re.findall(r'^(kotlin|compose)\s*=\s*"([^"]+)"', catalog, re.MULTILINE))
+        for name in ("README.md", "README.zh-CN.md", "docs/guide/compatibility.md", "docs/zh/guide/compatibility.md"):
+            with self.subTest(page=name):
+                sdk = "{{ sdkVersion }}" if name.startswith("docs/") else self.current
+                row = f"| {sdk} | {versions['kotlin']} | {versions['compose']} |"
+                self.assertIn(row, (ROOT / name).read_text(encoding="utf-8"))
+
     def test_upgrade_updates_both_readmes_and_ios_without_touching_build_numbers_or_tools(self):
         independent = ["settings.gradle.kts", "androidApp/build.gradle.kts", "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"]
         before = {name: (self.root / name).read_bytes() for name in independent}
@@ -46,7 +56,8 @@ class VersionManagementTest(unittest.TestCase):
             text = (self.root / name).read_text()
             self.assertIn("max-cmp-compose:" + self.next, text)
             self.assertIn("max-cmp-core:" + self.next, text)
-            self.assertIn('version "' + self.next + '"', text)
+            self.assertIn(":shared:integrateLinkagePackage", text)
+            self.assertIn("XCODEPROJ_PATH=", text)
             self.assertIn("| " + self.next + " |", text)
             self.assertIn("MAX CMP " + self.next, text)
         self.assertIn("MARKETING_VERSION = " + self.next, (self.root / "iosApp/Version.xcconfig").read_text())

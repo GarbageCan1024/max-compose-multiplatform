@@ -20,7 +20,7 @@ features:
     details: Cancellable preloading, Native feed scheduling, mediation diagnostics and revenue callbacks.
 ---
 
-Current SDK and iOS Gradle plugin release: **{{ sdkVersion }}**.
+Current SDK release: **{{ sdkVersion }}**.
 
 This SDK supports **Kotlin Multiplatform projects**. Add it to the shared module's `commonMain`; Android and iOS host apps integrate that module. Native assets, clicks and impressions stay under MAX's control.
 

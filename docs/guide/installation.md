@@ -30,14 +30,12 @@ kotlin {
 
 `max-cmp-compose` includes `max-cmp-core`. A KMP project that does not use Compose can depend on `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}` in `commonMain` instead.
 
-Apply the matching iOS Gradle plugin to shared modules that link standalone Kotlin/Native executables, including iOS tests:
+**First iOS build** — For an existing static framework with direct Xcode integration, run this once from your project root. Replace the project path and shared module name.
 
-```kotlin
-plugins {
-    id("dev.garbage.max.cmp.max-cmp-ios") version "{{ sdkVersion }}"
-}
+```sh
+XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-The plugin supplies checksum-verified MAX and UMP frameworks for those executable links. The Xcode app still links the Swift packages in the [iOS setup guide](./ios). Keep the SDK and plugin versions equal.
+Kotlin generates `KotlinMultiplatformLinkedPackage/` and updates the Xcode project. Commit both along with the SwiftPM lock files. The app and Kotlin/Native tests inherit the SDK's pinned MAX and UMP versions automatically. Finish [iOS host setup](./ios), including the UMP app ID and your choice of mediation adapters.
 
 Source-build requirements and PR checks are in [Contributing](https://github.com/GarbageCan1024/max-compose-multiplatform/blob/master/CONTRIBUTING.md).
