@@ -1,4 +1,4 @@
-# 同意管理与 UMP 测试 {#consent-and-ump-testing}
+# 同意管理与 UMP 测试
 
 | 模式 | 行为 |
 | --- | --- |

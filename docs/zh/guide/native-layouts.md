@@ -1,4 +1,4 @@
-# Native 布局 {#native-layouts}
+# Native 布局
 
 内置卡片使用 `MaxNativeAd(placement)`，也可在 `commonMain` 声明布局：
 

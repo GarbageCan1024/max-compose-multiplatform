@@ -1,4 +1,4 @@
-# 日志 {#logging}
+# 日志
 
 封装日志使用固定 TAG **MaxCMP**，默认开启 Debug 输出、关闭 Release 输出：
 

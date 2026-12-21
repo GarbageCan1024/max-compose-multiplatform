@@ -1,4 +1,4 @@
-# Android setup {#android-setup}
+# Android setup
 
 Use JDK 17 and align the Android app's Java and Kotlin compilation targets:
 

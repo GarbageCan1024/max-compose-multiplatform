@@ -1,4 +1,4 @@
-# Native 信息流与手动预加载 {#native-feeds}
+# Native 信息流与手动预加载
 
 ```kotlin
 import androidx.compose.foundation.layout.height

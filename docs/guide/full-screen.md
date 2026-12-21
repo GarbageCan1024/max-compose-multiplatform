@@ -1,4 +1,4 @@
-# Full-screen ads and preloading {#full-screen-ads}
+# Full-screen ads and preloading
 
 Call controller APIs from coroutines after initialization. Keep one controller per format/unit, preload in advance, and present at an appropriate host-controlled opportunity:
 

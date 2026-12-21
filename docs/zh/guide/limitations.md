@@ -1,4 +1,4 @@
-# MAX 能力与限制 {#max-capabilities}
+# MAX 能力与限制
 
 | 范围 | 原生 SDK 边界 |
 | --- | --- |

@@ -1,4 +1,4 @@
-# Initialization {#initialization}
+# Initialization
 
 Create a stable configuration from host settings and initialize once from a foreground coroutine. All screens share the same process-wide MAX session:
 

@@ -1,4 +1,4 @@
-# Compatibility {#compatibility}
+# Compatibility
 
 Use the following compiler and library versions when integrating this release:
 

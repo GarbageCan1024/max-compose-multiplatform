@@ -1,4 +1,4 @@
-# Consent and UMP testing {#consent-and-ump-testing}
+# Consent and UMP testing
 
 | Mode | Behavior |
 | --- | --- |

@@ -1,4 +1,4 @@
-# Native feeds and manual preloading {#native-feeds}
+# Native feeds and manual preloading
 
 ```kotlin
 import androidx.compose.foundation.layout.height

@@ -1,4 +1,4 @@
-# Banner {#banner}
+# Banner
 
 ```kotlin
 MaxBanner(

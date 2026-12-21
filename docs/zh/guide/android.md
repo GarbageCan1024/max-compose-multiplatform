@@ -1,4 +1,4 @@
-# Android 配置 {#android-setup}
+# Android 配置
 
 使用 JDK 17，并对齐 Android 应用模块的 Java 与 Kotlin 编译目标：
 

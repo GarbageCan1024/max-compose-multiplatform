@@ -1,4 +1,4 @@
-# MAX capabilities and limits {#max-capabilities}
+# MAX capabilities and limits
 
 | Area | Native SDK boundary |
 | --- | --- |

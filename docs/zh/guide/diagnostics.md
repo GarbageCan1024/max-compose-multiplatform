@@ -1,4 +1,4 @@
-# 收入、诊断与注入 {#revenue-and-diagnostics}
+# 收入、诊断与注入
 
 ```kotlin
 import kotlinx.coroutines.launch

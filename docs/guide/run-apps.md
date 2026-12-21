@@ -1,4 +1,4 @@
-# Run the included apps {#run-the-apps}
+# Run the included apps
 
 `shared` contains the Compose app; `androidApp` and `iosApp` are its platform hosts. The Native layout preview works without ad credentials.
 
@@ -38,4 +38,4 @@ MAX_APP_UMP_TEST_DEVICE_IDS = YOUR_UMP_HASHED_TEST_DEVICE_ID
 
 MAX test-device IDs use comma-separated iOS IDFAs; UMP uses its own comma-separated hashed identifiers. Set `MAX_APP_UMP_APP_ID` to your real iOS Google application ID for direct UMP or the Google ad network; the host writes it into `GADApplicationIdentifier`. An empty value selects app-managed consent in the included host. Rebuild the app after changing these settings.
 
-Run `androidApp` from Android Studio, or open [MaxCmpApp.xcodeproj](https://github.com/GarbageCan1024/max-compose-multiplatform/tree/master/iosApp/MaxCmpApp.xcodeproj) and run scheme `MaxCmp` from Xcode with your signing settings. The hosts require a MAX key and test-device IDs to enable initialization, and require MAX test mode for ad admission. Use your own MAX units; there are no universal MAX test unit IDs. UMP region simulation can be configured in `shared` using the [UMP testing example](./consent).
+Run `androidApp` from Android Studio, or open [MaxCmpApp.xcodeproj](https://github.com/GarbageCan1024/max-compose-multiplatform/tree/master/iosApp/MaxCmpApp.xcodeproj) and run scheme `MaxCmp` from Xcode with your signing settings. The hosts require a MAX key and test-device IDs to enable initialization, and require MAX test mode for ad admission. Use your own MAX units; there are no universal MAX test unit IDs. UMP region simulation can be configured in `shared` using the [UMP testing example](./consent.md).

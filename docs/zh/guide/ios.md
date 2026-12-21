@@ -1,4 +1,4 @@
-# 使用 Swift Package Manager 配置 iOS {#ios-setup}
+# 使用 Swift Package Manager 配置 iOS
 
 SDK 在 `max-cmp-core` 声明 MAX 和 UMP 的精确版本。Kotlin 通过 Maven 元数据读取依赖，生成本地 Swift Package 供 Xcode 链接。底层仍使用 SwiftPM，宿主无需逐个搜索、选择版本或添加这两个原生库。
 
@@ -32,14 +32,14 @@ cd "$SRCROOT/.."
 
 ## 首次生成链接包
 
-在 macOS 安装 Xcode 对应的 iOS 平台组件。先按[引入依赖](./installation)添加 Maven 依赖并完成上面的直接集成。关闭 Xcode，在 KMP 根目录运行以下命令，将工程路径和模块名换成自己的。
+在 macOS 安装 Xcode 对应的 iOS 平台组件。先按[引入依赖](./installation.md)添加 Maven 依赖并完成上面的直接集成。关闭 Xcode，在 KMP 根目录运行以下命令，将工程路径和模块名换成自己的。
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
 1. Kotlin 的任务会修改 `.xcodeproj`，并在旁边创建 `KotlinMultiplatformLinkedPackage/`。重新打开 Xcode，确认应用 target 链接了这个本地包。提交工程变动、生成的整个链接包及相应的 `Package.resolved`。同事和 CI 拉取后可直接构建。仓库自带的应用已完成此步骤。
-2. `max-cmp-compose` 和仅使用 `max-cmp-core` 的项目均由 SDK 指定 MAX、UMP 版本，见[兼容版本](./compatibility)。升级 SDK 或更换依赖来源后，重新运行上述任务，解析 Swift Package 并提交更新。保留 Gradle 默认元数据解析，单独复制 klib 或仅解析 POM 会丢失 SwiftPM 依赖信息。
+2. `max-cmp-compose` 和仅使用 `max-cmp-core` 的项目均由 SDK 指定 MAX、UMP 版本，见[兼容版本](./compatibility.md)。升级 SDK 或更换依赖来源后，重新运行上述任务，解析 Swift Package 并提交更新。保留 Gradle 默认元数据解析，单独复制 klib 或仅解析 POM 会丢失 SwiftPM 依赖信息。
 3. 如果之前曾为本 SDK 手动添加 MAX 或 UMP，请移除相应的直接引用。保留其他业务仍需要的引用，核对版本兼容性。MAX 及其适配器统一通过 SwiftPM 管理，避免同时通过 CocoaPods 或手动 XCFramework 重复链接。自管同意流程时也保留 UMP 链接。
 4. Kotlin/Native 测试由 Gradle 单独解析和链接依赖，可用 `./gradlew :shared:iosSimulatorArm64Test` 验证。无需为测试创建 Xcode target。首次构建需要能访问两个官方包仓库及其二进制下载地址。
 
@@ -65,13 +65,13 @@ Debug 与 Release 均应用以下设置，并保留继承值：
 <true/>
 ```
 
-填写 **iOS Google 应用 ID**（`ca-app-pub-…~…`），不要填写 Google 广告位 ID（`ca-app-pub-…/…`）、MAX SDK Key 或 MAX 广告位。为该 Google 应用在“隐私权和消息”中配置隐私消息，并在[初始化](./initialization)时将同一个 ID 传给 `MaxConsentConfiguration.expectedGoogleAppId`。UMP 与 Google 广告中介适配器用途不同，仅安装 UMP 不会接入 Google 广告。
+填写 **iOS Google 应用 ID**（`ca-app-pub-…~…`），不要填写 Google 广告位 ID（`ca-app-pub-…/…`）、MAX SDK Key 或 MAX 广告位。为该 Google 应用在“隐私权和消息”中配置隐私消息，并在[初始化](./initialization.md)时将同一个 ID 传给 `MaxConsentConfiguration.expectedGoogleAppId`。UMP 与 Google 广告中介适配器用途不同，仅安装 UMP 不会接入 Google 广告。
 
 需要展示 ATT 时，提供说明用途的本地化 `NSUserTrackingUsageDescription`。ATT 由宿主通过 SDK 显式触发，添加 Package 不会自动弹窗。按所启用网络要求补充 [SKAdNetwork ID](https://support.applovin.com/en/max/ios/overview/skadnetwork)、支持方向及其他元数据。真机运行使用自己的签名 Team 与 Bundle Identifier。
 
-统一通过 `MaxAds.initialize` 在进程内初始化一次。默认 UMP 流程会完成所需表单并检查请求许可，再启动 MAX，无需在 AppDelegate 中额外初始化 MAX 或启动第二套同意流程。测试地区和哈希设备 ID 的配置见 [UMP 测试](./consent)。
+统一通过 `MaxAds.initialize` 在进程内初始化一次。默认 UMP 流程会完成所需表单并检查请求许可，再启动 MAX，无需在 AppDelegate 中额外初始化 MAX 或启动第二套同意流程。测试地区和哈希设备 ID 的配置见 [UMP 测试](./consent.md)。
 
-## 添加中介适配器 {#add-mediation-adapters}
+## 添加中介适配器
 
 为所选广告网络添加对应的 **AppLovin MAX 适配器 Package**，选择 **Exact Version**，将适配器 Product 加入同一个应用 target。SPM 会引入该适配器认证的广告网络 SDK。以下示例固定版本的清单约束与 MAX **13.7.0**、UMP **3.1.0** 兼容：
 
@@ -87,7 +87,7 @@ SPM 使用编码后的标签，与适配器版本号不同：在 Xcode 中输入
 
 在 MAX 后台启用这些网络，配置对应凭据和广告位，并完成各网络要求的应用 ID、隐私配置及 SKAdNetwork 条目。安装适配器不能代替后台配置。共享 `MaxPlacement` 仍然填写 **MAX 广告位 ID**。
 
-## Google 中介的 Native 广告 {#google-mediated-native-ads}
+## Google 中介的 Native 广告
 
 Native 广告位可能返回 Google 广告时，安装上述 Google 适配器，并将其解析出的 `GoogleMobileAds` Product 添加到应用 target，供下面的 Swift 代码导入。在主线程、首次 Native 预加载前，配置返回新 Google `NativeAdView`（Objective-C 名称：`GADNativeAdView`）的工厂。通过共享模块暴露工厂入口，无需将封装 SDK 的 API 全部导出给 Swift：
 
@@ -116,7 +116,7 @@ GoogleNativeHostKt.configureGoogleNativeHost { placementId in
 
 ## 检查接入结果
 
-分别构建 Apple Silicon 模拟器应用与已签名的 iOS 真机应用。初始化后，通过 `MaxAds.mediatedNetworks()`、`MaxAds.adapterStartup` 和 `MaxAds.showMediationDebugger()` 检查适配器／网络 SDK 版本及网络配置。广告测试使用 MAX 测试模式与自己的 MAX 广告位；本地宿主配置见[运行仓库内应用](./run-apps)。
+分别构建 Apple Silicon 模拟器应用与已签名的 iOS 真机应用。初始化后，通过 `MaxAds.mediatedNetworks()`、`MaxAds.adapterStartup` 和 `MaxAds.showMediationDebugger()` 检查适配器／网络 SDK 版本及网络配置。广告测试使用 MAX 测试模式与自己的 MAX 广告位；本地宿主配置见[运行仓库内应用](./run-apps.md)。
 
 | 现象 | 检查项 |
 | --- | --- |

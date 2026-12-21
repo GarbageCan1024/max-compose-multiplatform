@@ -1,4 +1,4 @@
-# App Open {#app-open}
+# App Open
 
 ```kotlin
 val controller = MaxAds.fullScreen(MaxFormat.AppOpen, startupPlacement)

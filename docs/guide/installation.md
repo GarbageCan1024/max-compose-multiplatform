@@ -1,4 +1,4 @@
-# Installation {#installation}
+# Installation
 
 Add the repositories and dependency to your KMP project:
 
@@ -36,6 +36,6 @@ kotlin {
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-Kotlin generates `KotlinMultiplatformLinkedPackage/` and updates the Xcode project. Commit both along with the SwiftPM lock files. The app and Kotlin/Native tests inherit the SDK's pinned MAX and UMP versions automatically. Finish [iOS host setup](./ios), including the UMP app ID and your choice of mediation adapters.
+Kotlin generates `KotlinMultiplatformLinkedPackage/` and updates the Xcode project. Commit both along with the SwiftPM lock files. The app and Kotlin/Native tests inherit the SDK's pinned MAX and UMP versions automatically. Finish [iOS host setup](./ios.md), including the UMP app ID and your choice of mediation adapters.
 
 Source-build requirements and PR checks are in [Contributing](https://github.com/GarbageCan1024/max-compose-multiplatform/blob/master/CONTRIBUTING.md).

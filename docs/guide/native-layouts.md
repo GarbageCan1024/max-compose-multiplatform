@@ -1,4 +1,4 @@
-# Native layouts {#native-layouts}
+# Native layouts
 
 Use `MaxNativeAd(placement)` for a built-in card, or declare a layout in `commonMain`:
 

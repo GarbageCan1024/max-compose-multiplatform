@@ -1,4 +1,4 @@
-# Placements {#placements}
+# Placements
 
 Create a MAX unit for each native format/platform and give each logical placement a stable ID:
 

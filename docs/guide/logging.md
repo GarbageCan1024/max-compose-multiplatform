@@ -1,4 +1,4 @@
-# Logging {#logging}
+# Logging
 
 Wrapper logs use the fixed tag **MaxCMP**. Debug output defaults to on and Release output to off:
 

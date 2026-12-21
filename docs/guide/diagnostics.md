@@ -1,4 +1,4 @@
-# Revenue, diagnostics and injection {#revenue-and-diagnostics}
+# Revenue, diagnostics and injection
 
 ```kotlin
 import kotlinx.coroutines.launch

@@ -1,4 +1,4 @@
-# 中介与发布商配置 {#mediation-and-publisher-settings}
+# 中介与发布商配置
 
 消费应用为每个启用的广告源安装官方适配器和网络 SDK，在 MAX 后台启用网络，并配置所需应用元数据与凭据。适配器版本应匹配固定的原生 MAX 版本。本封装不捆绑第三方广告网络适配器；Google UMP 是同意管理 SDK，不是 Google 广告网络适配器。
 
@@ -20,4 +20,4 @@ MaxAds.updateRequestSettings(
 
 分群在初始化时设置，运行时隐私／发布商 ID 变更会使封装库存失效。适配器参数通过 `MaxPlacement.networkExtras`／`localExtras` 传入，单次展示的 placement／自定义数据通过 `MaxFullScreenShowOptions` 传入。激励服务端回调需在 MAX 配置端点，并按需提供发布商 ID／自定义数据。Google 内容映射可使用 `placement.withGoogleContentMapping(contentUrl, neighboringContentUrls)`。
 
-iOS 请按 [SPM 适配器版本与宿主配置](./ios#add-mediation-adapters)接入；Native 广告位使用 Google 网络时，还需配置 [Google Native 容器](./ios#google-mediated-native-ads)。
+iOS 请按 [SPM 适配器版本与宿主配置](./ios.md#添加中介适配器)接入；Native 广告位使用 Google 网络时，还需配置 [Google Native 容器](./ios.md#google-中介的-native-广告)。

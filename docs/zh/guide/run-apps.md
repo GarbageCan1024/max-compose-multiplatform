@@ -1,4 +1,4 @@
-# 运行仓库内应用 {#run-the-apps}
+# 运行仓库内应用
 
 `shared` 是共享 Compose 应用，`androidApp`、`iosApp` 是双端宿主。Native 布局预览不需要广告凭据。
 
@@ -38,4 +38,4 @@ MAX_APP_UMP_TEST_DEVICE_IDS = YOUR_UMP_HASHED_TEST_DEVICE_ID
 
 MAX 测试设备填写逗号分隔的 iOS IDFA；UMP 填写其自身提供的、逗号分隔的哈希标识。使用直接 UMP 或 Google 广告网络时，`MAX_APP_UMP_APP_ID` 填写真实 iOS Google 应用 ID，宿主会将其写入 `GADApplicationIdentifier`。留空时，仓库内宿主选择应用自行管理同意的模式。修改配置后重新构建应用。
 
-Android Studio 运行 `androidApp`；Xcode 打开 [MaxCmpApp.xcodeproj](https://github.com/GarbageCan1024/max-compose-multiplatform/tree/master/iosApp/MaxCmpApp.xcodeproj)，选择 `MaxCmp` scheme，配置自己的签名后运行。宿主需要 MAX Key 与测试设备 ID 才开放初始化，且要求 MAX 测试模式才放行广告。使用自己创建的 MAX 广告位，MAX 没有通用测试广告位 ID。需要模拟 UMP 地区时，可在 `shared` 按 [UMP 测试示例](./consent)配置。
+Android Studio 运行 `androidApp`；Xcode 打开 [MaxCmpApp.xcodeproj](https://github.com/GarbageCan1024/max-compose-multiplatform/tree/master/iosApp/MaxCmpApp.xcodeproj)，选择 `MaxCmp` scheme，配置自己的签名后运行。宿主需要 MAX Key 与测试设备 ID 才开放初始化，且要求 MAX 测试模式才放行广告。使用自己创建的 MAX 广告位，MAX 没有通用测试广告位 ID。需要模拟 UMP 地区时，可在 `shared` 按 [UMP 测试示例](./consent.md)配置。
