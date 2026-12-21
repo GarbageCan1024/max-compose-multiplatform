@@ -77,12 +77,12 @@
         };
         A10000000000000000000016 = {
             isa = XCBuildConfiguration;
-            buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.1; SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-Onone";};
+            buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 27.3; SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-Onone";};
             name = Debug;
         };
         A10000000000000000000017 = {
             isa = XCBuildConfiguration;
-            buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.1; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule;};
+            buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 27.3; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule;};
             name = Release;
         };
         A10000000000000000000018 = {
