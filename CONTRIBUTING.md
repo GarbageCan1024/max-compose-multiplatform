@@ -49,7 +49,11 @@ Resolve packages in Xcode and build the app. Include changes to the Xcode projec
 
 After dependency or publishing changes, run `./scripts/verify-published.sh` on macOS. It builds an independent KMP app against a local Maven repository and checks Android, Kotlin/Native and Xcode integration.
 
-To use the SDK in your own local app, run `./gradlew publishLocal` or select **Gradle → MaxCMP (root) → Tasks → publishing → publishLocal** in Android Studio. In the consuming app, place the following block before `mavenCentral()` in `dependencyResolutionManagement.repositories`.
+### Closed testing with Maven Local
+
+After syncing Gradle in Android Studio, double-click **Gradle → MaxCMP (root) → Tasks → closed publish → publishLocalM2** or run `./gradlew publishLocalM2`. This task runs `publishToMavenLocal` for both SDK modules and writes their artifacts to the local Maven repository (by default `~/.m2/repository`).
+
+In the consuming app, place the following block before `mavenCentral()` in `dependencyResolutionManagement.repositories`.
 
 ```kotlin
 mavenLocal {
@@ -57,7 +61,7 @@ mavenLocal {
 }
 ```
 
-Follow the [installation guide](docs/guide/installation.md) using the version from `gradle.properties`. After SDK changes, rerun `publishLocal` and rebuild the app. Remove this local repository when switching back to Maven Central.
+Follow the [installation guide](docs/guide/installation.md) using the version from `gradle.properties`. After SDK changes, rerun `publishLocalM2` and rebuild the app. Remove this local repository when switching back to Maven Central.
 
 ### Documentation
 

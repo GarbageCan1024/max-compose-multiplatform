@@ -31,7 +31,7 @@ kotlin {
         commonTest.dependencies { implementation(libs.kotlin.test) }
         commonMain.dependencies {
             val coordinates = providers.gradleProperty("maxCmpAppCoordinates").orNull
-            implementation(if (coordinates == null) project(":max-cmp-compose") else coordinates)
+            implementation(coordinates ?: project(":max-cmp-compose"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
             implementation(libs.compose.foundation)

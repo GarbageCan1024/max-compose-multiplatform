@@ -26,9 +26,9 @@ allprojects {
     version = sdkVersion
 }
 
-tasks.register("publishLocal") {
-    group = "publishing"
-    description = "Publishes max-cmp-core and max-cmp-compose to the local Maven repository."
+tasks.register("publishLocalM2") {
+    group = "closed publish"
+    description = "Publishes max-cmp-core and max-cmp-compose to Maven Local for closed testing."
     dependsOn(
         ":max-cmp-core:publishToMavenLocal",
         ":max-cmp-compose:publishToMavenLocal",
