@@ -1,10 +1,3 @@
-public final class dev/garbage/max/cmp/compose/ComposableSingletons$MaxNativeFeedViewsKt {
-	public static final field INSTANCE Ldev/garbage/max/cmp/compose/ComposableSingletons$MaxNativeFeedViewsKt;
-	public fun <init> ()V
-	public final fun getLambda$-1192892593$dev_garbage_max_cmp_max_cmp_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-212278374$dev_garbage_max_cmp_max_cmp_compose ()Lkotlin/jvm/functions/Function2;
-}
-
 public abstract interface class dev/garbage/max/cmp/compose/MaxAdRenderer {
 	public abstract fun Banner (Ldev/garbage/max/cmp/MaxBannerControl;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun NativeSlot (Ldev/garbage/max/cmp/MaxNativeFeedControl;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
