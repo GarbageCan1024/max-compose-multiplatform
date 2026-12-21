@@ -1,16 +1,15 @@
 # Installation
 
-Add the repositories and dependency to your KMP project:
+Check [compatibility](./compatibility.md) for your Kotlin, Compose and platform versions.
+
+Prepare your MAX SDK key and a MAX ad unit ID for each format on each platform. The default consent flow also requires a Google application ID for each app and a privacy message configured in Google Privacy & messaging.
+
+## Set up Gradle
+
+Add the repositories to your existing dependency resolution settings.
 
 ```kotlin
 // settings.gradle.kts
-pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
 dependencyResolutionManagement {
     repositories {
         google()
@@ -19,8 +18,10 @@ dependencyResolutionManagement {
 }
 ```
 
+Add the SDK to the shared module used by your Android and iOS apps.
+
 ```kotlin
-// Your shared module's build.gradle.kts
+// shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
         implementation("dev.garbage.max.cmp:max-cmp-compose:{{ sdkVersion }}")
@@ -28,14 +29,21 @@ kotlin {
 }
 ```
 
-`max-cmp-compose` includes `max-cmp-core`. A KMP project that does not use Compose can depend on `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}` in `commonMain` instead.
+`max-cmp-compose` includes `max-cmp-core`. For KMP without Compose, use only `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}` in `commonMain`.
 
-**First iOS build** — For an existing static framework with direct Xcode integration, run this once from your project root. Replace the project path and shared module name.
+## Connect the host apps
+
+- **[Android](./android.md)** — Call `installMaxAndroid` from `Application.onCreate()` through your shared module. Set `com.google.android.gms.ads.APPLICATION_ID` in the manifest for UMP.
+- **[iOS](./ios.md)** — Use a static framework with direct Xcode integration. Set `GADApplicationIdentifier` in the app's `Info.plist` for UMP. Before the first build, close Xcode and run the following command from the project root with your project path and module name.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-Kotlin generates `KotlinMultiplatformLinkedPackage/` and updates the Xcode project. Commit both along with the SwiftPM lock files. The app and Kotlin/Native tests inherit the SDK's pinned MAX and UMP versions automatically. Finish [iOS host setup](./ios.md), including the UMP app ID and your choice of mediation adapters.
+Reopen Xcode and check that your app target links `KotlinMultiplatformLinkedPackage`. Keep Gradle Module Metadata enabled so Kotlin can resolve the native dependencies.
 
-Source-build requirements and PR checks are in [Contributing](https://github.com/GarbageCan1024/max-compose-multiplatform/blob/master/CONTRIBUTING.md).
+MAX and Google UMP versions come from the SDK. Install [mediation adapters](./mediation.md) for the ad networks you enable.
+
+## Load an ad
+
+Follow [initialization](./initialization.md) once per process, then [set up a placement](./placements.md) and [display a Banner](./banner.md). For test devices and regions, see [MAX and UMP testing](./consent.md).

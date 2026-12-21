@@ -1,10 +1,13 @@
 # Native 布局
 
-内置卡片使用 `MaxNativeAd(placement)`，也可在 `commonMain` 声明布局：
+使用 `MaxNativeAd(placement)` 展示内置卡片。需要自定义布局时，在 `commonMain` 声明素材并将布局传给 `MaxNativeAd`。
 
 ```kotlin
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.garbage.max.cmp.MaxPlacement
+import dev.garbage.max.cmp.compose.MaxNativeAd
 import dev.garbage.max.cmp.nativead.*
 
 val nativeLayout = maxNativeAdLayout(gapDp = 8) {
@@ -23,11 +26,13 @@ val nativeLayout = maxNativeAdLayout(gapDp = 8) {
     asset(MaxNativeAsset.CallToAction)
 }
 
-// In composition, after configuring the placement:
-MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
+@Composable
+fun ArticleAd(articleNative: MaxPlacement) {
+    MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
+}
 ```
 
-保留已挂载视图时，应 remember 同一个布局实例。布局需包含标题、本地化广告标识与隐私选项槽位，每种素材最多声明一次，隐私点击区域至少预留 32 个逻辑单位。提供有界宽度和足够高度；缺少的可选素材会省略，空间不足的布局不会挂载。不要用 Compose 点击处理或遮罩拦截原生广告交互。MAX Native 广告位需配置为手动绑定。
+使用顶层属性或 `remember` 保持布局实例稳定。布局需包含标题、本地化广告标识与隐私选项槽位，每种素材最多声明一次，隐私点击区域至少预留 32 个逻辑单位。提供有界宽度和足够高度；缺少的可选素材会省略，空间不足的布局不会挂载。不要用 Compose 点击处理或遮罩拦截原生广告交互。MAX Native 广告位需配置为手动绑定。
 
 | 布局需求 | API |
 | --- | --- |
@@ -41,4 +46,4 @@ MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
 
 文本可使用内容高度（`MaxNativeBox().wrapContentHeight()`）适配辅助功能字号，iOS Dynamic Type 会重新测量已绑定视图。标题、CTA、广告标识与隐私控件需保持可见，遮挡必要目标的布局会被拒绝。预览不会请求广告。
 
-同一布局可用于广告位、`MaxNativePool` 或 `MaxNativeLease`。Composition 管理自己领取的租约；手动领取的租约和素材池由所有者关闭，包括从未成功附着的租约。
+同一布局可用于广告位、[Native 信息流](./native-feeds.md)、`MaxNativePool` 或 `MaxNativeLease`。Composition 管理自己领取的租约；手动领取的租约和素材池由所有者关闭，包括从未成功附着的租约。

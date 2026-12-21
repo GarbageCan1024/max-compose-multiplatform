@@ -1,25 +1,55 @@
 # Native 信息流与手动预加载
 
-```kotlin
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.unit.dp
+为每个广告项分配稳定的槽位 ID，并传入 [Native 布局](./native-layouts.md)。下例中文章索引为 0，广告索引为 1。占位组件为尚未加载的广告预留高度，使槽位能够进入可见区域。
 
-val window = rememberMaxNativeFeedWindow(listState, adSlotsByIndex)
-val session = rememberMaxNativeFeed(
-    sessionKey = "home-feed",
-    placement = articleNative,
-    window = window,
-    enabled = homeIsVisible,
-)
-// In each LazyColumn ad item, with the same stable model-owned slot ID:
-MaxNativeFeedSlot(session, slotId, nativeLayout, placeholder = {
-    androidx.compose.foundation.layout.Spacer(Modifier.height(92.dp))
-})
+```kotlin
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.garbage.max.cmp.MaxPlacement
+import dev.garbage.max.cmp.compose.*
+import dev.garbage.max.cmp.nativead.MaxNativeAdLayout
+
+@Composable
+fun ArticleFeed(
+    placement: MaxPlacement,
+    layout: MaxNativeAdLayout,
+    visible: Boolean,
+    article: @Composable () -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val slotId = "after-article"
+    val window = rememberMaxNativeFeedWindow(listState, mapOf(1 to slotId))
+    val session = rememberMaxNativeFeed(
+        sessionKey = "home-feed",
+        placement = placement,
+        window = window,
+        enabled = visible,
+    )
+    LazyColumn(state = listState) {
+        item(key = "article") { article() }
+        item(key = slotId) {
+            MaxNativeFeedSlot(session, slotId, layout, placeholder = {
+                Spacer(Modifier.height(92.dp))
+            })
+        }
+    }
+}
 ```
 
-占位代码需导入 Compose 的 `height` 与 `dp`。`adSlotsByIndex` 将当前列表索引映射到稳定广告槽位 ID，懒列表键也使用相同 ID。广告位 ID 应有限且稳定，槽位 ID 来自数据模型，不能使用行位置生成。占位组件需保留尺寸，让尚未加载的槽位进入视口。
+动态列表应将当前索引映射到数据模型中的槽位 ID，并在列表项的 `key` 和 `MaxNativeFeedSlot` 中使用同一个 ID。`rememberMaxNativeFeedWindow` 会跟踪 `LazyColumn` 或 `LazyRow` 中可见和相邻的广告槽位。
 
-辅助函数从 LazyColumn／LazyRow 推导可见、预取与保留的广告槽位。即使导航保留了 Composition，也应通过 `enabled` 传入页面可见性。无键会话在退出 Composition 时关闭；带键会话可跨宿主重建保留。带键页面永久丢弃时，调用 `MaxAds.nativeFeeds.closeSession("home-feed")`。
+## 会话生命周期
+
+- 导航切换时若页面仍保留在组合中，通过 `enabled` 传入页面可见性。
+- 省略 `sessionKey` 时，组件离开组合后会话自动关闭。
+- 需要跨宿主重建保留会话时，使用稳定的键。永久移除该页面时，从协程调用 `MaxAds.nativeFeeds.closeSession("home-feed")`。
+
+## 信息流默认配置
 
 | 默认策略 | 值 |
 | --- | --- |
@@ -33,6 +63,10 @@ MaxNativeFeedSlot(session, slotId, nativeLayout, placeholder = {
 | 跨会话未展示素材复用 | 默认关闭，通过 `MaxAds.nativeFeeds.setReuseUnshownAds(true)` 开启 |
 | 开启后的复用缓存 | 每广告位最多 2 条，计入预算，原始加载年龄低于有效期的 ¾ |
 
-通过 `MaxNativePoolPolicy`、`MaxNativeFeedLimits`、`MaxNativeRetentionPolicy` 调整策略；需要共享预算的信息流应共用自定义 `MaxNativeFeedManager`。停放释放库存并保留句柄，激活后在容量允许时恢复窗口。清空、隐私失效与内存压力会使库存及放弃的工作失效。跨槽位复用仅接收从未附着、未展示的素材；同槽位挂载保留则复用同一 MAX 视图。
+通过 `MaxNativePoolPolicy`、`MaxNativeFeedLimits` 和 `MaxNativeRetentionPolicy` 调整限制。多个信息流需要共用容量时，共享同一个 `MaxNativeFeedManager`。暂停并释放广告的会话可在容量允许时恢复原窗口。只有从未附着且未展示的广告可以跨槽位复用，已挂载的视图只在原槽位保留。
 
-手动 FIFO 预加载可创建 `MaxNativePool`，调用 `preload`、领取租约并在结束时关闭。Native 默认每条素材最多两次瞬时错误尝试，整个序列期限 30 秒。容量可为任意正整数，信息流进程预算独立生效。`clear()` 取消在途和退避工作，之后可显式重新预加载。
+## 手动预加载
+
+创建 `MaxNativePool(placement)`，容量须为正整数。调用 `preload()` 预加载，按加载顺序用 `take()` 领取广告。没有就绪广告时返回 `null`。手动领取的每个租约都需在用完后关闭，结束时还要关闭广告池。
+
+默认每条广告在 30 秒内最多尝试两次，仅对暂时性错误重试。调用 `clear()` 可取消待完成的加载与重试等待，之后按需再次调用 `preload()`。

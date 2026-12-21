@@ -1,9 +1,13 @@
 # Android setup
 
-Use JDK 17 and align the Android app's Java and Kotlin compilation targets:
+After [adding the SDK](./installation.md) to `shared`, make sure the Android app depends on that module with `implementation(project(":shared"))`. Gradle resolves MAX and Google UMP automatically.
+
+## Set the JVM target
+
+Use JDK 17 and align the Java and Kotlin targets in the Android app.
 
 ```kotlin
-// Android app module's build.gradle.kts
+// androidApp/build.gradle.kts
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 android {
@@ -17,28 +21,50 @@ kotlin {
 }
 ```
 
-In a shared module using `com.android.kotlin.multiplatform.library`, set `compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }` inside `kotlin { android { … } }`. That Android target setting controls Kotlin and any enabled Java compilation. The SDK artifacts target JVM 17; JDK vendor is unrestricted.
+In a shared module using `com.android.kotlin.multiplatform.library`, set `compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }` inside `kotlin { android { … } }`.
 
-Install the Android host in `Application.onCreate`, before the first Activity resumes. Merge the Application and Google UMP app ID into your manifest:
+## Register the Android lifecycle
+
+Expose a function in `shared/src/androidMain` so the app can register its `Application` without a direct SDK dependency. Replace `com.example.app` throughout with your package name.
 
 ```kotlin
+// shared/src/androidMain/kotlin/com/example/app/AndroidHost.kt
+package com.example.app
+
 import android.app.Application
 import dev.garbage.max.cmp.installMaxAndroid
+
+fun configureAndroidHost(application: Application) {
+    installMaxAndroid(application)
+}
+```
+
+Call this function once in `Application.onCreate()` before the first Activity resumes. If your app has an `Application` subclass, add the call there.
+
+```kotlin
+// androidApp/src/main/kotlin/com/example/app/AdsApplication.kt
+package com.example.app
+
+import android.app.Application
 
 class AdsApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        installMaxAndroid(this)
+        configureAndroidHost(this)
     }
 }
 ```
 
+## Configure the manifest
+
+Merge the application class into `AndroidManifest.xml`. For the default UMP flow, set the Google application ID for Android and pass the same value to `MaxConsentConfiguration.expectedGoogleAppId`.
+
 ```xml
-<application android:name=".AdsApplication">
+<application android:name="com.example.app.AdsApplication">
     <meta-data
         android:name="com.google.android.gms.ads.APPLICATION_ID"
         android:value="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy" />
 </application>
 ```
 
-Replace the Google application ID with your Android app's ID when using UMP. It is different from the MAX SDK key and ad unit IDs. The SDK supplies MAX 13.6.4 and Google UMP 4.0.0; install mediation adapters separately. Add any advertising-ID dependency and network-specific manifest entries required by your selected adapters.
+Add [mediation adapters](./mediation.md) and any advertising ID dependencies or manifest entries required by your networks. Once an Activity is in the foreground, [initialize MAX in commonMain](./initialization.md).

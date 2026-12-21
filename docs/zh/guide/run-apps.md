@@ -1,12 +1,14 @@
 # 运行仓库内应用
 
-`shared` 是共享 Compose 应用，`androidApp`、`iosApp` 是双端宿主。Native 布局预览不需要广告凭据。
+本页配置只用于运行仓库自带的应用。要在自己的 KMP 项目中使用 SDK，请从[引入依赖](./installation.md)开始。
 
-Android 在项目根目录的 `local.properties` 中追加以下配置，保留文件已有的 `sdk.dir`。将占位值替换为自己的参数，不使用的广告格式留空：
+运行任一宿主后，点击 **Native layout preview** 即可预览布局，无需 SDK Key。要加载广告，请按平台填写下方配置并重新构建。
+
+## Android
+
+使用 JDK 17 和版本目录指定的 Android SDK。在根目录的 `local.properties` 中保留 `sdk.dir`，追加以下配置，值无需引号。在 Android Studio 中同步 Gradle，运行 `androidApp`。
 
 ```properties
-# local.properties: append below the existing sdk.dir entry.
-# Values are unquoted. Leave unused settings empty.
 MAX_APP_SDK_KEY=YOUR_MAX_SDK_KEY
 MAX_APP_BANNER=YOUR_ANDROID_BANNER_AD_UNIT_ID
 MAX_APP_INTERSTITIAL=
@@ -18,11 +20,9 @@ MAX_APP_UMP_APP_ID=
 MAX_APP_UMP_TEST_DEVICE_IDS=
 ```
 
-`MAX_APP_TEST_DEVICE_IDS` 填写 Android GAID，多台设备用逗号分隔。测试直接 UMP 时，`MAX_APP_UMP_APP_ID` 填写 Google Android 应用 ID（`ca-app-pub-…~…`），`MAX_APP_UMP_TEST_DEVICE_IDS` 填写逗号分隔的 UMP 测试设备哈希 ID，它与 MAX 广告标识不同。属性值不加引号。
+## iOS
 
-正常打开 Android Studio，Sync 后运行 `androidApp` 即可。宿主在构建时读取 `local.properties` 并自动生成 `BuildConfig`，UMP Manifest 也使用同一配置的应用 ID。修改文件后重新 Sync 和构建，无需从终端启动 AS。宿主不再读取 `MAX_APP_*` 环境变量或 `.env` 文件。缺少的配置默认为空字符串；UMP ID 未填写或为空时不启用直接 UMP，Manifest 使用 Google 示例应用 ID，宿主仍可编译。
-
-iOS 在 `iosApp/Local.xcconfig` 中填写以下配置，由 [AdConfiguration.xcconfig](https://github.com/GarbageCan1024/max-compose-multiplatform/blob/master/iosApp/AdConfiguration.xcconfig) 引入。将占位值换成 iOS 对应值，未使用的广告格式留空：
+仓库内 iOS 应用的最低部署版本为 **iOS 27.3**。在 Xcode 中安装相应的 iOS 平台组件，选择兼容的模拟器或真机。将以下配置写入 `iosApp/Local.xcconfig`，打开 `iosApp/MaxCmpApp.xcodeproj`，运行 `MaxCmp` 方案。真机运行时请设置签名团队和 Bundle Identifier。
 
 ```xcconfig
 MAX_APP_SDK_KEY = YOUR_MAX_SDK_KEY
@@ -32,10 +32,13 @@ MAX_APP_REWARDED =
 MAX_APP_NATIVE =
 MAX_APP_APP_OPEN =
 MAX_APP_TEST_DEVICE_IDS = YOUR_IOS_IDFA
-MAX_APP_UMP_APP_ID = ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy
-MAX_APP_UMP_TEST_DEVICE_IDS = YOUR_UMP_HASHED_TEST_DEVICE_ID
+MAX_APP_UMP_APP_ID =
+MAX_APP_UMP_TEST_DEVICE_IDS =
 ```
 
-MAX 测试设备填写逗号分隔的 iOS IDFA；UMP 填写其自身提供的、逗号分隔的哈希标识。使用直接 UMP 或 Google 广告网络时，`MAX_APP_UMP_APP_ID` 填写真实 iOS Google 应用 ID，宿主会将其写入 `GADApplicationIdentifier`。留空时，仓库内宿主选择应用自行管理同意的模式。修改配置后重新构建应用。
+## 加载测试广告
 
-Android Studio 运行 `androidApp`；Xcode 打开 [MaxCmpApp.xcodeproj](https://github.com/GarbageCan1024/max-compose-multiplatform/tree/master/iosApp/MaxCmpApp.xcodeproj)，选择 `MaxCmp` scheme，配置自己的签名后运行。宿主需要 MAX Key 与测试设备 ID 才开放初始化，且要求 MAX 测试模式才放行广告。使用自己创建的 MAX 广告位，MAX 没有通用测试广告位 ID。需要模拟 UMP 地区时，可在 `shared` 按 [UMP 测试示例](./consent.md)配置。
+1. 填写 `MAX_APP_SDK_KEY` 和 `MAX_APP_TEST_DEVICE_IDS`。Android 填 GAID，iOS 填 IDFA，多台设备用英文逗号分隔。
+2. 按需填写当前平台的 MAX 广告位 ID。未使用的广告格式留空。
+3. 使用 UMP 时，将 `MAX_APP_UMP_APP_ID` 设为当前平台的 Google 应用 ID（`ca-app-pub-…~…`）。进行 [UMP 测试](./consent.md)时，将 UMP 输出的哈希设备 ID 填入 `MAX_APP_UMP_TEST_DEVICE_IDS`，多个值用英文逗号分隔。仓库宿主在应用 ID 留空时使用 `AppManaged`。
+4. 重新构建后点击 **Initialize MAX**，确认 MAX 已报告测试模式。仓库宿主只在测试模式下请求广告。加载失败时可通过 **Networks** 和 **Load diagnostics** 查看原因。

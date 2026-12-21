@@ -2,48 +2,16 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-AppLovin MAX integration for Kotlin Multiplatform and Compose Multiplatform on Android and iOS. Use one commonMain API for consent, preloading, native views, full-screen ads and revenue callbacks.
+AppLovin MAX for **Kotlin Multiplatform** on Android and iOS. Manage consent, ad loading, presentation and revenue callbacks in `commonMain`. Use Compose Multiplatform for Banner and Native views.
 
-This SDK supports **Kotlin Multiplatform projects**. Add it to the shared module's `commonMain`; the Android and iOS host apps integrate that shared module. Standalone native Android and Swift/Objective-C app integrations are outside this project's supported scope.
+[Documentation](https://garbagecan1024.github.io/max-compose-multiplatform/) · [Installation](docs/guide/installation.md) · [Compatibility](docs/guide/compatibility.md)
 
-[Documentation](https://garbagecan1024.github.io/max-compose-multiplatform/) · [Android setup](docs/guide/android.md) · [iOS / SPM](docs/guide/ios.md) · [UMP testing](docs/guide/consent.md)
+## 1. Add the SDK
 
-## Features
-
-| Format | Shared API | Rendering / presentation |
-| --- | --- | --- |
-| Banner / MREC / adaptive | `MaxBanner` | Compose-hosted MAX view |
-| Interstitial | `MaxAds.fullScreen(MaxFormat.Interstitial, …)` | Host-triggered full-screen presentation |
-| Rewarded | `MaxAds.fullScreen(MaxFormat.Rewarded, …)` | Reward event and presentation result |
-| Rewarded introduction | `MaxFormat.RewardedInterstitial` | Host-owned dismissible introduction followed by a MAX Rewarded ad |
-| App Open | `MaxAppOpenCoordinator` | Foreground scheduling approved by the host |
-| Native | `MaxNativeAd`, `rememberMaxNativeFeed` | Shared layout DSL with MAX asset binding |
-
-The SDK includes cancellable preloading, bounded retries, UMP and privacy options, explicit iOS ATT actions, mediation diagnostics, publisher configuration and impression-level revenue. Native clicks, media, privacy controls and impression tracking remain owned by MAX.
-
-## Installation
-
-Add the repositories and dependency to your KMP project:
+Include `google()` and `mavenCentral()` in `settings.gradle.kts` under `dependencyResolutionManagement.repositories`. Add the dependency to the shared module.
 
 ```kotlin
-// settings.gradle.kts
-pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-```
-
-```kotlin
-// Your shared module's build.gradle.kts
+// shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
         implementation("dev.garbage.max.cmp:max-cmp-compose:1.0.0")
@@ -51,21 +19,61 @@ kotlin {
 }
 ```
 
-`max-cmp-compose` includes `max-cmp-core`. A KMP project that does not use Compose can depend on `dev.garbage.max.cmp:max-cmp-core:1.0.0` in `commonMain` instead.
+`max-cmp-compose` includes `max-cmp-core`. For KMP without Compose, use only `dev.garbage.max.cmp:max-cmp-core:1.0.0` in `commonMain`.
 
-**First iOS build** — For an existing static framework with direct Xcode integration, run this once from your project root. Replace the project path and shared module name.
+## 2. Configure the hosts
+
+Prepare your MAX SDK key and a MAX ad unit ID for each format on each platform. The default consent flow also requires a Google application ID for each app and a privacy message configured in Google Privacy & messaging.
+
+- **[Android](docs/guide/android.md)** — Call `installMaxAndroid` from `Application.onCreate()` through your shared module. Set `com.google.android.gms.ads.APPLICATION_ID` in the manifest for UMP.
+- **[iOS](docs/guide/ios.md)** — Use a static framework with direct Xcode integration. Set `GADApplicationIdentifier` in the app's `Info.plist` for UMP. Before the first build, close Xcode and run the following command from the project root with your project path and module name.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-Kotlin generates `KotlinMultiplatformLinkedPackage/` and updates the Xcode project. Commit both along with the SwiftPM lock files. The app and Kotlin/Native tests inherit the SDK's pinned MAX and UMP versions automatically. Finish [iOS host setup](docs/guide/ios.md), including the UMP app ID and your choice of mediation adapters.
+MAX and Google UMP versions come from the SDK. Install [mediation adapters](docs/guide/mediation.md) for the ad networks you enable.
 
-Source-build requirements and PR checks are in [Contributing](CONTRIBUTING.md).
+## 3. Show a Banner in commonMain
+
+Call `AppRoot` at the root of the foreground app. Supply the MAX SDK key, the current platform's Google application ID and `MaxAdUnitIds(android = androidBannerId, ios = iosBannerId)`. A single-platform app can supply just its own ID.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import dev.garbage.max.cmp.*
+import dev.garbage.max.cmp.compose.MaxBanner
+
+@Composable
+fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
+    LaunchedEffect(sdkKey, googleAppId) {
+        MaxAds.initialize(
+            MaxConfiguration(
+                sdkKey = sdkKey,
+                consent = MaxConsentConfiguration(expectedGoogleAppId = googleAppId),
+            ),
+        )
+    }
+
+    MaxBanner(placement = MaxPlacement("home_banner", bannerIds))
+}
+```
+
+Initialize once per process. The default UMP flow updates consent and presents any required form before checking permission to start MAX. `MaxBanner` waits until requests are allowed. See [initialization](docs/guide/initialization.md) for manual loading and [placements](docs/guide/placements.md) for ID selection.
+
+## Ad formats and settings
+
+| Format | Shared API |
+| --- | --- |
+| [Banner, MREC and adaptive sizes](docs/guide/banner.md) | `MaxBanner` |
+| [Interstitial and Rewarded](docs/guide/full-screen.md) | `MaxAds.fullScreen` with `MaxFormat.Interstitial` or `MaxFormat.Rewarded` |
+| [Rewarded with an introduction](docs/guide/full-screen.md) | `MaxFormat.RewardedInterstitial` with a host-provided introduction and a MAX Rewarded unit |
+| [App Open](docs/guide/app-open.md) | `MaxAppOpenCoordinator` |
+| [Native layouts](docs/guide/native-layouts.md) and [feeds](docs/guide/native-feeds.md) | `MaxNativeAd` and `rememberMaxNativeFeed` |
+
+[Consent, UMP testing and ATT](docs/guide/consent.md) · [Mediation and publisher settings](docs/guide/mediation.md) · [Revenue and diagnostics](docs/guide/diagnostics.md) · [Logging](docs/guide/logging.md) · [MAX limits](docs/guide/limitations.md)
 
 ## Compatibility
-
-Use the following compiler and library versions when integrating this release:
 
 <!-- sdk-version-current:start -->
 
@@ -75,59 +83,19 @@ Use the following compiler and library versions when integrating this release:
 
 <!-- sdk-version-current:end -->
 
-- The iOS artifacts contain Kotlin/Native and cinterop klibs. Use the Kotlin version in the table for both the Kotlin and Compose Compiler Gradle plugins. `max-cmp-compose` requires Compose Multiplatform. You can use `max-cmp-core` on its own.
-- The SDK uses coroutines **1.11.0**. Android compilation requires JDK **17** from any compatible vendor and Java/Kotlin targets set to **17**.
-- Supported iOS targets are `iosArm64` and `iosSimulatorArm64`. The included app requires **iOS 27.3** or later. Mediation adapters may impose additional requirements.
-- The [Kotlin compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) lists Xcode **27.0** for the Kotlin version above. We built the included app with Xcode **27.3** and launched it on an **iOS 27.3** simulator.
+Use JDK 17 and JVM target 17 for Android. The iOS targets are `iosArm64` and `iosSimulatorArm64`. Check [toolchain and adapter requirements](docs/guide/compatibility.md) before adding networks.
 
-Native SDK versions used by MAX CMP 1.0.0:
+MAX CMP 1.0.0 uses the following native SDKs.
 
-| Platform | AppLovin MAX | Google UMP | Supplied by |
+| Platform | AppLovin MAX | Google UMP | Dependency source |
 | --- | --- | --- | --- |
 | Android | 13.6.4 | 4.0.0 | Gradle dependencies of `max-cmp-core` |
 | iOS | 13.7.0 | 3.1.0 | Kotlin SwiftPM Import via `max-cmp-core` |
 
-Gradle Module Metadata carries the native iOS dependencies. Keep Gradle's default metadata resolution enabled. [SwiftPM Import](https://kotlinlang.org/docs/whatsnew25.html#swiftpm-import-is-now-in-beta) is in Beta in this Kotlin release.
-
-## Quick start
-
-Configure the [Android](docs/guide/android.md) and [iOS / SPM](docs/guide/ios.md) hosts first. From a foreground coroutine in shared code, initialize once per process:
-
-```kotlin
-import dev.garbage.max.cmp.*
-
-MaxAds.initialize(
-    MaxConfiguration(
-        sdkKey = hostSdkKey,
-        consent = MaxConsentConfiguration(
-            mode = MaxConsentMode.GatherBeforeInitialize,
-            expectedGoogleAppId = hostGoogleAppId,
-        ),
-    ),
-)
-```
-
-The host supplies the MAX SDK key and current-platform Google app ID. The default UMP flow completes the required form and checks permission before MAX starts. Wait for `MaxInitializationState.Ready` and `MaxAds.canRequestAds` before loading ads. See [initialization and ownership](docs/guide/initialization.md).
-
-## Usage guides
-
-- [Placements and single-platform IDs](docs/guide/placements.md)
-- [Full-screen ads and preloading](docs/guide/full-screen.md)
-- [Banner and refresh](docs/guide/banner.md)
-- [Custom Native layouts](docs/guide/native-layouts.md)
-- [Native feeds and manual preloading](docs/guide/native-feeds.md)
-- [App Open scheduling](docs/guide/app-open.md)
-- [Consent, UMP testing and ATT](docs/guide/consent.md)
-- [Mediation and publisher settings](docs/guide/mediation.md)
-- [Revenue, diagnostics and injection](docs/guide/diagnostics.md)
-- [Logging](docs/guide/logging.md)
-- [Run the included apps](docs/guide/run-apps.md)
-- [MAX capabilities and device checks](docs/guide/limitations.md)
-
 ## Contributing
 
-Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for source builds, PR checks and maintainer release access, and [AGENTS.md](AGENTS.md) for repository implementation conventions.
+[Run the included apps](docs/guide/run-apps.md) · [Build and submit a pull request](CONTRIBUTING.md) · [Coding conventions](AGENTS.md)
 
 ## License
 
-[Apache License 2.0](LICENSE).
+[Apache License 2.0](LICENSE)

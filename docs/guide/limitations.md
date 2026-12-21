@@ -1,14 +1,14 @@
 # MAX capabilities and limits
 
-| Area | Native SDK boundary |
+| Feature | What to plan for |
 | --- | --- |
-| Rewarded introduction | Uses a MAX Rewarded unit; there is no separate rewarded-interstitial native unit. |
-| Full-screen inventory | One ready creative per native unit; pools require distinct configured units. |
-| iOS Rewarded cancellation | The native per-unit instance/cache is shared and has no force-clear API. Cancelled results stay isolated; a persistent cancelled cache may require a fresh process or different unit. |
-| Banner | Fluid/collapsible inventory has no direct MAX equivalent. Expanded/collapsed callbacks describe creative interaction. Same-unit sibling views defer disposal; the wrapper bounds live/retired instances at 16 per unit. |
-| Native | MAX owns media/privacy interaction; provider-specific price/store fields, video playback control, swipe-to-click and image-request options have no portable MAX equivalent. |
-| Native display events | Derived from MAX's impression-revenue callback; no callback means no wrapper Displayed event. Rendering never synthesizes an impression. |
-| Privacy / targeting | Use MAX privacy, publisher ID, segments, adapter extras and selective initialization. Google-only request switches are not exposed as equivalent MAX settings. |
-| Audio | MAX mute is supported; ad volume and immersive presentation belong to the presenting SDK/adapter. |
+| [Rewarded introduction](./full-screen.md) | Use a MAX Rewarded unit. Provide a dismissible introduction in the app and show the ad only after the user accepts. |
+| Full-screen cache | MAX keeps one ready ad per native ad unit. Use distinct units for a pool of ready ads. |
+| iOS Rewarded cancellation | MAX shares the Rewarded instance and cache for each unit. The SDK ignores cancelled results. If MAX keeps returning a cancelled ad, use a different unit or restart the app process. MAX provides no force-clear API. |
+| [Banner](./banner.md) | Fluid and collapsible banners are unsupported. Expand and collapse events describe creative interaction. Views sharing an ad unit may be released together. The limit is 16 active and pending-release views per unit. |
+| [Native layouts](./native-layouts.md) | MAX owns media, privacy controls, clicks and impressions. The layout API does not expose price, store, video controls, swipe-to-click or image request settings. |
+| Native display events | The SDK emits `Displayed` when MAX reports impression revenue. Rendering the view alone does not produce this event. |
+| [Publisher settings](./mediation.md) | Configure privacy, publisher ID, segments and selective initialization. Use adapter parameters for network-specific options. |
+| Audio | Use `MaxConfiguration.muted` to mute ads. The network SDK or adapter controls volume and immersive presentation. |
 
-Validate live fills, adapter-specific interactions, delayed rewards, impression/revenue and server callbacks on your deployed Android/iOS devices. Automated wrapper tests do not substitute for network delivery.
+Use [diagnostics](./diagnostics.md) to inspect ad responses, revenue and errors. Test traffic may omit revenue and server-side reward callbacks.

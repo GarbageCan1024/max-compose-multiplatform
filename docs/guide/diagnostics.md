@@ -1,6 +1,11 @@
 # Revenue, diagnostics and injection
 
+## Revenue events
+
+Collect `MaxAds.events` in an application scope. Supply the `appScope` coroutine scope and the `reportRevenue` and `recordAdEvent` functions from the host.
+
 ```kotlin
+import dev.garbage.max.cmp.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 
@@ -14,10 +19,17 @@ appScope.launch {
 }
 ```
 
-`appScope` and reporting functions belong to the host. Paid events carry the native USD amount, micro-units, precision and MAX response information. An invalid price or empty precision produces no paid event. `addRevenueListener` is an alternative subscription; close it when finished. Native instance IDs correlate load/click/display/paid events. Waterfalls include network status, latency, adapter/SDK versions and errors. Test traffic may omit revenue or server-side reward callbacks.
+A `Paid` event carries the USD amount, micro-units, precision and MAX response information. The SDK skips invalid prices and missing precision. You can also subscribe with `MaxAds.addRevenueListener` and close the subscription when finished. Use a single reporting path to avoid double counting.
 
-Observe `MaxAds.loadTelemetry` for attempt IDs, tags, source and terminal outcomes. For developer UI, use `MaxSdkDiagnosticsPanel(manager = …, consentConfiguration = …)`, `MaxDiagnosticsPanel(rememberMaxDiagnosticsRecorder())`, or `MaxDiagnosticsLab`. Pass the same UMP configuration as startup and keep reset/debug actions out of production screens.
+## Investigate an ad request
 
-On Android, `MaxAdInfo.adReviewCreativeId` comes from MAX's asynchronous Ad Review listener. It remains null before the ID is generated; later event/info snapshots include it when available. Enable the native Ad Review integration in the host to receive these callbacks. Each ID stays associated with its native creative, including callbacks arriving after another ad loads.
+- Observe `MaxAds.loadTelemetry` for attempt IDs, tags, request sources and outcomes. Check the waterfall for network status, latency, adapter versions and errors.
+- Use the Native instance ID to correlate loading, clicks, display and revenue for one ad.
+- On Android, enable MAX Ad Review to receive `MaxAdInfo.adReviewCreativeId`. The ID arrives asynchronously and appears in subsequent events for that creative.
+- Use `MaxSdkDiagnosticsPanel`, `MaxDiagnosticsPanel(rememberMaxDiagnosticsRecorder())` or `MaxDiagnosticsLab` on debug screens. Supply the same consent configuration used at startup. Keep reset actions out of production UI.
 
-Provide a `MaxAdManager` through `LocalMaxAdSource`; `rememberMaxAdManager()` and the Compose ad views use it. `LocalMaxPlacements` supplies placement lookup. `MaxNoOpAds` supports ad-free UI; `LocalMaxAdRenderer` lets a custom backend provide embedded views. The optional `MaxNativeFeedControls` port exposes session, inventory, reuse and memory controls. Missing capabilities are reported as unavailable rather than silently using the MAX singleton.
+Test traffic may omit revenue and server-side reward callbacks. Check these on a device for each enabled network.
+
+## Inject an ad manager
+
+Provide a `MaxAdManager` through `LocalMaxAdSource`. Compose ad views and `rememberMaxAdManager()` use that manager. `LocalMaxPlacements` supplies placement lookup. Use `MaxNoOpAds` for ad-free UI or `LocalMaxAdRenderer` for custom embedded views. Managers implementing `MaxNativeFeedControls` can control feed sessions, inventory, reuse and memory. Unsupported operations report unavailable.

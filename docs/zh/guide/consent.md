@@ -2,15 +2,21 @@
 
 | 模式 | 行为 |
 | --- | --- |
-| `GatherBeforeInitialize` | 更新 UMP，按需展示表单，再检查请求许可并决定是否启动 MAX。 |
+| `GatherBeforeInitialize`（默认） | 更新 UMP，按需展示表单，再检查请求许可并决定是否启动 MAX。 |
 | `InitializeIfAlreadyAllowed` | 只更新 UMP、不弹表单，仅在 UMP 允许请求时初始化。 |
-| `AppManaged` | 宿主或配置的 MAX 流程负责同意，跳过直接 UMP 启动门禁。 |
+| `AppManaged` | 宿主或配置的 MAX 流程负责同意，跳过 SDK 直接调用 UMP 的流程。 |
 
-直接 UMP 需为正确的 Google 应用 ID 配置隐私消息。观察 `MaxAds.consent`、`MaxAds.canRequestAds`，在 `MaxAds.privacyOptionsAvailable` 为 true 时提供 `showPrivacyOptions()` 入口。`canRequestAds` 是请求准入判断，不是判断是否点击“全部同意”。`MaxPrivacy` 只传入宿主实际收集的选择。
+使用 UMP 时，请为 [Android 清单](./android.md)或 [iOS Info.plist](./ios.md) 中的 Google 应用 ID 配置隐私消息。观察 `MaxAds.consent` 和 `MaxAds.canRequestAds`。请求许可取决于适用地区和表单选择，`MaxPrivacy` 只传入宿主实际收集的选择。
 
-**UMP 测试配置：**先从前台协程调用 `MaxAds.refreshConsent(configuration = MaxConsentConfiguration(), present = false)`。Android 在 Logcat 查找 UMP 的 `addTestDeviceHashedId` 提示，iOS 在 Xcode 控制台查找 `UMPDebugSettings.testDeviceIdentifiers`。将其输出的标识放入本地配置，不要自行对 GAID／IDFA 求哈希。模拟器默认已是 UMP 测试设备。[Google Android 测试说明](https://developers.google.com/admob/android/privacy#testing) · [Google iOS 测试说明](https://developers.google.com/admob/ios/privacy#testing)
+当 `MaxAds.privacyOptionsAvailable.value` 为 `true` 时，提供隐私设置入口。用户点击后，从前台协程调用 `MaxAds.showPrivacyOptions()`。
 
-宿主向共享代码传入当前平台的哈希 ID 和构建标志，Android 可传入 `BuildConfig.DEBUG`，iOS 可用 Swift `#if DEBUG` 选择布尔值。下例的 `isDebug`、设备标识和 SDK Key 均由应用提供：
+对于符合儿童条件的用户，请跳过 MAX 初始化和广告请求。MAX 不提供面向儿童的 SDK 模式。
+
+## 测试 UMP 表单
+
+获取真机测试标识时，在前台协程中调用 `MaxAds.refreshConsent(configuration = MaxConsentConfiguration(), present = false)`。Android 在 Logcat 查找 UMP 的 `addTestDeviceHashedId` 提示，iOS 在 Xcode 控制台查找 `UMPDebugSettings.testDeviceIdentifiers`。将其输出的标识放入本地配置，不要自行对 GAID／IDFA 求哈希。模拟器默认已是 UMP 测试设备。[Google Android 测试说明](https://developers.google.com/admob/android/privacy#testing) · [Google iOS 测试说明](https://developers.google.com/admob/ios/privacy#testing)
+
+宿主向共享代码传入当前平台的哈希 ID 和构建标志，Android 可传入 `BuildConfig.DEBUG`，iOS 可用 Swift `#if DEBUG` 选择布尔值。下例的 `isDebug`、设备标识和 SDK Key 均由应用提供。
 
 ```kotlin
 val consent = MaxConsentConfiguration(
@@ -29,18 +35,22 @@ val result = MaxAds.initialize(
 模拟器可将设备列表替换为 `emptyList()`，多台真机则填入各自 UMP 标识。`Eea`、`NotEea`、`RegulatedUsState` 模拟受支持的测试地区，`Default` 关闭覆盖。地区覆盖只对测试设备生效，不能代替后台消息配置。Release 应使用空测试设备列表与 `Default`；SDK 不会自动移除显式配置。
 
 ```kotlin
-// Debug-only action, after any active consent form has closed:
+// Debug only, after the current form closes
 if (isDebug) {
     MaxAds.resetConsentForTesting()
     val consentState = MaxAds.refreshConsent(configuration = consent, present = true)
 }
 ```
 
-重置／刷新需从前台协程执行。重置仅用于开发，活动表单期间会拒绝，也不会撤销 MAX 初始化；重测 SDK 启动需重启应用进程。`present = true` 仅在需要时展示表单，并应检查返回错误。信息更新在原生请求发出后最多等回调 20 秒，用户正在操作的表单没有期限，重复表单操作返回 Busy。
+等当前表单关闭后，在前台协程中重置。重新测试 MAX 启动流程时请重启应用进程。`present = true` 只在需要时展示表单，请检查返回状态中的错误。信息更新的超时时间为 20 秒。用户操作表单没有时限，重复请求会返回 `Busy`。
 
-**MAX 测试模式单独配置。**首次 MAX 初始化前，通过 `MaxConfiguration.testDeviceAdvertisingIds` 填入 Android GAID／iOS IDFA。`MaxStartupOptions.requireTestMode = true` 要求 MAX 报告测试模式后才放行广告，不会替你开启测试模式或配置 UMP。UMP 哈希 ID 与 MAX 广告标识不是同一标识。
+## 测试 MAX 广告
 
-**MAX 托管同意：**表单只选择一个所有者。让 MAX 管理启动隐私流程时，提供 HTTPS 隐私政策地址：
+首次初始化前，通过 `MaxConfiguration.testDeviceAdvertisingIds` 传入 Android GAID 或 iOS IDFA。UMP 使用自己输出的哈希标识。需要限制为测试流量时，传入 `MaxStartupOptions(requireTestMode = true)`。该选项只在 MAX 报告测试模式时放行请求，单独设置它无法开启测试模式。
+
+## 由 MAX 管理同意流程
+
+选择 `AppManaged`，提供 HTTPS 隐私政策地址，并让 MAX 统一管理启动表单。此模式下不要同时调用直接 UMP 刷新或重置接口。
 
 ```kotlin
 MaxAds.initialize(
@@ -54,4 +64,8 @@ MaxAds.initialize(
 )
 ```
 
-不要同时运行直接 UMP 刷新／重置操作。重置 MAX 托管流程需重新安装测试应用。ATT 通过 `trackingAuthorization()`／`requestTrackingAuthorization()` 由宿主显式控制，不会自动插入直接 UMP 初始化。符合儿童条件的用户应跳过全部 MAX 初始化与使用，MAX 不提供 child-directed SDK 模式。
+需要重置 MAX 托管的同意流程时，重新安装测试应用。
+
+## iOS 跟踪授权
+
+在 [iOS 宿主中配置用途说明](./ios.md)后，可通过 `MaxAds.trackingAuthorization()` 查询授权状态，并按需调用 `MaxAds.requestTrackingAuthorization()`。直接 UMP 流程不会自动请求 ATT。

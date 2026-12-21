@@ -15,13 +15,13 @@ features:
   - title: One shared API
     details: Manage Banner, Interstitial, Rewarded, App Open and Native placements from commonMain.
   - title: Consent before ads
-    details: UMP startup gating, privacy options, explicit ATT actions and separate MAX / UMP test controls.
+    details: UMP consent flow, privacy options, explicit ATT actions and separate MAX / UMP test controls.
   - title: Host-controlled delivery
     details: Cancellable preloading, Native feed scheduling, mediation diagnostics and revenue callbacks.
 ---
 
-Current SDK release: **{{ sdkVersion }}**.
+SDK version **{{ sdkVersion }}**
 
-This SDK supports **Kotlin Multiplatform projects**. Add it to the shared module's `commonMain`; Android and iOS host apps integrate that module. Native assets, clicks and impressions stay under MAX's control.
+[Check compatibility](./guide/compatibility.md), then [add the dependency](./guide/installation.md). Configure your [Android](./guide/android.md) and [iOS](./guide/ios.md) hosts and [initialize in commonMain](./guide/initialization.md).
 
-Start with [installation](./guide/installation), configure the [Android](./guide/android) and [iOS / SPM](./guide/ios) hosts, then [initialize once](./guide/initialization). See [compatibility](./guide/compatibility) for compiler and native SDK versions, and [MAX capabilities and limits](./guide/limitations) for device validation requirements.
+Start with a [Banner](./guide/banner.md) or [full-screen ad](./guide/full-screen.md). For custom [Native layouts](./guide/native-layouts.md), MAX handles asset binding, clicks and impressions.

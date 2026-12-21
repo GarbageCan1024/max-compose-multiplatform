@@ -6,11 +6,11 @@ val coordinator = MaxAppOpenCoordinator(controller)
 coordinator.start(appScope, MaxAppOpenLifecycleOptions(showOnColdStart = true)) {
     startupOverlayIsVisible()
 }
-// When the host no longer owns this coordinator:
-// coordinator.stop()
-// controller.close()
 ```
 
-Create and start it from a coroutine; retain the coordinator/controller in a scope that survives background transitions. The default signal observes the installed Android activity lifecycle or iOS notifications; an overload accepts a custom foreground flow. The host callback must approve each presentation. Cold-start display is opt-in.
+Start the coordinator in an app-level coroutine. Keep the coordinator and controller alive across background transitions until the presentation completes. The default foreground signal uses Android Activity lifecycle callbacks or iOS notifications. You can also supply a custom foreground flow.
 
-Use `setBlocked` during uninterrupted flows. Click suppression defaults to off; `setSkipAfterAdClick(true)` remembers enabled-period clicks for one real foreground return. `returnReports` includes placement, time away and decision. A presentation still settles correctly if the app backgrounds before dismissal. Stop the observer and close its controller when the owner ends.
+- Approve each presentation in the host callback. Enable `showOnColdStart` to allow a cold-start ad.
+- Use `setBlocked` during flows that must stay uninterrupted.
+- Click suppression is off by default. With `setSkipAfterAdClick(true)`, an ad click while enabled skips one return from the background. Inspect `returnReports` for the placement, time away and decision.
+- When the owner ends, call `coordinator.stop()` and `controller.close()`.

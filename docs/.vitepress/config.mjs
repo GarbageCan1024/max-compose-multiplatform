@@ -23,7 +23,10 @@ const guides = {
     ['Configuration & testing', [
       ['Consent, UMP & ATT', 'consent'], ['Mediation & publisher', 'mediation'],
       ['Revenue & diagnostics', 'diagnostics'], ['Logging', 'logging'],
-      ['Run the included apps', 'run-apps'], ['MAX capabilities & limits', 'limitations'],
+      ['MAX capabilities & limits', 'limitations'],
+    ]],
+    ['Contributing', [
+      ['Run the included apps', 'run-apps'],
     ]],
   ],
   zh: [
@@ -40,7 +43,10 @@ const guides = {
     ['配置与测试', [
       ['同意管理、UMP 与 ATT', 'consent'], ['中介与发布商', 'mediation'],
       ['收入与诊断', 'diagnostics'], ['日志', 'logging'],
-      ['运行仓库内应用', 'run-apps'], ['MAX 能力与限制', 'limitations'],
+      ['MAX 能力与限制', 'limitations'],
+    ]],
+    ['参与贡献', [
+      ['运行仓库内应用', 'run-apps'],
     ]],
   ],
 }

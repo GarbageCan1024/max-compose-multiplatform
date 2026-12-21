@@ -1,10 +1,13 @@
 # Native layouts
 
-Use `MaxNativeAd(placement)` for a built-in card, or declare a layout in `commonMain`:
+Use `MaxNativeAd(placement)` for a built-in card. For a custom layout, define the assets in `commonMain` and pass the layout to `MaxNativeAd`.
 
 ```kotlin
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.garbage.max.cmp.MaxPlacement
+import dev.garbage.max.cmp.compose.MaxNativeAd
 import dev.garbage.max.cmp.nativead.*
 
 val nativeLayout = maxNativeAdLayout(gapDp = 8) {
@@ -23,11 +26,13 @@ val nativeLayout = maxNativeAdLayout(gapDp = 8) {
     asset(MaxNativeAsset.CallToAction)
 }
 
-// In composition, after configuring the placement:
-MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
+@Composable
+fun ArticleAd(articleNative: MaxPlacement) {
+    MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
+}
 ```
 
-Remember the layout instance when retaining mounted views. Include a title, localized ad attribution and privacy-options slot; each asset may occur only once. The privacy target reserves at least 32 logical units. Give the composable bounded width and enough height; optional missing assets are omitted and a layout that cannot fit stays unmounted. Do not intercept native ad taps with Compose click handlers or overlays. Configure the MAX Native unit for manual binding.
+Keep a stable layout instance using a top-level value or `remember`. Include a title, localized ad attribution and privacy-options slot. Each asset may occur only once. The privacy target reserves at least 32 logical units. Give the composable bounded width and enough height. Optional missing assets are omitted and a layout that cannot fit stays unmounted. Do not intercept native ad taps with Compose click handlers or overlays. Configure the MAX Native unit for manual binding.
 
 | Layout need | API |
 | --- | --- |
@@ -39,6 +44,6 @@ Remember the layout instance when retaining mounted views. Include a title, loca
 | Templates | `MaxNativeTemplates.compact`, `medium`, `feedCard`, with `MaxNativePalette` |
 | Offline preview | `MaxNativeLayoutPreview(layout)`, `layout.preview`, `validateMaxNativeAdLayout` |
 
-Use content-sized text (`MaxNativeBox().wrapContentHeight()`) to accommodate accessibility font sizes. iOS Dynamic Type remeasures the bound view. Keep title, CTA, attribution and privacy controls visible; layouts that obscure required targets are rejected. Preview does not request an ad.
+Use content-sized text (`MaxNativeBox().wrapContentHeight()`) to accommodate accessibility font sizes. iOS Dynamic Type remeasures the bound view. Keep title, CTA, attribution and privacy controls visible. Layouts that obscure required targets are rejected. Preview does not request an ad.
 
-The same layout works with a placement, `MaxNativePool` or `MaxNativeLease`. Composition owns leases it acquires; manually acquired leases/pools must be closed by their owner, including a lease that never attaches.
+The same layout works with a placement, [Native feed](./native-feeds.md), `MaxNativePool` or `MaxNativeLease`. Composition owns leases it acquires. Close any pool and lease you acquire manually, even when its view never attaches.

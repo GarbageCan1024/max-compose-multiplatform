@@ -1,34 +1,41 @@
 # 初始化
 
-从宿主配置创建稳定的配置对象，在前台协程中初始化一次。所有页面共享进程内同一个 MAX 会话：
+先完成 [Android](./android.md) 或 [iOS](./ios.md) 宿主配置。应用进入前台后，在协程中初始化，每个进程一次。使用 Compose 时，将 `AdsRoot` 放在导航容器外层，所有页面共用同一个 `MaxAds` 会话。
 
 ```kotlin
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import dev.garbage.max.cmp.*
-import dev.garbage.max.cmp.compose.*
 
 @Composable
-fun AdsRoot(configuration: MaxConfiguration, content: @Composable () -> Unit) {
-    val manager: MaxAdManager = MaxAds
-    LaunchedEffect(manager, configuration) {
-        manager.initialize(configuration)
+fun AdsRoot(sdkKey: String, googleAppId: String, content: @Composable () -> Unit) {
+    LaunchedEffect(sdkKey, googleAppId) {
+        MaxAds.initialize(
+            MaxConfiguration(
+                sdkKey = sdkKey,
+                consent = MaxConsentConfiguration(
+                    mode = MaxConsentMode.GatherBeforeInitialize,
+                    expectedGoogleAppId = googleAppId,
+                ),
+            ),
+        )
     }
-    CompositionLocalProvider(LocalMaxAdSource provides manager) {
-        content()
-    }
+    content()
 }
-
-val configuration = MaxConfiguration(
-    sdkKey = hostSdkKey,
-    consent = MaxConsentConfiguration(
-        mode = MaxConsentMode.GatherBeforeInitialize,
-        expectedGoogleAppId = hostGoogleAppId,
-    ),
-)
 ```
 
-`hostSdkKey`、`hostGoogleAppId` 均由应用提供，`expectedGoogleAppId` 用于校验原生声明。依赖广告的操作应等待 `MaxInitializationState.Ready` 和 `MaxAds.canRequestAds`；Compose 广告视图已经观察请求许可。
+传入 MAX SDK Key 和当前平台的 Google 应用 ID。`expectedGoogleAppId` 用于核对 Android 清单或 iOS `Info.plist` 中声明的 ID。会话期间保持这两个值不变。
 
-默认直接 UMP 流程会更新同意信息、按需展示表单，等待表单完成后检查 UMP 的 `canRequestAds`，再启动 MAX。`startFromStoredConsent` 默认关闭；显式开启后，可在本次信息请求发出后使用有效的已存许可启动。后续撤回导致请求不再获准时，会阻止加载并使缓存失效。初始化本身不会为全部广告位预加载。
+## 何时可以请求广告
 
-非交互原生初始化等待回调最多 40 秒，超时后使用相同配置和启动选项重试，封装会继续等待原始初始化。MAX 托管交互式同意没有该 UI 期限。需保持 Activity／Scene 可用于前台展示。
+默认 [UMP 流程](./consent.md)先更新同意信息，按需展示表单，完成后检查广告请求许可，再决定是否启动 MAX。应用其他内容可以同时显示。
+
+- 手动加载时，观察 `MaxAds.state` 和 `MaxAds.canRequestAds`。等到 `MaxAds.state.value is MaxInitializationState.Ready` 成立且 `MaxAds.canRequestAds.value` 为 `true` 后再请求。
+- [Banner](./banner.md) 和 [Native](./native-layouts.md) 组件会观察请求许可。[全屏广告预加载](./full-screen.md)需要按广告位主动发起。
+- `MaxStartupOptions.startFromStoredConsent` 默认为 `false`。开启后，本次 UMP 信息更新开始时可使用仍有效的历史许可启动 MAX。许可撤回后，SDK 会阻止加载并清空缓存的广告。
+
+## 处理初始化超时
+
+非交互式 MAX 初始化最多等待原生回调 40 秒。超时后，使用相同配置和启动选项重试，即可继续等待原来的初始化结果。交互式表单不受此时限约束，请确保有可用的前台 Activity 或场景。
+
+向 Compose 注入自定义管理器的方式见[诊断与依赖注入](./diagnostics.md)。
