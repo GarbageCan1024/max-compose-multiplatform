@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.Volatile
 
 /**
  * One logical placement across distinct MAX ad units. Each unit owns one native ready ad.
@@ -12,29 +13,62 @@ import kotlinx.coroutines.withContext
  */
 public class MaxFullScreenPool internal constructor(private val controllers: List<MaxFullScreenAd>) {
     public val capacity: Int get() = controllers.size
+    // The primary placement and all additional units share a single engine.
+    private val inventoryRevision = controllers.first().inventoryRevision
 
-    public suspend fun preload(request: MaxFullScreenRequest = MaxFullScreenRequest()): List<MaxLoadState> =
-        coroutineScope { controllers.map { async { it.load(request) } }.awaitAll() }
+    // Capture on the caller's thread, then validate on the controller dispatcher
+    // immediately before handing off to its own cancellation mechanism.
+    @Volatile private var loadBatch = Any()
+
+    public suspend fun preload(request: MaxFullScreenRequest = MaxFullScreenRequest()): List<MaxLoadState> = coroutineScope {
+        val batch = loadBatch
+        // Every unit belongs to the same SDK session. Take one inventory snapshot
+        // for the entire pool before dispatching any individual request.
+        val revision = inventoryRevision.value
+        controllers.map { controller ->
+            val generation = controller.loadGeneration
+            async(controller.appOpenEnvironment.dispatcher) {
+                if (batch !== loadBatch) MaxLoadState.Idle
+                else controller.loadAtRevision(request, MaxLoadOrigin.Host, revision, generation)
+            }
+        }.awaitAll()
+    }
 
     public suspend fun availability(): MaxFullScreenAvailability {
+        val revision = inventoryRevision.value
+        val batch = loadBatch
         val cached = controllers.map { it.availability() }.filter { it.isReady }
+        if (revision != inventoryRevision.value || batch !== loadBatch) return MaxFullScreenAvailability(0, null)
         return MaxFullScreenAvailability(cached.size, cached.mapNotNull { it.remainingLifetime }.minOrNull())
     }
 
-    public suspend fun show(options: MaxFullScreenShowOptions = MaxFullScreenShowOptions()): MaxShowResult {
+    public suspend fun show(options: MaxFullScreenShowOptions = MaxFullScreenShowOptions()): MaxShowResult =
+        show(options) {}
+
+    /** The selected controller retains this callback for this presentation, including late rewards. */
+    public suspend fun show(
+        options: MaxFullScreenShowOptions = MaxFullScreenShowOptions(),
+        onReward: (MaxReward) -> Unit,
+    ): MaxShowResult {
+        val revision = inventoryRevision.value
+        val batch = loadBatch
         for (controller in controllers) {
+            val generation = controller.loadGeneration
             if (!controller.availability().isReady) continue
-            val result = controller.show(options)
+            if (batch !== loadBatch) break
+            val result = controller.showAtRevision(options, onReward, revision, generation)
             if (result !is MaxShowResult.Unavailable || result.error.kind != MaxAdErrorKind.NotReady) return result
         }
         return MaxShowResult.Unavailable(MaxAdError(MaxAdErrorKind.NotReady, "No ready ad is available in this pool."))
     }
 
-    public suspend fun cancelPreload() {
+    public suspend fun cancelPreload(): Unit = withContext(NonCancellable) {
+        loadBatch = Any()
         controllers.forEach { it.cancelPreload() }
     }
 
-    public suspend fun close() {
+    public suspend fun close(): Unit = withContext(NonCancellable) {
+        loadBatch = Any()
         controllers.forEach { it.close() }
     }
 }

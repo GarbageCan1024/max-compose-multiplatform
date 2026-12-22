@@ -142,11 +142,11 @@ public interface MaxAdManager : MaxAdSource {
 private val unchangedAdInventory = MutableStateFlow(0L).asStateFlow()
 private val noAdEvents = MutableSharedFlow<MaxAdEvent>().asSharedFlow()
 
-internal expect suspend fun openManagedBanner(
+internal expect fun createManagedBannerHandle(
     placement: MaxPlacement,
     configuration: MaxBannerConfiguration,
     onEvent: (MaxAdEvent) -> Unit,
-): MaxBannerControl
+): MaxBannerHandle<out Any>
 
 /** An inert source for previews, ad-free screens and tests. */
 public object MaxNoOpAds : MaxAdManager {

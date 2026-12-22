@@ -902,7 +902,9 @@ public final class dev/garbage/max/cmp/MaxFullScreenPool {
 	public final fun preload (Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun preload$default (Ldev/garbage/max/cmp/MaxFullScreenPool;Ldev/garbage/max/cmp/MaxFullScreenRequest;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun show (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun show (Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun show$default (Ldev/garbage/max/cmp/MaxFullScreenPool;Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun show$default (Ldev/garbage/max/cmp/MaxFullScreenPool;Ldev/garbage/max/cmp/MaxFullScreenShowOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class dev/garbage/max/cmp/MaxFullScreenPoolKt {
@@ -1374,6 +1376,7 @@ public final class dev/garbage/max/cmp/MaxMediatedNetwork {
 public final class dev/garbage/max/cmp/MaxNativeFeedBinding : dev/garbage/max/cmp/MaxNativeFeedHost {
 	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isCurrent ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun reopenAfterEviction (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun setActive (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun updateWindow (Ldev/garbage/max/cmp/MaxNativeFeedWindow;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -1579,10 +1582,12 @@ public final class dev/garbage/max/cmp/MaxNativeLayout : java/lang/Enum {
 
 public final class dev/garbage/max/cmp/MaxNativeLease {
 	public synthetic fun <init> (Ldev/garbage/max/cmp/MaxNativeCreative;JJLdev/garbage/max/cmp/NativeLeaseEvents;Lkotlin/time/TimeMark;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun awaitVendorExpiration (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getInfo ()Ldev/garbage/max/cmp/MaxNativeInfo;
 	public final fun isCurrent (J)Z
 	public static synthetic fun isCurrent$default (Ldev/garbage/max/cmp/MaxNativeLease;JILjava/lang/Object;)Z
+	public final fun observeHostDestruction (Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class dev/garbage/max/cmp/MaxNativeMemoryPressure : java/lang/Enum {

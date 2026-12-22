@@ -2297,6 +2297,7 @@ final class dev.garbage.max.cmp/MaxFullScreenPool { // dev.garbage.max.cmp/MaxFu
     final suspend fun close() // dev.garbage.max.cmp/MaxFullScreenPool.close|close(){}[0]
     final suspend fun preload(dev.garbage.max.cmp/MaxFullScreenRequest = ...): kotlin.collections/List<dev.garbage.max.cmp/MaxLoadState> // dev.garbage.max.cmp/MaxFullScreenPool.preload|preload(dev.garbage.max.cmp.MaxFullScreenRequest){}[0]
     final suspend fun show(dev.garbage.max.cmp/MaxFullScreenShowOptions = ...): dev.garbage.max.cmp/MaxShowResult // dev.garbage.max.cmp/MaxFullScreenPool.show|show(dev.garbage.max.cmp.MaxFullScreenShowOptions){}[0]
+    final suspend fun show(dev.garbage.max.cmp/MaxFullScreenShowOptions = ..., kotlin/Function1<dev.garbage.max.cmp/MaxReward, kotlin/Unit>): dev.garbage.max.cmp/MaxShowResult // dev.garbage.max.cmp/MaxFullScreenPool.show|show(dev.garbage.max.cmp.MaxFullScreenShowOptions;kotlin.Function1<dev.garbage.max.cmp.MaxReward,kotlin.Unit>){}[0]
 }
 
 final class dev.garbage.max.cmp/MaxFullScreenRequest { // dev.garbage.max.cmp/MaxFullScreenRequest|null[0]
@@ -2454,6 +2455,7 @@ final class dev.garbage.max.cmp/MaxNativeFeedBinding : dev.garbage.max.cmp/MaxNa
         final fun <get-isCurrent>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // dev.garbage.max.cmp/MaxNativeFeedBinding.isCurrent.<get-isCurrent>|<get-isCurrent>(){}[0]
 
     final suspend fun close() // dev.garbage.max.cmp/MaxNativeFeedBinding.close|close(){}[0]
+    final suspend fun reopenAfterEviction(kotlin/Function1<dev.garbage.max.cmp/MaxAdEvent, kotlin/Unit>): dev.garbage.max.cmp/MaxNativeFeedSession? // dev.garbage.max.cmp/MaxNativeFeedBinding.reopenAfterEviction|reopenAfterEviction(kotlin.Function1<dev.garbage.max.cmp.MaxAdEvent,kotlin.Unit>){}[0]
     final suspend fun setActive(kotlin/Boolean) // dev.garbage.max.cmp/MaxNativeFeedBinding.setActive|setActive(kotlin.Boolean){}[0]
     final suspend fun updateWindow(dev.garbage.max.cmp/MaxNativeFeedWindow) // dev.garbage.max.cmp/MaxNativeFeedBinding.updateWindow|updateWindow(dev.garbage.max.cmp.MaxNativeFeedWindow){}[0]
 }
@@ -2624,6 +2626,8 @@ final class dev.garbage.max.cmp/MaxNativeLease { // dev.garbage.max.cmp/MaxNativ
         final fun <get-info>(): dev.garbage.max.cmp/MaxNativeInfo // dev.garbage.max.cmp/MaxNativeLease.info.<get-info>|<get-info>(){}[0]
 
     final fun isCurrent(kotlin/Long = ...): kotlin/Boolean // dev.garbage.max.cmp/MaxNativeLease.isCurrent|isCurrent(kotlin.Long){}[0]
+    final fun observeHostDestruction(kotlin.coroutines/SuspendFunction0<kotlin/Unit>) // dev.garbage.max.cmp/MaxNativeLease.observeHostDestruction|observeHostDestruction(kotlin.coroutines.SuspendFunction0<kotlin.Unit>){}[0]
+    final suspend fun awaitVendorExpiration() // dev.garbage.max.cmp/MaxNativeLease.awaitVendorExpiration|awaitVendorExpiration(){}[0]
     final suspend fun close() // dev.garbage.max.cmp/MaxNativeLease.close|close(){}[0]
 }
 

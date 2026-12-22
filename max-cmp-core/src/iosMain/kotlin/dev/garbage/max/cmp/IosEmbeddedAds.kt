@@ -5,6 +5,7 @@ package dev.garbage.max.cmp
 import dev.garbage.max.cmp.nativead.MaxNativeAdLayout
 import dev.garbage.max.cmp.nativead.buildIosNativeLayout
 import dev.garbage.max.cmp.nativead.nativeLayoutAssets
+import dev.garbage.max.cmp.nativead.privacySizeDp
 
 import swiftPMImport.dev.garbage.max.cmp.max.cmp.core.MAAd
 import swiftPMImport.dev.garbage.max.cmp.max.cmp.core.MAAdFormat
@@ -59,13 +60,11 @@ public suspend fun openMaxBannerController(
     IosBanner(selected, config, callback)
 }
 
-internal actual suspend fun openManagedBanner(
+internal actual fun createManagedBannerHandle(
     placement: MaxPlacement,
     configuration: MaxBannerConfiguration,
     onEvent: (MaxAdEvent) -> Unit,
-): MaxBannerControl = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
-    openMaxBannerController(placement, configuration, onEvent)
-}
+): MaxBannerHandle<out Any> = IosBanner(placement, configuration, onEvent)
 
 @MaxPlatformViewApi
 public fun createMaxBanner(
@@ -80,6 +79,7 @@ public fun createMaxBanner(
         create = { selected, config, callback -> IosBanner(selected, config, callback) },
         onEvent = onEvent,
         globalEvent = MaxAds::reportPlatformEvent,
+        inventoryChanging = { MaxAds.inventoryChanging },
     )
     controller.bind(placement, configuration)
     owner.launch {
@@ -180,6 +180,8 @@ private class IosBanner(
     private val refreshQueue = MaxBannerRefreshQueue()
     private val telemetry = MaxBannerLoadTracker(placement, unitId, config.loadTag)
     private var requestStarted: (() -> Unit)? = null
+    private var windowChanged: ((Boolean) -> Unit)? = null
+    private var canRequest: () -> Boolean = { false }
     private var requested = false
     private var refreshing = false
     private var retryPending = false
@@ -208,9 +210,11 @@ private class IosBanner(
             }
         }
         ad = MAAdView(unitId, format, adaptive)
-        listener = IosFullScreenListener(placement.id, ::receive, onRequest = { id ->
+        @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+        val ids = MaxBannerCreativeIds<MAAd>(weak = { kotlin.native.ref.WeakReference(it)::get })
+        listener = IosFullScreenListener(placement.id, ::receive, bannerIds = ids, onRequest = { id ->
             onIosMain {
-                if (!closed) {
+                if (!closed && canRequest()) {
                     refreshQueue.started()
                     requestStarted?.invoke()
                     telemetry.start(MaxLoadOrigin.BannerAutoRefresh)
@@ -219,6 +223,7 @@ private class IosBanner(
             }
         })
         ad.delegate = listener
+        ad.adReviewDelegate = iosAdReviewIds
         ad.revenueDelegate = listener
         ad.requestDelegate = listener
         ad.placement = placement.placement
@@ -231,7 +236,10 @@ private class IosBanner(
         ad.stopAutoRefresh()
         ad.autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight
         host.addSubview(ad)
-        host.onWindowChanged = ::syncVisibility
+        host.onWindowChanged = {
+            syncVisibility()
+            windowChanged?.invoke(host.window != null)
+        }
         maxBannerInstances.register(unitId)
     }
 
@@ -240,9 +248,18 @@ private class IosBanner(
         syncVisibility()
     }
 
+    override fun setRequestGuard(canRequest: () -> Boolean) {
+        this.canRequest = canRequest
+    }
+
+    override fun observeWindow(onChange: (Boolean) -> Unit) {
+        windowChanged = onChange
+        onChange(host.window != null)
+    }
+
     private fun syncVisibility() {
         if (closed) return
-        val visible = enabled && MaxAds.canRequestAds.value && host.window != null
+        val visible = enabled && canRequest() && host.window != null
         ad.hidden = !visible
         if (visible && !requested && !refreshQueue.loading) refreshQueue.enqueue()
         if (!retryPending && refreshQueue.takeIfVisible(visible)) preload()
@@ -275,13 +292,18 @@ private class IosBanner(
     override fun prepareAttempt(attempt: Int) { this.attempt = attempt }
 
     override fun preload(): Boolean {
-        if (closed || refreshQueue.loading || !MaxAds.canRequestAds.value) return false
+        if (closed || refreshQueue.loading || !canRequest()) return false
         requested = true
         refreshQueue.started()
         requestStarted?.invoke()
         refreshing = false
         ad.stopAutoRefresh()
         telemetry.start(MaxLoadOrigin.Host, attempt)
+        if (closed || !canRequest()) {
+            refreshQueue.finished()
+            telemetry.complete(MaxLoadResult.Cancelled)
+            return false
+        }
         try {
             ad.loadAd()
         } catch (_: Exception) {
@@ -311,8 +333,11 @@ private class IosBanner(
         closed = true
         telemetry.complete(MaxLoadResult.Cancelled)
         requestStarted = null
+        windowChanged = null
+        canRequest = { false }
         ad.stopAutoRefresh()
         ad.delegate = null
+        ad.adReviewDelegate = null
         ad.revenueDelegate = null
         ad.requestDelegate = null
         ad.removeFromSuperview()
@@ -336,7 +361,14 @@ internal actual fun requestNativeAd(
     onEvent: (MaxAdEvent) -> Unit,
     onResult: (MaxNativeCreative?) -> Unit,
 ): () -> Unit {
+    val revision = MaxAds.adInventoryRevision.value
     val request = IosNativeRequest(placement, onEvent, onResult)
+    // Host-provided Google view factories can synchronously change the publisher.
+    if (MaxAds.inventoryChanging || !MaxAds.canRequestAds.value || revision != MaxAds.adInventoryRevision.value) {
+        request.close()
+        onResult(null)
+        return {}
+    }
     request.load()
     return request::close
 }
@@ -358,6 +390,7 @@ private class IosNativeRequest(
 
     fun load() {
         loader.nativeAdDelegate = this
+        loader.adReviewDelegate = iosAdReviewIds
         loader.revenueDelegate = this
         loader.placement = placement.placement
         loader.customData = placement.customData
@@ -428,6 +461,7 @@ private class IosNativeRequest(
         closed = true
         onResult = null
         loader.nativeAdDelegate = null
+        loader.adReviewDelegate = null
         loader.revenueDelegate = null
         loaded?.let(loader::destroyAd)
         loaded = null
@@ -466,7 +500,7 @@ private class IosNativeCreative(
     fun render(layout: MaxNativeLayout): MANativeAdView? {
         if (request.closed) return null
         val view = MANativeAdView()
-        val assets = NativeAssets(layout)
+        val assets = IosNativeAssets(layout)
         val container = request.googleContainer
         if (container == null) {
             view.addSubview(assets)
@@ -503,7 +537,7 @@ private class IosNativeCreative(
     }
 }
 
-private class NativeAssets(private val layout: MaxNativeLayout) : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
+internal class IosNativeAssets(private val layout: MaxNativeLayout) : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
     private val disclosure = UILabel().apply { text = "Ad"; font = UIFont.systemFontOfSize(11.0) }
     val title = UILabel().apply { tag = 1; font = UIFont.boldSystemFontOfSize(15.0); numberOfLines = 2 }
     val advertiser = UILabel().apply { tag = 2; font = UIFont.systemFontOfSize(12.0) }
@@ -532,10 +566,11 @@ private class NativeAssets(private val layout: MaxNativeLayout) : UIView(frame =
         val innerWidth = (width - 24).coerceAtLeast(0.0)
         disclosure.setFrame(CGRectMake(60.0, 6.0, textWidth, 14.0))
         title.setFrame(CGRectMake(60.0, 20.0, textWidth, 34.0))
-        advertiser.setFrame(CGRectMake(60.0, 52.0, textWidth, 16.0))
+        advertiser.setFrame(CGRectMake(60.0, 54.0, textWidth, 16.0))
         body.setFrame(CGRectMake(12.0, 72.0, innerWidth, 38.0))
         icon.setFrame(CGRectMake(12.0, 14.0, 40.0, 40.0))
-        options.setFrame(CGRectMake((width - 38).coerceAtLeast(0.0), 12.0, 30.0, 30.0))
+        val privacy = privacySizeDp.toDouble()
+        options.setFrame(CGRectMake((width - 8.0 - privacy).coerceAtLeast(0.0), 12.0, privacy, privacy))
         if (layout == MaxNativeLayout.Card) {
             media.setFrame(CGRectMake(12.0, 114.0, innerWidth, (height - 164).coerceAtLeast(0.0)))
         }

@@ -40,7 +40,8 @@ internal fun maxBannerContext() = AndroidMax.bannerContext
 private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks {
     private val rewardedUnits = mutableMapOf<String, AndroidRewardedUnit>()
     private var application: Application? = null
-    private var resumedActivity = WeakReference<Activity>(null)
+    // Multiple activities can be resumed at once in split-screen and multi-display apps.
+    private val resumedActivities = mutableListOf<WeakReference<Activity>>()
     override val foreground = MutableStateFlow(false)
     private val startedActivities = mutableSetOf<Activity>()
     private val lifecycleHandler = Handler(Looper.getMainLooper())
@@ -50,7 +51,9 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
     private val app: Application get() = checkNotNull(application) { "Call installMaxAndroid from Application.onCreate." }
     private val sdk: AppLovinSdk get() = AppLovinSdk.getInstance(app)
     private val ump: ConsentInformation get() = UserMessagingPlatform.getConsentInformation(app)
-    private val activity: Activity? get() = resumedActivity.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+    private val activity: Activity? get() = resumedActivities.asReversed().firstNotNullOfOrNull {
+        it.get()?.takeUnless { host -> host.isFinishing || host.isDestroyed }
+    }
 
     val bannerContext: android.content.Context get() = activity ?: app
 
@@ -68,17 +71,20 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
     }
 
     override fun onActivityResumed(activity: Activity) {
-        resumedActivity = WeakReference(activity)
+        removePresenter(activity)
+        resumedActivities += WeakReference(activity)
         foreground.value = true
         reportMemoryPressure(MaxNativeMemoryPressure.Normal)
     }
 
-    override fun onActivityPaused(activity: Activity) {
-        if (resumedActivity.get() === activity) resumedActivity.clear()
+    private fun removePresenter(activity: Activity) {
+        resumedActivities.removeAll { reference -> reference.get().let { it == null || it === activity } }
     }
 
+    override fun onActivityPaused(activity: Activity) = removePresenter(activity)
+
     override fun onActivityDestroyed(activity: Activity) {
-        if (resumedActivity.get() === activity) resumedActivity.clear()
+        removePresenter(activity)
     }
 
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
@@ -87,6 +93,7 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
         lifecycleHandler.removeCallbacks(reportBackground)
     }
     override fun onActivityStopped(activity: Activity) {
+        removePresenter(activity)
         startedActivities -= activity
         if (startedActivities.isEmpty()) lifecycleHandler.postDelayed(reportBackground, 700L)
     }
@@ -106,25 +113,43 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
             .setMediationProvider(AppLovinMediationProvider.MAX)
             .setTestDeviceAdvertisingIds(config.testDeviceAdvertisingIds)
         if (adUnits.isNotEmpty()) builder.setAdUnitIds(adUnits)
-        options.managedConsent?.let { flow ->
-            sdk.settings.termsAndPrivacyPolicyFlowSettings.apply {
-                isEnabled = true
-                privacyPolicyUri = Uri.parse(flow.privacyPolicyUrl)
-                termsOfServiceUri = flow.termsOfServiceUrl?.let(Uri::parse)
-                setShowTermsAndPrivacyPolicyAlertInGdpr(flow.showTermsInGdpr)
-                if (flow.forceGdprForTesting) debugUserGeography = ConsentFlowUserGeography.GDPR
-            }
-        }
         if (config.publisher.segments.isNotEmpty()) {
             val segments = MaxSegmentCollection.builder()
             config.publisher.segments.forEach { (key, values) -> segments.addSegment(MaxSegment(key, values)) }
             builder.segmentCollection = segments.build()
         }
-        sdk.settings.setVerboseLogging(config.verboseLogging)
-        setPublisherId(config.publisher.userIdentifier)
-        setMuted(config.muted)
-        sdk.initialize(builder.build()) {
-            onReady(MaxInitializationState.Ready(it.countryCode, it.isTestModeEnabled))
+        val configuration = builder.build()
+        val nativeSettings = sdk.settings
+        val settings = nativeSettings.termsAndPrivacyPolicyFlowSettings
+        initializeWithManagedConsent(
+            flow = options.managedConsent,
+            url = Uri::parse,
+            defaultGeography = ConsentFlowUserGeography.UNKNOWN,
+            gdprGeography = ConsentFlowUserGeography.GDPR,
+            read = {
+                MaxManagedConsentSettings(
+                    settings.isEnabled, settings.privacyPolicyUri, settings.termsOfServiceUri,
+                    settings.shouldShowTermsAndPrivacyPolicyAlertInGdpr(), settings.debugUserGeography,
+                )
+            },
+            write = { values ->
+                settings.privacyPolicyUri = values.privacyPolicy
+                settings.termsOfServiceUri = values.termsOfService
+                settings.setShowTermsAndPrivacyPolicyAlertInGdpr(values.showTermsInGdpr)
+                settings.debugUserGeography = values.geography
+                settings.isEnabled = values.enabled
+            },
+        ) {
+            initializeWithNativeSettings(
+                config, nativeSettings.userIdentifier, nativeSettings.isMuted, nativeSettings.isVerboseLoggingEnabled,
+                setPublisher = ::setPublisherId,
+                setMuted = ::setMuted,
+                setVerbose = nativeSettings::setVerboseLogging,
+            ) {
+                sdk.initialize(configuration) {
+                    onReady(MaxInitializationState.Ready(it.countryCode, it.isTestModeEnabled))
+                }
+            }
         }
     }
 
@@ -152,6 +177,11 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
     override fun setPublisherId(id: String?) {
         sdk.settings.userIdentifier = id
     }
+
+    override fun privacySnapshot(): MaxPrivacy = MaxPrivacy(
+        hasUserConsent = if (AppLovinPrivacySettings.isUserConsentSet()) AppLovinPrivacySettings.hasUserConsent() else null,
+        doNotSell = if (AppLovinPrivacySettings.isDoNotSellSet()) AppLovinPrivacySettings.isDoNotSell() else null,
+    )
 
     override fun setPrivacy(privacy: MaxPrivacy) {
         privacy.hasUserConsent?.let { AppLovinPrivacySettings.setHasUserConsent(it) }
@@ -227,7 +257,7 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
         onRequest: (String) -> Unit,
         onReloadExpired: (MaxAdInfo) -> Unit,
     ): MaxFullScreenDriver {
-        val adapter = AndroidFullScreenListener(placement.id, onEvent)
+        val adapter = AndroidFullScreenListener(placement.id, event = onEvent)
         val sdkPlacement = placement.placement
         val customData = placement.customData
         return when (format) {
@@ -240,7 +270,7 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
                 ad.setExpirationListener { _, new -> onReloadExpired(new.toCommon()) }
                 placement.networkExtras.forEach(ad::setExtraParameter)
                 placement.localExtras.forEach { (key, value) -> ad.setLocalExtraParameter(key, value.toAndroidValue()) }
-                AndroidFullScreenDriver({ ad.isReady }, ad::loadAd, { host, options ->
+                AndroidFullScreenDriver({ ad.isReady }, { ad.isShowing }, ad::loadAd, { host, options ->
                     ad.showAd(options.placement ?: sdkPlacement, options.customData ?: customData, host)
                 }, {
                     ad.setAdReviewListener(null)
@@ -258,7 +288,7 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
                 ad.setExpirationListener { _, new -> onReloadExpired(new.toCommon()) }
                 placement.networkExtras.forEach(ad::setExtraParameter)
                 placement.localExtras.forEach { (key, value) -> ad.setLocalExtraParameter(key, value.toAndroidValue()) }
-                AndroidFullScreenDriver({ ad.isReady }, ad::loadAd, { _, options ->
+                AndroidFullScreenDriver({ ad.isReady }, { ad.isShowing }, ad::loadAd, { _, options ->
                     ad.showAd(options.placement ?: sdkPlacement, options.customData ?: customData)
                 }, {
                     ad.setAdReviewListener(null)
@@ -272,13 +302,15 @@ private object AndroidMax : MaxPlatform, Application.ActivityLifecycleCallbacks 
 
 private class AndroidFullScreenDriver(
     private val ready: () -> Boolean,
+    private val showing: () -> Boolean,
     private val request: () -> Unit,
     private val display: (Activity, MaxFullScreenShowOptions) -> Unit,
     private val destroy: () -> Unit,
     private val host: () -> Activity?,
 ) : MaxFullScreenDriver {
     override val isReady: Boolean get() = ready()
-    override fun load() = request()
+    override val isShowing: Boolean get() = showing()
+    override suspend fun load() = request()
     override fun show(): Boolean = show(MaxFullScreenShowOptions())
     override fun show(options: MaxFullScreenShowOptions): Boolean {
         val activity = host() ?: return false
@@ -290,9 +322,15 @@ private class AndroidFullScreenDriver(
 
 internal open class AndroidFullScreenListener(
     private val placementId: String,
+    private val bannerIds: MaxBannerCreativeIds<MaxAd>? = null,
     private val event: (MaxAdEvent) -> Unit,
 ) : MaxRewardedAdListener {
-    override fun onAdLoaded(ad: MaxAd) = event(MaxAdEvent.Loaded(placementId, ad.toCommon()))
+    protected fun report(ad: MaxAd, value: MaxAdEvent) {
+        if (bannerIds == null) event(value)
+        else onAndroidMain { event(value.withInstanceId(bannerIds[ad])) }
+    }
+
+    override fun onAdLoaded(ad: MaxAd) = report(ad, MaxAdEvent.Loaded(placementId, ad.toCommon()))
 
     override fun onAdLoadFailed(adUnitId: String, error: MaxError) =
         event(MaxAdEvent.LoadFailed(placementId, error.toCommon(MaxAdErrorKind.Load)))
@@ -300,16 +338,16 @@ internal open class AndroidFullScreenListener(
     override fun onAdDisplayFailed(ad: MaxAd, error: MaxError) =
         event(MaxAdEvent.DisplayFailed(placementId, error.toCommon(MaxAdErrorKind.Display)))
 
-    override fun onAdDisplayed(ad: MaxAd) = event(MaxAdEvent.Displayed(placementId, ad.toCommon()))
-    override fun onAdHidden(ad: MaxAd) = event(MaxAdEvent.Dismissed(placementId, ad.toCommon()))
-    override fun onAdClicked(ad: MaxAd) = event(MaxAdEvent.Clicked(placementId, ad.toCommon()))
+    override fun onAdDisplayed(ad: MaxAd) = report(ad, MaxAdEvent.Displayed(placementId, ad.toCommon()))
+    override fun onAdHidden(ad: MaxAd) = report(ad, MaxAdEvent.Dismissed(placementId, ad.toCommon()))
+    override fun onAdClicked(ad: MaxAd) = report(ad, MaxAdEvent.Clicked(placementId, ad.toCommon()))
 
     override fun onUserRewarded(ad: MaxAd, reward: NativeReward) =
         event(MaxAdEvent.RewardEarned(placementId, MaxReward(reward.amount.toLong(), reward.label)))
 
     fun onRevenue(ad: MaxAd) {
         val value = maxRevenue(ad.revenue, ad.revenuePrecision) ?: return
-        event(MaxAdEvent.Paid(placementId, ad.toCommon(), value))
+        report(ad, MaxAdEvent.Paid(placementId, ad.toCommon(), value))
     }
 }
 
@@ -386,7 +424,7 @@ private class AndroidRewardedUnit(unit: String, onEmpty: () -> Unit) {
     fun open(placement: MaxPlacement, event: (MaxAdEvent) -> Unit, request: (String) -> Unit,
         expired: (MaxAdInfo) -> Unit, host: () -> Activity?): MaxFullScreenDriver {
         val owner = routes.open(placement, event, request, expired)
-        return AndroidFullScreenDriver({ owner.isReady && ad.isReady }, {
+        return AndroidFullScreenDriver({ owner.isReady && ad.isReady }, { ad.isShowing }, {
             owner.begin()
             try {
                 (extras - placement.networkExtras.keys).forEach { ad.setExtraParameter(it, null) }
@@ -400,7 +438,7 @@ private class AndroidRewardedUnit(unit: String, onEmpty: () -> Unit) {
                 routes.failed(MaxAdError(MaxAdErrorKind.Load, "MAX could not start the rewarded request."))
             }
         }, { activity, options ->
-            check(owner.isReady)
+            check(ad.isReady && owner.beginPresentation())
             ad.showAd(options.placement ?: placement.placement, options.customData ?: placement.customData, activity)
         }, owner::close, host)
     }

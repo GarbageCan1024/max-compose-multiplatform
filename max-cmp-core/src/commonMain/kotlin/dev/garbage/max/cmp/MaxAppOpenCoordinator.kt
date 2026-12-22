@@ -5,13 +5,19 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -129,15 +135,29 @@ public class MaxAppOpenCoordinator(
         options: MaxAppOpenLifecycleOptions = MaxAppOpenLifecycleOptions(),
         foreground: Flow<Boolean> = environment.foreground,
         loadingVisible: () -> Boolean,
-    ): Job = withContext(environment.dispatcher) {
-        lifecycle?.cancel()
-        backgroundSince = null
-        lastHandledClick = environment.clickSequence
-        pendingClick = false
-        scope.launch(environment.dispatcher) {
+    ): Job {
+        // A longer-lived scope must not start presenting if the caller is cancelled
+        // while the coordinator is handing its job back across dispatchers.
+        val observer = scope.launch(environment.dispatcher, start = CoroutineStart.LAZY) {
+            val nativeController = controller as? MaxFullScreenAd
             var hasEnteredForeground = false
             var startupPending = options.preloadOnStart || options.showOnColdStart
             var inForeground = false
+            val refillObserver = if (options.preloadOnStart) launch(start = CoroutineStart.UNDISPATCHED) {
+                // A synchronous form can clear and restore permission in one main-thread turn.
+                // The revision also catches that transition when StateFlow conflates the two values.
+                val revision = nativeController?.inventoryRevision
+                var previous = environment.requestPermission.value to (revision?.value ?: 0L)
+                combine(environment.requestPermission, revision ?: flowOf(0L), ::Pair).collectLatest { admission ->
+                    val changed = previous != admission
+                    previous = admission
+                    if (changed && admission.first && inForeground && !startupPending &&
+                        controller.state.value == MaxLoadState.Idle
+                    ) {
+                        loadForLifecycle(MaxLoadOrigin.AppOpenStartup)
+                    }
+                }
+            } else null
             foreground.distinctUntilChanged().collectLatest { entered ->
                 inForeground = entered
                 if (!entered) {
@@ -150,15 +170,22 @@ public class MaxAppOpenCoordinator(
                 if (returning) {
                     // Child of the lifecycle, not of collectLatest's transition handler.
                     launch(start = CoroutineStart.UNDISPATCHED) {
-                        evaluateReturn { inForeground && loadingVisible() }
-                        if (inForeground && !startupPending && options.reloadOnReturn && environment.requestPermission.value) {
-                            controller.load(MaxFullScreenRequest(), MaxLoadOrigin.AppOpenReturn)
+                        val generation = nativeController?.loadGeneration
+                        val outcome = evaluateReturn { inForeground && loadingVisible() }
+                        val result = (outcome as? MaxAppOpenReturn.Attempted)?.showResult
+                        val controllerRefills = result is MaxShowResult.Dismissed && nativeController?.reloadAfterDisplay == true
+                        // A return can outlive a cancellation or a failed native presentation.
+                        if (inForeground && !startupPending && options.reloadOnReturn && environment.requestPermission.value &&
+                            generation == nativeController?.loadGeneration && !controllerRefills &&
+                            (result !is MaxShowResult.Unavailable || result.error.kind == MaxAdErrorKind.NotReady)
+                        ) {
+                            loadForLifecycle(MaxLoadOrigin.AppOpenReturn)
                         }
                     }
                 }
                 if (startupPending) {
                     environment.requestPermission.first { it }
-                    val load = async { controller.load(MaxFullScreenRequest(), MaxLoadOrigin.AppOpenStartup) }
+                    val load = async(start = CoroutineStart.UNDISPATCHED) { loadForLifecycle(MaxLoadOrigin.AppOpenStartup) }
                     startupPending = false
                     if (!returning && options.showOnColdStart && !coldStartAttempted) {
                         coldStartAttempted = true
@@ -172,16 +199,41 @@ public class MaxAppOpenCoordinator(
                     }
                 }
             }
-        }.also { lifecycle = it }
+            // A finite host flow can complete normally without cancelling the lifecycle job.
+            refillObserver?.cancel()
+        }
+        try {
+            withContext(environment.dispatcher) { replaceObserver(observer) }
+            currentCoroutineContext().ensureActive()
+            observer.start()
+            return observer
+        } catch (cancelled: CancellationException) {
+            observer.cancel()
+            withContext(NonCancellable) {
+                withContext(environment.dispatcher) {
+                    if (lifecycle === observer) replaceObserver(null)
+                }
+            }
+            throw cancelled
+        }
     }
 
-    public suspend fun stop(): Unit = withContext(environment.dispatcher) {
-        lifecycle?.cancel()
-        lifecycle = null
+    private fun replaceObserver(observer: Job?) {
+        val previous = lifecycle
+        lifecycle = observer
         backgroundSince = null
         lastHandledClick = environment.clickSequence
         pendingClick = false
+        previous?.cancel()
     }
+
+    public suspend fun stop(): Unit = withContext(NonCancellable) {
+        withContext(environment.dispatcher) { replaceObserver(null) }
+    }
+
+    private suspend fun loadForLifecycle(origin: MaxLoadOrigin): MaxLoadState =
+        if (controller is MaxFullScreenAd) controller.loadForAppOpen(origin)
+        else controller.load(MaxFullScreenRequest(), origin)
 
     public suspend fun preload(): MaxLoadState = controller.load()
 
@@ -233,13 +285,17 @@ public class MaxAppOpenCoordinator(
         }
 
     private suspend fun showWhileLoading(allowWait: Boolean, visible: () -> Boolean): MaxShowResult? {
-        if (blocked || attempting || !visible() || lastDisplay?.elapsedNow()?.let { it < policy.cooldown } == true) return null
+        fun allowed() = !blocked && environment.requestPermission.value && !environment.anotherAdShowing && visible()
+        if (attempting || !allowed() || lastDisplay?.elapsedNow()?.let { it < policy.cooldown } == true) return null
         attempting = true
         try {
             if (allowWait && controller.state.value !is MaxLoadState.Ready) {
-                withTimeoutOrNull(policy.loadingWindow) { controller.load(MaxFullScreenRequest(), MaxLoadOrigin.AppOpenStartup) }
+                withTimeoutOrNull(policy.loadingWindow) { loadForLifecycle(MaxLoadOrigin.AppOpenStartup) }
             }
-            if (blocked || !visible() || controller.state.value !is MaxLoadState.Ready) return null
+            if (!allowed() || controller.state.value !is MaxLoadState.Ready) return null
+            if (controller is MaxFullScreenAd) {
+                return controller.showForAppOpen { lastDisplay = environment.markNow() }
+            }
             return controller.show().also {
                 if (it is MaxShowResult.Dismissed) lastDisplay = environment.markNow()
             }

@@ -4,7 +4,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** Internal callback bounds. Consent forms being read by a caller have no deadline. */
@@ -14,7 +13,6 @@ internal object MaxCallbackTimeouts {
     val consentHost = 2.seconds
     val trackingForeground = 5.seconds
     val trackingPrompt = 60.seconds
-    val abandonedForm = 5.minutes
 }
 
 internal suspend fun awaitMaxHost(timeout: Duration, available: () -> Boolean): Boolean =

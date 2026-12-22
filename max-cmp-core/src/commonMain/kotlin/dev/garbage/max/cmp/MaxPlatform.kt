@@ -16,6 +16,8 @@ internal interface MaxPlatform {
     fun showManagedPrivacyOptions(completed: (MaxAdError?) -> Unit)
     fun mediatedNetworks(): List<MaxMediatedNetwork>
     fun setPublisherId(id: String?)
+    /** Null means MAX has no stored choice for this field. */
+    fun privacySnapshot(): MaxPrivacy = MaxPrivacy()
     fun setPrivacy(privacy: MaxPrivacy)
     fun setMuted(muted: Boolean)
     fun consentState(): MaxConsentState
@@ -42,7 +44,9 @@ internal interface MaxPlatform {
 
 internal interface MaxFullScreenDriver {
     val isReady: Boolean
-    fun load()
+    /** Null when the native presentation state is unavailable. */
+    val isShowing: Boolean? get() = null
+    suspend fun load()
     fun show(): Boolean
     fun show(options: MaxFullScreenShowOptions): Boolean = show()
     fun close()

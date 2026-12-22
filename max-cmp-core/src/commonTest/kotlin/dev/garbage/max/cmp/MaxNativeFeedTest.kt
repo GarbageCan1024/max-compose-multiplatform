@@ -1,15 +1,22 @@
 package dev.garbage.max.cmp
 
+import dev.garbage.max.cmp.nativead.MaxNativeTemplates
 import dev.garbage.max.cmp.nativead.NativeLayoutAssets
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,6 +32,444 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MaxNativeFeedTest {
+    @Test fun synchronousReadyObserverCanCloseWithoutReleasingCapacityTwice() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val source = FakeInventory {}
+        val manager = MaxNativeFeedManager(
+            1, 1, dispatcher, backgroundScope, MutableStateFlow(true), MutableStateFlow(0L),
+        ) { _, _, _ -> source }
+        val session = manager.open(placement)
+        val closer = backgroundScope.launch(dispatcher) {
+            session.state.first { it["a"] is MaxNativeSlotState.Ready }
+            session.close()
+        }
+        session.updateWindow(MaxNativeFeedWindow(listOf("a")))
+        runCurrent()
+        val creative = source.complete(1)
+        runCurrent()
+        assertTrue(closer.isCompleted)
+        assertTrue(creative.closed)
+        assertEquals(MaxNativeFeedInventoryState(0, 0, 0), manager.state.value)
+    }
+
+    @Test fun cancelledSuccessorDoesNotRevokeAnActiveHost() = runTest {
+        val fixture = fixture()
+        val callbacks = mutableListOf<String>()
+        val session = fixture.manager.session("home", placement) { callbacks += "first" }
+        val first = session.attachHost()
+        val second = fixture.manager.session("home", placement) { callbacks += "next" }
+        val next = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { second.attachHost() }
+        async { next.cancel() }.await()
+        next.join()
+        assertTrue(next.isCancelled)
+        assertTrue(first.isCurrent.value)
+        assertEquals(MaxNativeFeedStatus.Active, session.status.value)
+        first.updateWindow(MaxNativeFeedWindow(listOf("a")))
+        assertIs<MaxNativeSlotState.Loading>(session.state.value["a"])
+        runCurrent()
+        val source = fixture.sources.single()
+        source.emit(MaxAdEvent.Expired(placement.id))
+        first.close()
+        source.emit(MaxAdEvent.Expired(placement.id))
+        assertEquals(listOf("first"), callbacks)
+        session.close()
+    }
+
+    @Test fun accountChangeBeforeDispatchStartsOnlyTheNewFeedRequest() = runTest {
+        val fixture = fixture(reuse = false)
+        val session = fixture.manager.open(placement)
+        runCurrent()
+        withContext(fixture.manager.dispatcher) {
+            session.updateWindow(MaxNativeFeedWindow(listOf("a")))
+            fixture.revision.value++
+        }
+        runCurrent()
+        assertEquals(1, fixture.sources.sumOf { it.requests })
+        assertEquals(1, fixture.manager.state.value.loading)
+        session.close()
+    }
+
+    @Test fun nativeAttachmentMustStillOwnTheCurrentInventory() = runTest {
+        for (revokePermission in listOf(false, true)) {
+            val fixture = fixture()
+            val session = fixture.manager.open(placement)
+            session.updateWindow(MaxNativeFeedWindow(listOf("a")))
+            runCurrent()
+            val creative = fixture.sources.single().complete(1)
+            runCurrent()
+            val lease = checkNotNull(session.mount("a"))
+            assertTrue(lease.claimPlatformBinding("layout", 0L))
+            lease.boundPlatformView = Any()
+            withContext(fixture.manager.dispatcher) {
+                if (revokePermission) fixture.permission.value = false else fixture.revision.value++
+                lease.reportRenderResult()
+                assertFalse(session.state.value["a"] is MaxNativeSlotState.Mounted)
+                assertTrue(creative.closed)
+            }
+            session.close()
+        }
+    }
+
+    @OptIn(MaxPlatformViewApi::class)
+    @Test fun cancelledRecoveryCannotCloseANewerHostOfTheSameKey() = runTest {
+        val manager = fixture(limits = MaxNativeFeedLimits(maxSessions = 1, maxInactiveSessions = 0)).manager
+        val first = manager.session("feed", placement)
+        val old = first.attachHost()
+        old.setActive(false)
+        manager.session("other", placement).setActive(false)
+        val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { old.reopenAfterEviction {} }
+        val newer = async(manager.dispatcher) { manager.session("feed", placement).attachHost() }
+        async { pending.cancel() }.await()
+        pending.join()
+        runCurrent()
+        assertTrue(pending.isCancelled)
+        assertTrue(newer.await().isCurrent.value)
+        manager.closeSession("feed")
+        manager.closeSession("other")
+    }
+
+    @OptIn(MaxPlatformViewApi::class)
+    @Test fun destroyingALeaseWakesAnExistingExpirationWaiter() = runTest {
+        val lease = MaxNativeLease(FakeCreative(1), 1.hours, 0L)
+        val waiter = backgroundScope.launch { lease.awaitVendorExpiration() }
+        runCurrent()
+        assertFalse(waiter.isCompleted)
+        lease.destroy()
+        runCurrent()
+        assertTrue(waiter.isCompleted)
+        assertFalse(waiter.isCancelled)
+    }
+
+    @Test fun leavingBeforeNativeAttachmentDoesNotConsumeTheSlotInEitherDisposalOrder() = runTest {
+        for (platformFirst in listOf(false, true)) {
+            val fixture = fixture()
+            val session = fixture.manager.open(placement)
+            val window = MaxNativeFeedWindow(listOf("a"))
+            session.updateWindow(window)
+            runCurrent()
+            val creative = fixture.sources.single().complete(1)
+            runCurrent()
+            val lease = checkNotNull(session.mount("a"))
+            assertTrue(lease.claimPlatformBinding("layout", 0L))
+            lease.boundPlatformView = Any()
+            if (platformFirst) lease.releasePlatformBinding()
+            session.release("a", lease)
+            if (!platformFirst) lease.releasePlatformBinding()
+            session.updateWindow(MaxNativeFeedWindow(emptyList(), retained = listOf("a")))
+            session.updateWindow(window)
+            runCurrent()
+            assertTrue(creative.closed)
+            assertIs<MaxNativeSlotState.Loading>(session.state.value["a"])
+            session.close()
+        }
+    }
+
+    @OptIn(MaxPlatformViewApi::class)
+    @Test fun retainedViewFollowsOnlyTheLatestHostLifetimeAfterLeavingComposition() = runTest {
+        val fixture = fixture()
+        val session = fixture.manager.session("screen", placement)
+        val first = session.attachHost()
+        first.updateWindow(MaxNativeFeedWindow(listOf("slot")))
+        runCurrent()
+        val creative = fixture.sources.single().complete(1)
+        runCurrent()
+        val lease = checkNotNull(session.mount("slot"))
+        val oldDestroyed = kotlinx.coroutines.CompletableDeferred<Unit>()
+        lease.observeHostDestruction { oldDestroyed.await() }
+        assertTrue(lease.claimPlatformBinding("layout", revision = 0))
+        lease.boundPlatformView = Any()
+        lease.reportRenderResult()
+        first.close()
+        session.release("slot", lease)
+        lease.releasePlatformBinding()
+        runCurrent()
+        val successor = session.attachHost()
+        successor.setActive(true)
+        assertSame(lease, session.mount("slot"))
+        val newDestroyed = kotlinx.coroutines.CompletableDeferred<Unit>()
+        lease.observeHostDestruction { newDestroyed.await() }
+        assertTrue(lease.claimPlatformBinding("layout", revision = 0))
+        lease.reportRenderResult()
+        oldDestroyed.complete(Unit)
+        runCurrent()
+        assertFalse(creative.closed)
+        successor.close()
+        session.release("slot", lease)
+        lease.releasePlatformBinding()
+        runCurrent()
+        assertFalse(creative.closed)
+        newDestroyed.complete(Unit)
+        runCurrent()
+        assertTrue(creative.closed)
+        assertEquals(0, fixture.manager.state.value.readyOrMounted)
+        assertEquals(MaxNativeFeedStatus.Inactive, session.status.value)
+        session.close()
+    }
+
+    @Test fun cancelledOwnerCanReleaseThenClearAndCloseTheKeyInFinally() = runTest {
+        val fixture = fixture()
+        val session = fixture.manager.session("screen", placement)
+        session.updateWindow(MaxNativeFeedWindow(listOf("slot")))
+        runCurrent()
+        val creative = fixture.sources.single().complete(1)
+        runCurrent()
+        val lease = checkNotNull(session.mount("slot"))
+        val owner = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            try { awaitCancellation() } finally {
+                session.release("slot", lease)
+                assertIs<MaxNativeSlotState.Ready>(session.state.value["slot"])
+                fixture.manager.clear()
+                assertTrue(creative.closed)
+                fixture.manager.closeSession("screen")
+            }
+        }
+        owner.cancelAndJoin()
+        assertEquals(MaxNativeFeedStatus.Closed, session.status.value)
+        assertEquals(0, fixture.manager.state.value.sessions)
+        assertEquals(0, fixture.manager.state.value.readyOrMounted)
+    }
+
+    @OptIn(MaxPlatformViewApi::class)
+    @Test fun onlyEvictedOwnerMayReopenOnceWithoutReplacingANewerHost() = runTest {
+        for (replace in listOf(false, true)) {
+            val manager = fixture(limits = MaxNativeFeedLimits(maxSessions = 1, maxInactiveSessions = 0)).manager
+            val first = manager.session("screen", placement)
+            val superseded = first.attachHost()
+            val owner = first.attachHost()
+            owner.setActive(false)
+            manager.session("second", placement).setActive(false)
+            assertEquals(MaxNativeFeedStatus.Closed, first.status.value)
+            assertNull(superseded.reopenAfterEviction {})
+            if (replace) {
+                val successor = manager.session("screen", placement).attachHost()
+                assertNull(owner.reopenAfterEviction {})
+                assertTrue(successor.isCurrent.value)
+                manager.closeSession("screen")
+                assertNull(successor.reopenAfterEviction {})
+            } else {
+                val fresh = checkNotNull(owner.reopenAfterEviction {})
+                assertNotSame(first, fresh)
+                assertEquals(MaxNativeFeedStatus.Active, fresh.status.value)
+                fresh.close()
+            }
+            assertNull(owner.reopenAfterEviction {})
+            manager.closeSession("second")
+        }
+    }
+
+    @Test fun expiredMountedViewRefillsWhenRetainedSlotReturnsToTheViewport() = runTest {
+        val fixture = fixture()
+        val clock = kotlin.time.TestTimeSource()
+        val session = fixture.manager.open(placement)
+        session.updateWindow(MaxNativeFeedWindow(listOf("slot")))
+        runCurrent()
+        val creative = fixture.sources.single().complete(1, lifetime = 1.seconds, loadedAt = clock.markNow())
+        runCurrent()
+        val lease = checkNotNull(session.mount("slot"))
+        assertTrue(lease.claimPlatformBinding("layout", revision = 0))
+        lease.boundPlatformView = Any()
+        lease.reportRenderResult()
+        clock += 2.seconds
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertFalse(creative.closed)
+        session.updateWindow(MaxNativeFeedWindow(emptyList(), retained = listOf("slot")))
+        session.release("slot", lease)
+        lease.releasePlatformBinding()
+        assertTrue(creative.closed)
+        session.updateWindow(MaxNativeFeedWindow(listOf("slot")))
+        runCurrent()
+        assertEquals(MaxNativeSlotState.Loading, session.state.value["slot"])
+        fixture.sources.single().complete(2)
+        runCurrent()
+        assertEquals(2L, session.mount("slot")?.info?.ad?.instanceId)
+        session.close()
+    }
+
+    @Test fun simultaneousCancelledDeliveriesReleaseOnlyTheirOwnClaims() = runTest {
+        val manager = fixture(limits = MaxNativeFeedLimits(maxSessions = 1, maxInactiveSessions = 1)).manager
+        for (keepLast in listOf(false, true)) {
+            val deliveries = List(3) {
+                async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    manager.session("shared", placement)
+                }
+            }
+            async { deliveries.take(if (keepLast) 2 else 3).forEach { it.cancel() } }.await()
+            deliveries.forEach { it.join() }
+            if (keepLast) {
+                val active = deliveries.last().await()
+                assertEquals(MaxNativeFeedStatus.Active, active.status.value)
+                assertSame(active, manager.session("shared", placement))
+                active.close()
+            }
+            assertEquals(0, manager.state.value.sessions)
+        }
+    }
+
+    @Test fun cancellationDuringHostHandoffReleasesTheBinding() = runTest {
+        val manager = fixture().manager
+        val session = manager.session("home", placement)
+        val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { session.attachHost() }
+        async { pending.cancel() }.await()
+        pending.join()
+        assertTrue(pending.isCancelled)
+        assertEquals(MaxNativeFeedStatus.Inactive, session.status.value)
+        assertTrue(session.canReplace)
+        session.close()
+    }
+
+    @Test fun restoringOldestParkedSessionCannotEvictTheRestoringHost() = runTest {
+        val manager = fixture(limits = MaxNativeFeedLimits(maxSessions = 1, maxInactiveSessions = 1)).manager
+        val first = manager.session("first", placement)
+        val host = first.attachHost()
+        host.setActive(false)
+        val second = manager.session("second", placement)
+        second.setActive(false)
+        assertEquals(MaxNativeFeedStatus.Parked, first.status.value)
+        host.setActive(true)
+        host.updateWindow(MaxNativeFeedWindow(listOf("visible")))
+        runCurrent()
+        assertTrue(host.isCurrent.value)
+        assertSame(first, manager.session("first", placement))
+        assertEquals(MaxNativeFeedStatus.Active, first.status.value)
+        assertIs<MaxNativeSlotState.Loading>(first.state.value["visible"])
+        assertEquals(MaxNativeFeedStatus.Parked, second.status.value)
+        first.close()
+        second.close()
+        runCurrent()
+        assertEquals(0, manager.state.value.sessions)
+        assertEquals(0, manager.state.value.parkedSessions)
+        manager.open(placement).close()
+    }
+
+    @Test fun waitingActiveHandleTakesCapacityBeforeParkedRegistryTrimming() = runTest {
+        val manager = fixture(limits = MaxNativeFeedLimits(maxSessions = 1, maxInactiveSessions = 0)).manager
+        val first = manager.session("first", placement)
+        val host = first.attachHost()
+        host.setActive(false)
+        val other = manager.session("second", placement)
+        host.setActive(true)
+        host.updateWindow(MaxNativeFeedWindow(listOf("visible")))
+        runCurrent()
+        assertEquals(MaxNativeFeedStatus.Parked, first.status.value)
+        other.setActive(false)
+        runCurrent()
+        assertTrue(host.isCurrent.value)
+        assertEquals(MaxNativeFeedStatus.Active, first.status.value)
+        assertEquals(MaxNativeFeedStatus.Parked, other.status.value)
+        assertIs<MaxNativeSlotState.Loading>(first.state.value["visible"])
+        assertEquals(1, manager.state.value.sessions)
+        assertEquals(1, manager.state.value.parkedSessions)
+        first.close()
+        other.close()
+    }
+
+    @Test fun cancelledOwnerReleasesItsBindingAndListenerFromFinally() = runTest {
+        val fixture = fixture()
+        var callbacks = 0
+        val feed = fixture.manager.session("screen", placement) { callbacks++ }
+        val binding = feed.attachHost()
+        binding.updateWindow(MaxNativeFeedWindow(listOf("visible")))
+        runCurrent()
+        val inventory = fixture.sources.single()
+        val owner = launch {
+            try {
+                awaitCancellation()
+            } finally {
+                binding.close()
+            }
+        }
+        runCurrent()
+        val event = MaxAdEvent.Expired(placement.id)
+        inventory.emit(event)
+        owner.cancelAndJoin()
+        inventory.emit(event)
+        assertFalse(binding.isCurrent.value)
+        assertEquals(MaxNativeFeedStatus.Inactive, feed.status.value)
+        assertEquals(1, callbacks)
+        feed.close()
+    }
+
+    @Test fun detachedListenerIsReleasedWithoutClearingTheNextDelivery() = runTest {
+        val fixture = fixture()
+        val events = mutableListOf<String>()
+        val feed = fixture.manager.session("screen", placement) { events += "first" }
+        val host = feed.attachHost()
+        host.updateWindow(MaxNativeFeedWindow(listOf("visible")))
+        runCurrent()
+        val inventory = fixture.sources.single()
+        inventory.complete(1)
+        runCurrent()
+        val event = MaxAdEvent.Expired(placement.id)
+        inventory.emit(event)
+        host.close()
+        inventory.emit(event)
+        assertEquals(listOf("first"), events)
+
+        val second = fixture.manager.session("screen", placement) { events += "second" }.attachHost()
+        val next = fixture.manager.session("screen", placement) { events += "next" }
+        second.close()
+        val current = next.attachHost()
+        inventory.emit(event)
+        current.close()
+        inventory.emit(event)
+        assertEquals(listOf("first", "next"), events)
+        feed.close()
+    }
+
+    @Test fun cancelledKeyedDeliveryOnlyClosesAnUndeliveredNewSession() = runTest {
+        val manager = fixture(limits = MaxNativeFeedLimits(maxSessions = 1, maxInactiveSessions = 1)).manager
+        suspend fun cancelDelivery() {
+            val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                manager.session("first", placement)
+            }
+            // Cancel after creation on the manager dispatcher but before the caller resumes.
+            async { pending.cancel() }.await()
+            pending.join()
+            assertTrue(pending.isCancelled)
+        }
+        cancelDelivery()
+        assertEquals(0, manager.state.value.sessions)
+        val first = manager.session("first", placement)
+        val host = first.attachHost()
+        cancelDelivery()
+        assertTrue(host.isCurrent.value)
+        assertSame(first, manager.session("first", placement))
+        first.close()
+    }
+
+    @Test fun detachedKeyAcceptsPolicyChangesAndRejectsInvalidRetentionWithoutLosingTheSession() = runTest {
+        val manager = fixture().manager
+        val original = manager.session("timeline", placement)
+        original.attachHost().close()
+        assertFailsWith<IllegalArgumentException> {
+            manager.session("timeline", placement, retention = MaxNativeRetentionPolicy(inactiveAds = 100))
+        }
+        assertSame(original, manager.session("timeline", placement))
+        val next = manager.session("timeline", placement, retention = MaxNativeRetentionPolicy(inactiveAds = 0))
+        assertEquals(MaxNativeFeedStatus.Closed, original.status.value)
+        assertNotSame(original, next)
+        next.close()
+    }
+
+    @Test fun changedUnitReplacesDetachedSessionButCannotStealAnAttachedFeed() = runTest {
+        val manager = fixture().manager
+        val original = manager.session("home", placement)
+        val host = original.attachHost()
+        val replacement = placement.copy(adUnitIds = MaxAdUnitIds("new-android", "new-ios"))
+        host.setActive(false)
+        assertFailsWith<IllegalArgumentException> { manager.session("home", replacement) }
+        assertSame(original, manager.session("home", placement))
+        host.close()
+        assertEquals(MaxNativeFeedStatus.Inactive, original.status.value)
+        val next = manager.session("home", replacement)
+        assertNotSame(original, next)
+        assertEquals(MaxNativeFeedStatus.Closed, original.status.value)
+        assertSame(next, manager.session("home", replacement))
+        assertEquals(1, manager.state.value.sessions)
+        next.close()
+    }
+
     @Test
     fun visibleSlotsPreemptAnotherFeedsPrefetchAndRespectSharedLimits() = runTest {
         val fixture = fixture()
@@ -224,7 +669,7 @@ class MaxNativeFeedTest {
         val creative = fixture.sources.single().complete(11)
         runCurrent()
         val lease = checkNotNull(session.mount("slot"))
-        assertTrue(lease.claimPlatformBinding("layout", revision = 0))
+        assertTrue(lease.claimPlatformBinding(MaxNativeTemplates.medium(), revision = 0))
         val view = Any()
         lease.boundPlatformView = view
         lease.reportRenderResult()
@@ -241,13 +686,31 @@ class MaxNativeFeedTest {
         val remount = checkNotNull(restored.mount("slot"))
         assertSame(lease, remount)
         assertSame(view, remount.boundPlatformView)
-        assertTrue(remount.claimPlatformBinding("layout", revision = 0))
+        assertTrue(remount.claimPlatformBinding(MaxNativeTemplates.medium(), revision = 0))
         remount.reportRenderResult()
         fixture.manager.clear()
         assertTrue(creative.closed)
         assertTrue(restored.state.value.isEmpty())
         fixture.manager.closeSession("feed")
         assertEquals(0, fixture.manager.state.value.sessions)
+    }
+
+    @Test
+    fun retainedViewCannotSwitchLayoutsOrMoveToAnIncompatibleHost() = runTest {
+        for (sameHost in listOf(true, false)) {
+            val creative = FakeCreative(12)
+            val lease = MaxNativeLease(creative, 1.hours, 0L)
+            lease.retainPlatformView = true
+            assertTrue(lease.claimPlatformBinding(MaxNativeTemplates.compact(), revision = 0))
+            lease.boundPlatformView = Any()
+            lease.releasePlatformBinding()
+            var failure: MaxAdError? = null
+            lease.renderResult = { failure = it }
+            val layout = if (sameHost) MaxNativeTemplates.medium() else MaxNativeTemplates.compact()
+            assertFalse(lease.claimPlatformBinding(layout, revision = 0, compatibleHost = sameHost))
+            assertEquals(MaxAdErrorKind.NotReady, failure?.kind)
+            assertTrue(creative.closed)
+        }
     }
 
     @Test
@@ -392,16 +855,17 @@ class MaxNativeFeedTest {
 
     private suspend fun TestScope.fixture(maximumAds: Int = 1, limits: MaxNativeFeedLimits = MaxNativeFeedLimits(), reuse: Boolean = true): Fixture {
         val revision = MutableStateFlow(0L)
+        val permission = MutableStateFlow(true)
         val inventories = mutableListOf<FakeInventory>()
         val placements = mutableListOf<MaxPlacement>()
         val manager = MaxNativeFeedManager(
-            maximumAds, 1, StandardTestDispatcher(testScheduler), backgroundScope, MutableStateFlow(true), revision, limits,
-        ) { placement, _, _ ->
+            maximumAds, 1, StandardTestDispatcher(testScheduler), backgroundScope, permission, revision, limits,
+        ) { placement, _, emit ->
             placements.add(placement)
-            FakeInventory().also(inventories::add)
+            FakeInventory(emit).also(inventories::add)
         }
         manager.setReuseUnshownAds(reuse)
-        return Fixture(manager, revision, inventories, placements)
+        return Fixture(manager, revision, permission, inventories, placements)
     }
 
     @Test
@@ -670,11 +1134,12 @@ class MaxNativeFeedTest {
     private class Fixture(
         val manager: MaxNativeFeedManager,
         val revision: MutableStateFlow<Long>,
+        val permission: MutableStateFlow<Boolean>,
         val sources: List<FakeInventory>,
         val placements: List<MaxPlacement>,
     )
 
-    private class FakeInventory : NativeFeedInventory {
+    private class FakeInventory(val emit: (MaxAdEvent) -> Unit) : NativeFeedInventory {
         val results = Channel<Pair<MaxNativeLease?, MaxAdError?>>(Channel.UNLIMITED)
         var requests = 0
         var clears = 0

@@ -1,9 +1,12 @@
 package dev.garbage.max.cmp
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -13,7 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -34,12 +39,14 @@ public class MaxFullScreenAd internal constructor(
     private val eventStream = MutableSharedFlow<MaxAdEvent>(extraBufferCapacity = 32)
     override val events: SharedFlow<MaxAdEvent> = eventStream.asSharedFlow()
     internal val placementId get() = placement.id
+    internal val inventoryRevision get() = engine.inventoryRevision
+    internal val reloadAfterDisplay get() = policy.reloadAfterDisplay
     public val appOpenEnvironment: MaxAppOpenEnvironment = object : MaxAppOpenEnvironment {
         override val dispatcher get() = engine.dispatcher
         override val foreground get() = platform.foreground
         override val initialization get() = engine.state.value
         override val requestPermission get() = engine.canRequestAds
-        override val anotherAdShowing get() = engine.showing != null
+        override val anotherAdShowing get() = engine.presentationBusy
         override val clickSequence get() = engine.clickSequence
     }
     private var source: MaxFullScreenDriver? = null
@@ -52,9 +59,12 @@ public class MaxFullScreenAd internal constructor(
     private var loading: CompletableDeferred<MaxLoadState>? = null
     private var response: CompletableDeferred<MaxLoadState>? = null
     private var presentation: CompletableDeferred<MaxShowResult>? = null
+    private var presentationDismissed: (() -> Unit)? = null
+    private var presentationWatchdog: Job? = null
     private var reward: MaxReward? = null
     private var closeRequested = false
-    private var loadGeneration = 0
+    @Volatile internal var loadGeneration = 0
+        private set
     private val retained = mutableMapOf<Impression, MaxFullScreenDriver>()
     private var released = false
     private val lifetime = policy.lifetime ?: checkNotNull(MaxPreloadPolicy.forFormat(format).lifetime)
@@ -73,21 +83,38 @@ public class MaxFullScreenAd internal constructor(
 
     override suspend fun load(request: MaxFullScreenRequest): MaxLoadState = load(request, MaxLoadOrigin.Host)
 
-    override suspend fun load(request: MaxFullScreenRequest, origin: MaxLoadOrigin): MaxLoadState = withContext(engine.dispatcher) {
-        val snapshot = request.copy(
-            networkExtras = request.networkExtras.toMap(),
-            localExtras = request.localExtras.snapshot(),
-            tag = request.tag ?: currentCoroutineContext()[MaxLoadTag]?.value,
+    override suspend fun load(request: MaxFullScreenRequest, origin: MaxLoadOrigin): MaxLoadState =
+        loadAtRevision(request, origin, inventoryRevision.value, loadGeneration)
+
+    /** A lifecycle refill should join or reuse the host's latest request for this inventory. */
+    internal suspend fun loadForAppOpen(origin: MaxLoadOrigin): MaxLoadState =
+        loadAtRevision(null, origin, inventoryRevision.value, loadGeneration)
+
+    // Capture both values before dispatch, including requests queued from a worker thread.
+    internal suspend fun loadAtRevision(
+        request: MaxFullScreenRequest?,
+        origin: MaxLoadOrigin,
+        revision: Long,
+        generation: Int,
+    ): MaxLoadState = withContext(engine.dispatcher) {
+        if (closeRequested) return@withContext MaxLoadState.Closed
+        if (!currentInventory(revision) || generation != loadGeneration) return@withContext MaxLoadState.Idle
+        val input = request ?: currentRequest
+        val snapshot = input.copy(
+            networkExtras = input.networkExtras.toMap(),
+            localExtras = input.localExtras.snapshot(),
+            tag = input.tag ?: currentCoroutineContext()[MaxLoadTag]?.value,
         )
-        val requestedGeneration = loadGeneration
         while (loading != null) {
             val pending = checkNotNull(loading)
             if (currentRequest.sameConfiguration(snapshot)) return@withContext pending.await()
             pending.await()
-            if (requestedGeneration != loadGeneration) return@withContext state.value
+            if (closeRequested) return@withContext MaxLoadState.Closed
+            if (!currentInventory(revision) || generation != loadGeneration) return@withContext MaxLoadState.Idle
         }
-        if (closeRequested) return@withContext MaxLoadState.Closed
         retireEligibleCallbacks()
+        if (closeRequested) return@withContext MaxLoadState.Closed
+        if (!currentInventory(revision) || generation != loadGeneration) return@withContext MaxLoadState.Idle
         if (!engine.canLoad) return@withContext MaxLoadState.Failed(
             MaxAdError(MaxAdErrorKind.NotInitialized, "Initialize MAX and complete the required consent flow."),
         )
@@ -99,9 +126,10 @@ public class MaxFullScreenAd internal constructor(
 
         val result = CompletableDeferred<MaxLoadState>()
         loading = result
-        loadJob = engine.scope.launch {
-            val finalState = loadWithRetries(snapshot, origin)
+        val job = engine.scope.launch(start = CoroutineStart.LAZY) {
+            val finalState = loadWithRetries(snapshot, origin, revision)
             if (loading === result) {
+                loadJob = null
                 loading = null
                 loadState.value = finalState
                 result.complete(finalState)
@@ -112,12 +140,16 @@ public class MaxFullScreenAd internal constructor(
                 }
             }
         }
+        // Revoke the previous creative before the worker can be queued. A synchronous
+        // state observer may cancel the request, so register its job before notifying it.
+        loadJob = job
+        loadState.value = MaxLoadState.Loading
+        job.start()
         result.await()
     }
 
     /** One deadline covers every request and retry delay; retained presentations have their own clocks. */
-    private suspend fun loadWithRetries(request: MaxFullScreenRequest, origin: MaxLoadOrigin): MaxLoadState {
-        loadState.value = MaxLoadState.Loading
+    private suspend fun loadWithRetries(request: MaxFullScreenRequest, origin: MaxLoadOrigin, revision: Long): MaxLoadState {
         if (closeRequested) return MaxLoadState.Closed
         var attempt = 0
         var trace: MaxLoadTrace? = null
@@ -147,7 +179,7 @@ public class MaxFullScreenAd internal constructor(
                 attempt++
                 startedAt = TimeSource.Monotonic.markNow()
                 trace = engine.startLoad(placement.id, requestedFormat, attempt, origin, request.tag, unitId)
-                val state = loadOnce(request)
+                val state = loadOnce(request, revision)
                 finish(state)
                 if (state !is MaxLoadState.Failed || !state.error.isRetryableLoadFailure() ||
                     attempt >= policy.attempts || !engine.canLoad || closeRequested
@@ -173,23 +205,32 @@ public class MaxFullScreenAd internal constructor(
         }
     }
 
-    private suspend fun loadOnce(request: MaxFullScreenRequest): MaxLoadState {
-        loadState.value = MaxLoadState.Loading
+    private suspend fun loadOnce(request: MaxFullScreenRequest, revision: Long): MaxLoadState {
+        currentCoroutineContext().ensureActive()
         if (closeRequested) return MaxLoadState.Closed
+        if (!currentInventory(revision) || !engine.canLoad) return MaxLoadState.Idle
         discardSource()
+        currentCoroutineContext().ensureActive()
+        if (!currentInventory(revision) || !engine.canLoad) return MaxLoadState.Idle
         val result = CompletableDeferred<MaxLoadState>()
         response = result
         val generation = sourceGeneration
         try {
-            val delivery = Impression()
+            val delivery = Impression(engine.nextInstanceId(), revision)
             impression = delivery
-            source = platform.fullscreen(
+            val driver = platform.fullscreen(
                 format, unitId, placement.copy(
                     networkExtras = placement.networkExtras + request.networkExtras,
                     localExtras = placement.localExtras + request.localExtras,
                 ),
-                onEvent = { event ->
+                onEvent = { nativeEvent ->
                     engine.scope.launch {
+                        // A suspended process can resume callbacks before its cleanup timer.
+                        if (delivery.retentionExpired) {
+                            releaseRetained(delivery)
+                            return@launch
+                        }
+                        val event = nativeEvent.withInstanceId(delivery.instanceId)
                         when {
                             event is MaxAdEvent.Paid -> {
                                 if (delivery.acceptRevenue && !delivery.paid) {
@@ -224,7 +265,12 @@ public class MaxFullScreenAd internal constructor(
                     engine.scope.launch { if (sourceGeneration == generation) reloadExpired(ad) }
                 },
             )
-            source?.load()
+            if (generation != sourceGeneration || !currentInventory(revision)) {
+                driver.close()
+                return MaxLoadState.Idle
+            }
+            source = driver
+            driver.load()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -234,15 +280,8 @@ public class MaxFullScreenAd internal constructor(
     }
 
     /** Cancels the shared preload for this controller and releases any cached creative. */
-    override suspend fun cancelPreload(): Unit = withContext(engine.dispatcher) {
-        if (!closeRequested) {
-            if (presentation == null) cancelLoading(MaxLoadState.Idle)
-            else {
-                loadGeneration++
-                invalidatedWhilePresenting = true
-                retained.keys.toList().forEach(::releaseRetained)
-            }
-        }
+    override suspend fun cancelPreload(): Unit = withContext(NonCancellable) {
+        withContext(engine.dispatcher) { invalidateInventory() }
     }
 
     override suspend fun show(): MaxShowResult = show(MaxFullScreenShowOptions())
@@ -252,11 +291,26 @@ public class MaxFullScreenAd internal constructor(
     override suspend fun show(
         options: MaxFullScreenShowOptions,
         onReward: (MaxReward) -> Unit,
+    ): MaxShowResult = showAtRevision(options, onReward, inventoryRevision.value, loadGeneration)
+
+    // The native presentation can outlive a cancelled coordinator waiter.
+    internal suspend fun showForAppOpen(onDismissed: () -> Unit): MaxShowResult =
+        showAtRevision(MaxFullScreenShowOptions(), {}, inventoryRevision.value, loadGeneration, onDismissed)
+
+    internal suspend fun showAtRevision(
+        options: MaxFullScreenShowOptions,
+        onReward: (MaxReward) -> Unit,
+        revision: Long,
+        generation: Int,
+        onDismissed: (() -> Unit)? = null,
     ): MaxShowResult = withContext(engine.dispatcher) {
         fun unavailable(kind: MaxAdErrorKind, message: String) = MaxShowResult.Unavailable(MaxAdError(kind, message))
         if (closeRequested) return@withContext unavailable(MaxAdErrorKind.Closed, "The controller is closed.")
+        if (!currentInventory(revision) || generation != loadGeneration) {
+            return@withContext unavailable(MaxAdErrorKind.NotReady, "The requested inventory is no longer current.")
+        }
+        if (engine.presentationBusy) return@withContext unavailable(MaxAdErrorKind.Busy, "Another presentation is active.")
         if (!engine.canLoad) return@withContext unavailable(MaxAdErrorKind.Consent, "Ads are not currently allowed.")
-        if (engine.showing != null) return@withContext unavailable(MaxAdErrorKind.Busy, "Another full-screen ad is active.")
         if (!platform.hasPresentationHost) return@withContext unavailable(MaxAdErrorKind.NoHost, "A foreground presenter is required.")
         if (state.value !is MaxLoadState.Ready || !isFresh()) {
             if (state.value is MaxLoadState.Ready) {
@@ -269,6 +323,7 @@ public class MaxFullScreenAd internal constructor(
 
         val result = CompletableDeferred<MaxShowResult>()
         presentation = result
+        presentationDismissed = onDismissed
         engine.showing = this@MaxFullScreenAd
         reward = null
         expiryJob?.cancel()
@@ -279,17 +334,44 @@ public class MaxFullScreenAd internal constructor(
         loadState.value = MaxLoadState.Showing
         val started = try {
             engine.applyPresentationMute(platform, options.muted)
-            source?.show(options) == true
+            // Observers of Showing can synchronously change the publisher or privacy settings.
+            currentInventory(revision) && engine.canLoad && source?.show(options) == true
         } catch (_: Exception) {
             false
         }
         if (!started) {
             receive(MaxAdEvent.DisplayFailed(placement.id, MaxAdError(MaxAdErrorKind.Display, "MAX could not start presentation.")))
+        } else if (presentation === result) {
+            presentationWatchdog = engine.scope.launch { monitorPresentation(result) }
         }
         result.await()
     }
 
-    /** Bounds the caller's wait. An active native ad keeps its presentation lock until MAX completes. */
+    // A lost hide callback must not permanently block every placement. Never infer a dismissal
+    // from a caller timeout, background transition, or unavailable native state.
+    private suspend fun monitorPresentation(result: CompletableDeferred<MaxShowResult>) {
+        delay(120.seconds)
+        if (presentation !== result) return
+        MaxLogger.w("Waiting for the MAX $format presentation to finish.")
+        fun stopped() = runCatching { source?.isShowing }.getOrNull() == false
+        while (presentation === result) {
+            if (stopped()) {
+                delay(2.seconds)
+                if (presentation !== result) return
+                if (stopped()) {
+                    val error = MaxAdError(MaxAdErrorKind.Timeout, "MAX stopped showing the ad without a completion callback.")
+                    MaxLogger.w(error.message)
+                    retainLateCallbacks()
+                    endPresentation(MaxShowResult.Unavailable(error))
+                    dispatch(MaxAdEvent.DisplayFailed(placement.id, error))
+                    return
+                }
+            }
+            delay(10.seconds)
+        }
+    }
+
+    /** Bounds the caller's wait. An active native ad keeps its presentation lock. */
     public suspend fun show(timeout: Duration): MaxShowResult = show(timeout, MaxFullScreenShowOptions())
 
     public suspend fun show(timeout: Duration, options: MaxFullScreenShowOptions): MaxShowResult {
@@ -300,28 +382,38 @@ public class MaxFullScreenAd internal constructor(
     }
 
     /** Defers destruction while an ad is showing so reward and dismissal callbacks can finish. */
-    override suspend fun close(): Unit = withContext(engine.dispatcher) {
-        if (!closeRequested) {
-            closeRequested = true
-            retained.keys.toList().forEach(::scheduleClosedRetirement)
-            if (presentation == null) {
-                cancelLoading(MaxLoadState.Closed, keepRetained = true)
-                finishClose()
+    override suspend fun close(): Unit = withContext(NonCancellable) {
+        withContext(engine.dispatcher) {
+            if (!closeRequested) {
+                closeRequested = true
+                if (presentation == null) {
+                    cancelLoading(MaxLoadState.Closed)
+                    finishClose()
+                }
             }
         }
     }
 
     internal fun invalidateInventory() {
         if (closeRequested) return
-        if (presentation == null) cancelLoading(MaxLoadState.Idle) else invalidatedWhilePresenting = true
+        currentRequest = MaxFullScreenRequest()
+        if (presentation == null) cancelLoading(MaxLoadState.Idle)
+        else {
+            loadGeneration++
+            invalidatedWhilePresenting = true
+        }
     }
 
     private fun reloadExpired(ad: MaxAdInfo) {
         if (closeRequested || !engine.canLoad || loadState.value !is MaxLoadState.Ready) return
+        val delivery = impression ?: return
+        if (!currentInventory(delivery.revision)) return
+        delivery.instanceId = engine.nextInstanceId()
+        val replacement = ad.copy(instanceId = delivery.instanceId)
         markLoaded()
-        loadState.value = MaxLoadState.Ready(ad)
+        loadState.value = MaxLoadState.Ready(replacement)
         reportExpiry()
-        if (loadState.value is MaxLoadState.Ready) dispatch(MaxAdEvent.Loaded(placement.id, ad))
+        if (loadState.value is MaxLoadState.Ready) dispatch(MaxAdEvent.Loaded(placement.id, replacement))
     }
 
     private fun reportExpiry() {
@@ -359,7 +451,7 @@ public class MaxFullScreenAd internal constructor(
             }
             is MaxAdEvent.DisplayFailed -> {
                 if (presentation == null) return
-                impression?.apply { acceptRevenue = false; onReward = null }
+                discardSource()
                 endPresentation(MaxShowResult.Unavailable(event.error))
             }
             is MaxAdEvent.Dismissed -> {
@@ -373,30 +465,36 @@ public class MaxFullScreenAd internal constructor(
 
     private fun dispatch(event: MaxAdEvent) {
         engine.emit(event)
-        eventStream.tryEmit(event)
+        engine.emitDiagnostic(eventStream, event)
         runCatching { onEvent(event) }
     }
 
     private fun endPresentation(result: MaxShowResult) {
         val pending = presentation ?: return
+        val generation = loadGeneration
+        val revision = inventoryRevision.value
+        val dismissed = presentationDismissed
+        presentationDismissed = null
         presentation = null
+        presentationWatchdog?.cancel()
+        presentationWatchdog = null
+        if (result is MaxShowResult.Dismissed) runCatching { dismissed?.invoke() }
         engine.showing = null
         runCatching { engine.applyPresentationMute(platform, null) }
         if (result is MaxShowResult.Dismissed) retainLateCallbacks()
         if (closeRequested) {
-            cancelLoading(MaxLoadState.Closed, keepRetained = true)
+            cancelLoading(MaxLoadState.Closed)
             finishClose()
         } else {
-            loadState.value = MaxLoadState.Idle
             val mayReload = !invalidatedWhilePresenting
             if (!engine.canLoad || invalidatedWhilePresenting) discardSource()
             invalidatedWhilePresenting = false
+            loadState.value = MaxLoadState.Idle
             if (result is MaxShowResult.Dismissed && policy.reloadAfterDisplay && engine.canLoad && mayReload) {
                 val request = currentRequest
-                val generation = sourceGeneration
                 engine.scope.launch {
-                    if (state.value == MaxLoadState.Idle && sourceGeneration == generation) {
-                        load(request, MaxLoadOrigin.ReloadAfterDisplay)
+                    if (state.value == MaxLoadState.Idle) {
+                        loadAtRevision(request, MaxLoadOrigin.ReloadAfterDisplay, revision, generation)
                     }
                 }
             }
@@ -430,26 +528,14 @@ public class MaxFullScreenAd internal constructor(
         retained[delivery] = driver
         delivery.retainedAt = engine.timeSource.markNow()
         delivery.retentionGrace = grace
-        if (closeRequested) scheduleClosedRetirement(delivery)
+        delivery.retirement = engine.scope.launch {
+            delay(grace)
+            releaseRetained(delivery)
+        }
     }
 
     private fun retireEligibleCallbacks() {
-        retained.keys.filter { it.retainedAt?.elapsedNow()?.let { age -> age >= it.retentionGrace } == true }
-            .forEach(::releaseRetained)
-    }
-
-    /** A closed controller cannot receive another load call to retire its pending callbacks. */
-    private fun scheduleClosedRetirement(delivery: Impression) {
-        if (delivery.retirement != null) return
-        val remaining = delivery.retentionGrace - (delivery.retainedAt?.elapsedNow() ?: Duration.ZERO)
-        if (remaining <= Duration.ZERO) {
-            releaseRetained(delivery)
-            return
-        }
-        delivery.retirement = engine.scope.launch {
-            delay(remaining)
-            releaseRetained(delivery)
-        }
+        retained.keys.filter { it.retentionExpired }.forEach(::releaseRetained)
     }
 
     private fun releaseRetained(delivery: Impression) {
@@ -468,22 +554,30 @@ public class MaxFullScreenAd internal constructor(
         }
     }
 
-    private fun isFresh(): Boolean = source?.isReady == true &&
+    private fun currentInventory(revision: Long): Boolean =
+        !engine.inventoryChanging && revision == inventoryRevision.value
+
+    private fun isFresh(): Boolean = engine.canLoad && impression?.let { currentInventory(it.revision) } == true &&
+        source?.isReady == true &&
         loadedAt?.elapsedNow()?.let { it < lifetime } == true
 
-    private fun cancelLoading(terminal: MaxLoadState, keepRetained: Boolean = false) {
-        loadGeneration++
-        loadJob?.cancel()
-        loadJob = null
-        discardSource()
-        loadState.value = terminal
+    private fun cancelLoading(terminal: MaxLoadState) {
+        // An immediate Idle collector can start the next request before the setter
+        // returns. Detach the old request before any callback can re-enter load().
+        val generation = ++loadGeneration
+        val job = loadJob
         val pending = loading
+        loadJob = null
         loading = null
+        discardSource()
+        job?.cancel()
+        if (generation == loadGeneration && loading == null && source == null) loadState.value = terminal
         pending?.complete(terminal)
-        if (!keepRetained) retained.keys.toList().forEach(::releaseRetained)
     }
 
     private class Impression(
+        var instanceId: Long,
+        val revision: Long,
         var acceptRevenue: Boolean = false,
         var paid: Boolean = false,
         var rewarded: Boolean = false,
@@ -491,7 +585,9 @@ public class MaxFullScreenAd internal constructor(
         var retirement: Job? = null,
         var retainedAt: TimeMark? = null,
         var retentionGrace: Duration = Duration.ZERO,
-    )
+    ) {
+        val retentionExpired: Boolean get() = retainedAt?.let { it.elapsedNow() >= retentionGrace } == true
+    }
 
     private fun discardSource() {
         sourceGeneration++

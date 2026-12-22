@@ -49,13 +49,11 @@ public suspend fun openMaxBannerController(
     AndroidBanner(context, selected, config, callback)
 }
 
-internal actual suspend fun openManagedBanner(
+internal actual fun createManagedBannerHandle(
     placement: MaxPlacement,
     configuration: MaxBannerConfiguration,
     onEvent: (MaxAdEvent) -> Unit,
-): MaxBannerControl = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
-    openMaxBannerController(maxBannerContext(), placement, configuration, onEvent)
-}
+): MaxBannerHandle<out Any> = AndroidBanner(maxBannerContext(), placement, configuration, onEvent)
 
 @MaxPlatformViewApi
 public fun createMaxBanner(
@@ -71,6 +69,7 @@ public fun createMaxBanner(
         create = { selected, config, callback -> AndroidBanner(context, selected, config, callback) },
         onEvent = onEvent,
         globalEvent = MaxAds::reportPlatformEvent,
+        inventoryChanging = { MaxAds.inventoryChanging },
     )
     controller.bind(placement, configuration)
     owner.launch {
@@ -117,10 +116,11 @@ private fun bindNativeView(
     layout: Any,
     render: (AndroidNativeCreative) -> View?,
 ): MaxEmbeddedView<View> {
-    val claimed = lease.claimPlatformBinding(layout)
+    val retained = lease.boundPlatformView as? View
+    val claimed = lease.claimPlatformBinding(layout, compatibleHost = retained == null || retained.context === context)
     val creative = lease.creative as? AndroidNativeCreative
     val boundView = if (claimed && creative != null) {
-        (lease.boundPlatformView as? View) ?: runCatching { render(creative) }.getOrNull()?.also {
+        retained ?: runCatching { render(creative) }.getOrNull()?.also {
             if (lease.retainPlatformView) lease.boundPlatformView = it
         }
     } else null
@@ -158,12 +158,49 @@ private fun bindNativeView(
     }
 }
 
+/** During detach View still reports its previous window until after onDetachedFromWindow. */
+internal open class AndroidBannerWindow(context: Context) : FrameLayout(context) {
+    private var attached = false
+    var bannerWindowVisible: Boolean = false
+        private set
+
+    protected open fun onBannerWindowChanged(visible: Boolean) = Unit
+
+    private fun updateWindow(visible: Boolean) {
+        if (bannerWindowVisible == visible) return
+        bannerWindowVisible = visible
+        onBannerWindowChanged(visible)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        attached = true
+        updateWindow(windowVisibility == VISIBLE && isShown)
+    }
+
+    override fun onDetachedFromWindow() {
+        attached = false
+        updateWindow(false)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateWindow(attached && visibility == VISIBLE && isShown)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        updateWindow(attached && isVisible)
+    }
+}
+
 private class AndroidBanner(
     context: Context,
     private val placement: MaxPlacement,
     private val config: MaxBannerConfiguration,
     private val onEvent: (MaxAdEvent) -> Unit,
-) : FrameLayout(context), MaxBannerHandle<View> {
+) : AndroidBannerWindow(context), MaxBannerHandle<View> {
     private val unitId = placement.adUnitIds.requireAndroid()
     private val ad: MaxAdView
     private var enabled = false
@@ -171,6 +208,8 @@ private class AndroidBanner(
     private val refreshQueue = MaxBannerRefreshQueue()
     private val telemetry = MaxBannerLoadTracker(placement, unitId, config.loadTag)
     private var requestStarted: (() -> Unit)? = null
+    private var windowChanged: ((Boolean) -> Unit)? = null
+    private var canRequest: () -> Boolean = { false }
     private var requested = false
     private var refreshing = false
     private var retryPending = false
@@ -192,15 +231,16 @@ private class AndroidBanner(
             else -> Unit
         }
         ad = MaxAdView(unitId, format, adaptive.build())
-        val listener = object : AndroidFullScreenListener(placement.id, ::receive), MaxAdViewAdListener {
-            override fun onAdExpanded(ad: MaxAd) { receive(MaxAdEvent.Expanded(placement.id, ad.toCommon())) }
-            override fun onAdCollapsed(ad: MaxAd) { receive(MaxAdEvent.Collapsed(placement.id, ad.toCommon())) }
+        val ids = MaxBannerCreativeIds<MaxAd>(weak = { java.lang.ref.WeakReference(it)::get })
+        val listener = object : AndroidFullScreenListener(placement.id, ids, ::receive), MaxAdViewAdListener {
+            override fun onAdExpanded(ad: MaxAd) = report(ad, MaxAdEvent.Expanded(placement.id, ad.toCommon()))
+            override fun onAdCollapsed(ad: MaxAd) = report(ad, MaxAdEvent.Collapsed(placement.id, ad.toCommon()))
         }
         ad.setListener(listener)
         ad.setRevenueListener(listener::onRevenue)
         ad.setRequestListener { id ->
             onAndroidMain {
-                if (!closed) {
+                if (!closed && canRequest()) {
                     refreshQueue.started()
                     requestStarted?.invoke()
                     telemetry.start(MaxLoadOrigin.BannerAutoRefresh)
@@ -226,24 +266,23 @@ private class AndroidBanner(
         syncVisibility()
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        syncVisibility()
+    override fun setRequestGuard(canRequest: () -> Boolean) {
+        this.canRequest = canRequest
     }
 
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        syncVisibility()
+    override fun observeWindow(onChange: (Boolean) -> Unit) {
+        windowChanged = onChange
+        onChange(bannerWindowVisible)
     }
 
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
+    override fun onBannerWindowChanged(visible: Boolean) {
         syncVisibility()
+        windowChanged?.invoke(visible)
     }
 
     private fun syncVisibility() {
         if (closed) return
-        val visible = enabled && MaxAds.canRequestAds.value && isAttachedToWindow && windowVisibility == View.VISIBLE
+        val visible = enabled && canRequest() && bannerWindowVisible
         ad.visibility = if (visible) View.VISIBLE else View.INVISIBLE
         if (visible && !requested && !refreshQueue.loading) refreshQueue.enqueue()
         if (!retryPending && refreshQueue.takeIfVisible(visible)) preload()
@@ -276,13 +315,18 @@ private class AndroidBanner(
     override fun prepareAttempt(attempt: Int) { this.attempt = attempt }
 
     override fun preload(): Boolean {
-        if (closed || refreshQueue.loading || !MaxAds.canRequestAds.value) return false
+        if (closed || refreshQueue.loading || !canRequest()) return false
         requested = true
         refreshQueue.started()
         requestStarted?.invoke()
         refreshing = false
         ad.stopAutoRefresh()
         telemetry.start(MaxLoadOrigin.Host, attempt)
+        if (closed || !canRequest()) {
+            refreshQueue.finished()
+            telemetry.complete(MaxLoadResult.Cancelled)
+            return false
+        }
         try {
             ad.loadAd()
         } catch (_: Exception) {
@@ -312,6 +356,8 @@ private class AndroidBanner(
         closed = true
         telemetry.complete(MaxLoadResult.Cancelled)
         requestStarted = null
+        windowChanged = null
+        canRequest = { false }
         ad.stopAutoRefresh()
         ad.setListener(null)
         ad.setRevenueListener(null)

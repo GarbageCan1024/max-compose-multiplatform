@@ -4,6 +4,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MaxBannerLoadTrackerTest {
+    @Test fun lateRevenueUsesTheOriginalCreativeEvenWithIdenticalMetadata() {
+        data class Creative(val unit: String)
+        var next = 0L
+        val ids = MaxBannerCreativeIds<Creative>({ ad -> { ad } }) { ++next }
+        val first = Creative("unit")
+        val second = first.copy()
+        val info = MaxAdInfo("unit", null, null, null, null, null)
+        val loaded = MaxAdEvent.Loaded("placement", info)
+        val paid = MaxAdEvent.Paid("placement", info, MaxAdValue(1L, MaxRevenuePrecision.Exact))
+        assertEquals(1L, (loaded.withInstanceId(ids[first]) as MaxAdEvent.Loaded).ad.instanceId)
+        assertEquals(2L, (loaded.withInstanceId(ids[second]) as MaxAdEvent.Loaded).ad.instanceId)
+        assertEquals(1L, (paid.withInstanceId(ids[first]) as MaxAdEvent.Paid).ad.instanceId)
+    }
+
     @Test fun retryTelemetryKeepsSequenceOriginAndNextSequenceResetsIt() {
         val started = mutableListOf<MaxLoadAttempt>()
         val finished = mutableListOf<MaxLoadAttempt>()

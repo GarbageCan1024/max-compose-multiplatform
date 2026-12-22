@@ -12,8 +12,8 @@ public enum class MaxFormat { Banner, Interstitial, Rewarded, RewardedInterstiti
  * Only the current platform is validated, before opening/requesting an ad or selective startup.
  */
 public data class MaxAdUnitIds(public val android: String = "", public val ios: String = "") {
-    internal fun requireAndroid(): String = android.ifBlank { throw MissingMaxAdUnitId("Android", "android") }
-    internal fun requireIos(): String = ios.ifBlank { throw MissingMaxAdUnitId("iOS", "ios") }
+    internal fun requireAndroid(): String = android.trim().ifBlank { throw MissingMaxAdUnitId("Android", "android") }
+    internal fun requireIos(): String = ios.trim().ifBlank { throw MissingMaxAdUnitId("iOS", "ios") }
 }
 
 internal class MissingMaxAdUnitId(platform: String, parameter: String) : IllegalArgumentException(
@@ -222,6 +222,7 @@ public data class MaxAdInfo(
     public val adReviewCreativeId: String? = null,
     public val width: Int? = null,
     public val height: Int? = null,
+    /** Process-local creative identity for correlating load, presentation and late revenue callbacks. */
     public val instanceId: Long? = null,
 )
 
@@ -252,6 +253,17 @@ public sealed interface MaxAdEvent {
     public data class Expired(override val placementId: String) : MaxAdEvent
 }
 
+internal fun MaxAdEvent.withInstanceId(id: Long): MaxAdEvent = when (this) {
+    is MaxAdEvent.Loaded -> copy(ad = ad.copy(instanceId = id))
+    is MaxAdEvent.Displayed -> copy(ad = ad.copy(instanceId = id))
+    is MaxAdEvent.Clicked -> copy(ad = ad.copy(instanceId = id))
+    is MaxAdEvent.Expanded -> copy(ad = ad.copy(instanceId = id))
+    is MaxAdEvent.Collapsed -> copy(ad = ad.copy(instanceId = id))
+    is MaxAdEvent.Dismissed -> copy(ad = ad.copy(instanceId = id))
+    is MaxAdEvent.Paid -> copy(ad = ad.copy(instanceId = id))
+    else -> this
+}
+
 public sealed interface MaxLoadState {
     public data object Idle : MaxLoadState
     public data object Loading : MaxLoadState
@@ -276,9 +288,9 @@ public data class MaxPreloadPolicy(
     public val lifetime: Duration? = null,
     /** Preload after dismissal; display failures do not trigger another load. */
     public val reloadAfterDisplay: Boolean = false,
-    /** Minimum retention after dismissal; a later load retires expired pending callbacks. */
+    /** Retain outstanding rewards after dismissal, independently of subsequent preloads. */
     public val rewardCallbackGrace: Duration = 30.seconds,
-    /** Uses the longer pending grace. Close bounds retention; cancel discards retired callbacks. */
+    /** A presentation retires when both callbacks arrive or the longer pending grace expires. */
     public val paidCallbackGrace: Duration = 30.seconds,
 ) {
     init {

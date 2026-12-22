@@ -1,13 +1,23 @@
 package dev.garbage.max.cmp
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -19,9 +29,715 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MaxEngineTest {
+    @Test fun currentPlatformIdsAreTrimmedBeforeOwnershipAndPoolChecks() = runTest {
+        val padded = MaxAdUnitIds("  android-unit\n", "\tios-unit ")
+        for (resolve in listOf(MaxAdUnitIds::requireAndroid, MaxAdUnitIds::requireIos)) {
+            val engine = readyEngine(FakePlatform(resolve))
+            val ad = engine.fullScreen(MaxFormat.Rewarded, placement.copy(adUnitIds = padded), MaxPreloadPolicy()) {}
+            assertEquals(resolve(placement.adUnitIds), resolve(padded))
+            assertFailsWith<IllegalArgumentException> {
+                validateFullScreenPoolUnits(listOf(padded, placement.adUnitIds), resolve)
+            }
+            assertFailsWith<IllegalStateException> {
+                engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) {}
+            }
+            ad.close()
+        }
+    }
+
+    @Test fun anImmediateIdleObserverCanReplaceACancelledLoad() = runTest {
+        for (initiallyReady in listOf(true, false)) {
+            val platform = FakePlatform()
+            val engine = readyEngine(platform)
+            val ad = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+            val initial = async { ad.load() }
+            runCurrent()
+            val old = platform.drivers.single()
+            if (initiallyReady) {
+                old.loaded()
+                assertIs<MaxLoadState.Ready>(initial.await())
+            }
+            lateinit var replacement: Deferred<MaxLoadState>
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                ad.state.first { it == MaxLoadState.Idle }
+                replacement = engine.scope.async(start = CoroutineStart.UNDISPATCHED) { ad.load() }
+            }
+            ad.cancelPreload()
+            runCurrent()
+            if (!initiallyReady) assertEquals(MaxLoadState.Idle, initial.await())
+            assertTrue(old.closed)
+            assertEquals(2, platform.drivers.size)
+            old.loaded()
+            runCurrent()
+            assertFalse(replacement.isCompleted)
+            assertEquals(MaxLoadState.Loading, ad.state.value)
+            platform.drivers.last().loaded()
+            assertIs<MaxLoadState.Ready>(replacement.await())
+            assertTrue(ad.availability().isReady)
+            ad.close()
+        }
+    }
+
+    @Test fun cancellationBeforeMainThreadAdmissionDiscardsTheQueuedRequest() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+        val caller = this
+        val queued = withContext(engine.dispatcher) {
+            val request = caller.async(start = CoroutineStart.UNDISPATCHED) { ad.load() }
+            ad.cancelPreload()
+            request
+        }
+        runCurrent()
+        assertTrue(platform.drivers.isEmpty())
+        assertEquals(MaxLoadState.Idle, queued.await())
+        ad.close()
+    }
+
+    @Test fun publisherChangesInvalidateBothSingleAndPoolRequestsBeforeDispatch() = runTest {
+        checkQueuedInventoryChange { updatePublisherId("next") }
+    }
+
+    @Test fun privacyChangesInvalidateBothSingleAndPoolRequestsBeforeDispatch() = runTest {
+        checkQueuedInventoryChange { updatePrivacy(MaxPrivacy(hasUserConsent = true)) }
+    }
+
+    private suspend fun TestScope.checkQueuedInventoryChange(change: suspend MaxEngine.() -> Unit) {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+        val pooled = engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) {}
+        val pool = MaxFullScreenPool(listOf(pooled))
+        val caller = this
+        val request = MaxFullScreenRequest(networkExtras = mapOf("context" to "old"))
+        val (single, batch) = withContext(engine.dispatcher) {
+            val single = caller.async(start = CoroutineStart.UNDISPATCHED) { ad.load(request) }
+            val batch = engine.scope.async(start = CoroutineStart.UNDISPATCHED) { pool.preload(request) }
+            engine.change()
+            single to batch
+        }
+        runCurrent()
+        assertTrue(platform.drivers.isEmpty())
+        assertEquals(MaxLoadState.Idle, single.await())
+        assertEquals(listOf<MaxLoadState>(MaxLoadState.Idle), batch.await())
+        val retry = async { pool.preload() }
+        runCurrent()
+        assertTrue(platform.driverPlacements.single().networkExtras.isEmpty())
+        platform.drivers.single().loaded()
+        assertIs<MaxLoadState.Ready>(retry.await().single())
+        pool.close()
+        ad.close()
+    }
+
+    @Test fun invalidatingOneDriverCannotReenterAnotherPlacementsOldInventory() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val first = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+        val second = engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) {}
+        val pool = MaxFullScreenPool(listOf(first, second))
+        val initial = async { pool.preload() }
+        runCurrent()
+        platform.drivers.forEach { it.loaded() }
+        initial.await()
+        lateinit var check: Deferred<Pair<Boolean, MaxShowResult>>
+        lateinit var load: Deferred<MaxLoadState>
+        platform.drivers.first().onClose = {
+            check = engine.scope.async(start = CoroutineStart.UNDISPATCHED) {
+                second.availability().isReady to second.show()
+            }
+            load = engine.scope.async(start = CoroutineStart.UNDISPATCHED) { first.load() }
+        }
+        engine.updatePublisherId("next")
+        runCurrent()
+        assertTrue(check.isCompleted)
+        assertFalse(check.await().first)
+        assertIs<MaxShowResult.Unavailable>(check.await().second)
+        assertIs<MaxLoadState.Idle>(load.await())
+        assertTrue(platform.drivers.all { it.closed && it.showOptions == null })
+        assertEquals(2, platform.drivers.size)
+        assertFalse(engine.presentationBusy)
+        pool.close()
+    }
+
+    @Test fun cancelledOwnerCanReleaseSingleAndPooledControllersAndReuseTheirUnits() = runTest {
+        val engine = readyEngine(FakePlatform())
+        val formats = listOf(MaxFormat.Interstitial, MaxFormat.Rewarded, MaxFormat.AppOpen)
+        val ads = formats.map { engine.fullScreen(it, placement, MaxPreloadPolicy()) {} }
+        val pool = MaxFullScreenPool(ads.drop(1))
+        val owner = launch {
+            try {
+                awaitCancellation()
+            } finally {
+                ads.first().close()
+                pool.close()
+            }
+        }
+        runCurrent()
+        owner.cancelAndJoin()
+        assertTrue(ads.all { it.state.value == MaxLoadState.Closed })
+        formats.forEach { engine.fullScreen(it, placement, MaxPreloadPolicy()) {}.close() }
+    }
+
+    @Test fun cancelledAppOpenHandoffDoesNotLeaveAColdStartObserverInTheExternalScope() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val coordinator = MaxAppOpenCoordinator(ad)
+        val start = async(start = CoroutineStart.UNDISPATCHED) {
+            coordinator.start(backgroundScope, MaxAppOpenLifecycleOptions(showOnColdStart = true)) { true }
+        }
+        engine.scope.launch { start.cancel() }
+        runCurrent()
+        assertTrue(start.isCancelled)
+        platform.foreground.value = true
+        runCurrent()
+        assertTrue(platform.drivers.isEmpty())
+        val next = coordinator.start(backgroundScope) { true }
+        runCurrent()
+        assertTrue(next.isActive)
+        platform.drivers.single().loaded()
+        runCurrent()
+        assertIs<MaxLoadState.Ready>(ad.state.value)
+        coordinator.stop()
+        ad.close()
+    }
+
+    @Test fun cancelledOwnerCanStopAnAppOpenJobInAnotherScope() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val coordinator = MaxAppOpenCoordinator(ad)
+        val job = coordinator.start(backgroundScope) { true }
+        val owner = launch {
+            try {
+                awaitCancellation()
+            } finally {
+                coordinator.stop()
+            }
+        }
+        runCurrent()
+        assertTrue(job.isActive)
+        owner.cancelAndJoin()
+        platform.foreground.value = true
+        runCurrent()
+        assertTrue(job.isCancelled)
+        assertTrue(platform.drivers.isEmpty())
+        ad.close()
+    }
+
+    @Test fun cancellingPoolBeforeItsChildrenStartInvalidatesOnlyThatBatch() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val units = listOf(placement, placement.copy(adUnitIds = MaxAdUnitIds("other", "other-ios")))
+        val pool = MaxFullScreenPool(units.map { engine.fullScreen(MaxFormat.Rewarded, it, MaxPreloadPolicy()) {} })
+        val queued = withContext(engine.dispatcher) {
+            val batch = engine.scope.async(start = CoroutineStart.UNDISPATCHED) { pool.preload() }
+            pool.cancelPreload()
+            batch
+        }
+        runCurrent()
+        assertTrue(platform.drivers.isEmpty())
+        assertTrue(queued.await().all { it == MaxLoadState.Idle })
+        val next = async { pool.preload() }
+        runCurrent()
+        assertEquals(2, platform.drivers.size)
+        platform.drivers.forEach { it.loaded() }
+        assertTrue(next.await().all { it is MaxLoadState.Ready })
+        pool.close()
+    }
+
+    @Test fun replacementRevokesReadinessBeforeADispatchedShow() = runTest {
+        checkReplacementShow(StandardTestDispatcher(testScheduler))
+    }
+
+    @Test fun replacementRevokesReadinessBeforeAReentrantShow() = runTest {
+        checkReplacementShow(UnconfinedTestDispatcher(testScheduler))
+    }
+
+    private suspend fun TestScope.checkReplacementShow(dispatcher: CoroutineDispatcher) {
+        val platform = FakePlatform()
+        val engine = MaxEngine({ platform }, dispatcher, testScheduler.timeSource)
+        val start = async { engine.initialize(config) }
+        runCurrent()
+        platform.ready()
+        start.await()
+        val ad = engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) {}
+        try {
+            val initial = async { ad.load() }
+            runCurrent()
+            val old = platform.drivers.single()
+            old.loaded()
+            assertIs<MaxLoadState.Ready>(initial.await())
+            val rewards = mutableListOf<MaxReward>()
+            val (replacement, show) = engine.scope.async {
+                val request = MaxFullScreenRequest(networkExtras = mapOf("request" to "replacement"))
+                val load = engine.scope.async(start = CoroutineStart.UNDISPATCHED) { ad.load(request) }
+                val show = engine.scope.async(start = CoroutineStart.UNDISPATCHED) {
+                    ad.show(MaxFullScreenShowOptions(), { rewards += it })
+                }
+                load to show
+            }.await()
+            runCurrent()
+            assertEquals(null, old.showOptions)
+            assertTrue(old.closed)
+            assertFalse(ad.availability().isReady)
+            assertTrue(show.isCompleted)
+            assertEquals(MaxAdErrorKind.NotReady, assertIs<MaxShowResult.Unavailable>(show.await()).error.kind)
+            assertFalse(engine.presentationBusy)
+            old.reward()
+            old.dismiss()
+            val current = platform.drivers.last()
+            current.loaded()
+            assertIs<MaxLoadState.Ready>(replacement.await())
+            val next = async { ad.show(MaxFullScreenShowOptions(), { rewards += it }) }
+            runCurrent()
+            current.reward()
+            current.dismiss()
+            assertIs<MaxShowResult.Dismissed>(next.await())
+            assertEquals(1, rewards.size)
+            assertFalse(engine.presentationBusy)
+            ad.close()
+        } finally {
+            // Never let an unexpectedly stuck presentation keep the test scheduler running.
+            engine.scope.cancel()
+        }
+    }
+
+    @Test fun elapsedGraceRejectsCallbacksEvenIfMainThreadCleanupIsDelayed() = runTest {
+        val platform = FakePlatform()
+        val clock = TestTimeSource()
+        val engine = MaxEngine({ platform }, StandardTestDispatcher(testScheduler), clock)
+        val start = async { engine.initialize(config) }
+        runCurrent()
+        platform.ready()
+        start.await()
+        val ad = engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) {}
+        val req = async { ad.load() }
+        runCurrent()
+        val original = platform.drivers.single()
+        original.loaded()
+        req.await()
+        var payments = 0
+        val subscription = engine.addRevenueListener { payments++ }
+        var rewards = 0
+        val shown = async { ad.show(MaxFullScreenShowOptions()) { rewards++ } }
+        runCurrent()
+        original.dismiss()
+        shown.await()
+        // Elapsed time advances independently from the dispatcher's delay queue.
+        clock += 35.seconds
+        original.reward()
+        original.pay()
+        runCurrent()
+        assertEquals(0, rewards)
+        assertEquals(0, payments)
+        assertTrue(original.closed)
+        subscription.close()
+        ad.close()
+    }
+
+    @Test fun cancelledRevenueSubscriptionHandoffCannotLeaveAnOrphanListener() = runTest {
+        val engine = readyEngine(FakePlatform())
+        var payments = 0
+        val registration = async(start = CoroutineStart.UNDISPATCHED) {
+            engine.addRevenueListener { payments++ }
+        }
+        engine.scope.launch { registration.cancel() }
+        runCurrent()
+        assertTrue(registration.isCancelled)
+        val live = engine.addRevenueListener { payments++ }
+        engine.emit(MaxAdEvent.Paid("slot", info, MaxAdValue(1, MaxRevenuePrecision.Exact)))
+        assertEquals(1, payments)
+        live.close()
+    }
+
+    @Test fun revenueListenerClosesInACancelledOwnersFinallyBlock() = runTest {
+        val engine = readyEngine(FakePlatform())
+        var payments = 0
+        val event = MaxAdEvent.Paid("slot", info, MaxAdValue(1, MaxRevenuePrecision.Exact))
+        val collector = launch {
+            val sub = engine.addRevenueListener { payments++ }
+            try {
+                awaitCancellation()
+            } finally {
+                sub.close()
+            }
+        }
+        runCurrent()
+        engine.emit(event)
+        assertEquals(1, payments)
+        collector.cancelAndJoin()
+        engine.emit(event)
+        assertEquals(1, payments)
+    }
+
+    @Test fun cancelledAppOpenWaitersStillStartCooldownAtNativeDismissal() = runTest {
+        for (coldStart in listOf(false, true)) {
+            val platform = FakePlatform()
+            val engine = readyEngine(platform)
+            val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy(reloadAfterDisplay = true)) {}
+            val coordinator = MaxAppOpenCoordinator(ad, MaxAppOpenPolicy(minimumBackground = 0.seconds))
+            val load = async { ad.load() }
+            runCurrent()
+            val original = platform.drivers.single()
+            original.loaded()
+            load.await()
+            if (!coldStart) coordinator.onBackground()
+            val waiter = async {
+                if (coldStart) coordinator.showAtColdStart { true } else coordinator.showOnReturn { true }
+            }
+            runCurrent()
+            waiter.cancelAndJoin()
+            assertTrue(engine.presentationBusy)
+            assertFalse(original.closed)
+            coordinator.onBackground()
+            assertIs<MaxAppOpenReturn.AnotherAdShowing>(coordinator.evaluateReturn { true })
+            original.dismiss()
+            runCurrent()
+            assertFalse(engine.presentationBusy)
+            assertEquals(2, platform.drivers.size)
+            val fresh = platform.drivers.last()
+            fresh.loaded()
+            runCurrent()
+            coordinator.onBackground()
+            val next = async { coordinator.evaluateReturn { true } }
+            runCurrent()
+            if (engine.presentationBusy) fresh.dismiss()
+            assertIs<MaxAppOpenReturn.CoolingDown>(next.await())
+            assertEquals(null, fresh.showOptions)
+            ad.close()
+        }
+    }
+
+    @Test fun cancelledAppOpenWaiterDoesNotStartCooldownOnDisplayFailure() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val coordinator = MaxAppOpenCoordinator(ad, MaxAppOpenPolicy(minimumBackground = 0.seconds))
+        val load = async { ad.load() }
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        load.await()
+        val waiter = async { coordinator.showAtColdStart { true } }
+        runCurrent()
+        waiter.cancelAndJoin()
+        driver.displayFailed()
+        runCurrent()
+        coordinator.onBackground()
+        assertIs<MaxAppOpenReturn.NoAdLoaded>(coordinator.evaluateReturn { true })
+        ad.close()
+    }
+
+    @Test fun cancelledWarmPresentationPreloadIsNotRestartedOnReturn() = runTest {
+        checkWarmReload(cancel = true)
+    }
+
+    @Test fun failedWarmPresentationDoesNotTriggerAnAutomaticLoad() = runTest {
+        checkWarmReload(fail = true)
+    }
+
+    @Test fun successfulWarmPresentationStillRefillsOnReturn() = runTest {
+        checkWarmReload()
+    }
+
+    @Test fun warmReturnPreservesExplicitParametersWithOnlyOneRefillOwner() = runTest {
+        for (controllerRefills in listOf(false, true)) {
+            val platform = FakePlatform()
+            val engine = readyEngine(platform)
+            val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy(reloadAfterDisplay = controllerRefills)) {}
+            val request = MaxFullScreenRequest(
+                networkExtras = mapOf("placement" to "warm"),
+                localExtras = mapOf("section" to MaxLocalExtra.Text("store")),
+            )
+            val coordinator = MaxAppOpenCoordinator(ad, MaxAppOpenPolicy(minimumBackground = 0.seconds))
+            platform.foreground.value = true
+            coordinator.start(backgroundScope, MaxAppOpenLifecycleOptions(preloadOnStart = false)) { true }
+            val initial = async { ad.load(request) }
+            runCurrent()
+            val original = platform.drivers.single()
+            original.loaded()
+            initial.await()
+            platform.foreground.value = false
+            runCurrent()
+            platform.foreground.value = true
+            runCurrent()
+            assertIs<MaxLoadState.Showing>(ad.state.value)
+            original.dismiss()
+            runCurrent()
+            assertEquals(2, platform.drivers.size)
+            platform.drivers.last().loaded()
+            runCurrent()
+            assertEquals(2, platform.drivers.size)
+            assertEquals(request.networkExtras, platform.driverPlacements.last().networkExtras)
+            assertEquals(request.localExtras, platform.driverPlacements.last().localExtras)
+            assertIs<MaxLoadState.Ready>(ad.state.value)
+
+            engine.updatePublisherId("other")
+            platform.foreground.value = false
+            runCurrent()
+            platform.foreground.value = true
+            runCurrent()
+            assertEquals(3, platform.drivers.size)
+            assertTrue(platform.driverPlacements.last().networkExtras.isEmpty())
+            assertTrue(platform.driverPlacements.last().localExtras.isEmpty())
+            coordinator.stop()
+            ad.close()
+        }
+    }
+
+    private suspend fun TestScope.checkWarmReload(cancel: Boolean = false, fail: Boolean = false) {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val coordinator = MaxAppOpenCoordinator(ad, MaxAppOpenPolicy(minimumBackground = 0.seconds))
+        coordinator.start(backgroundScope) { true }
+        platform.foreground.value = true
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        runCurrent()
+        platform.foreground.value = false
+        runCurrent()
+        platform.foreground.value = true
+        runCurrent()
+        assertIs<MaxLoadState.Showing>(ad.state.value)
+        if (cancel) ad.cancelPreload()
+        if (fail) driver.displayFailed() else driver.dismiss()
+        runCurrent()
+        assertEquals(if (cancel || fail) 1 else 2, platform.drivers.size)
+        assertFalse(engine.presentationBusy)
+        coordinator.stop()
+        ad.close()
+    }
+
+    @Test fun resolvedSystemTrackingStatusReleasesExpiredPromptWithoutACallback() = runTest {
+        val platform = FakePlatform().apply { tracking = MaxTrackingAuthorization.NotDetermined; holdTracking = true }
+        val engine = readyEngine(platform)
+        assertEquals(MaxTrackingAuthorization.NotDetermined, engine.requestTrackingAuthorization())
+        val late = checkNotNull(platform.trackingCallback)
+        assertTrue(engine.presentationBusy)
+        platform.tracking = MaxTrackingAuthorization.Denied
+        assertFalse(engine.presentationBusy)
+        platform.holdForm = true
+        val form = async { engine.showPrivacyOptions() }
+        runCurrent()
+        late(MaxTrackingAuthorization.Denied)
+        runCurrent()
+        assertTrue(engine.presentationBusy)
+        checkNotNull(platform.formCallback)(null)
+        form.await()
+        assertFalse(engine.presentationBusy)
+    }
+
+    @Test fun pooledLateRewardsStayBoundToEachTransactionAfterClose() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val units = listOf(placement, placement.copy(adUnitIds = MaxAdUnitIds("other", "other-ios")))
+        val pool = MaxFullScreenPool(units.map { engine.fullScreen(MaxFormat.Rewarded, it, MaxPreloadPolicy()) {} })
+        val preload = async { pool.preload() }
+        runCurrent()
+        platform.drivers.forEach { it.loaded() }
+        val loaded = preload.await().map { checkNotNull(assertIs<MaxLoadState.Ready>(it).ad.instanceId) }
+        val paid = mutableListOf<Long>()
+        val subscription = engine.addRevenueListener { paid += checkNotNull(it.ad.instanceId) }
+        val grants = mutableListOf<Pair<String, Long>>()
+        platform.drivers.forEachIndexed { index, driver ->
+            val transaction = "order-$index"
+            val show = async {
+                pool.show(MaxFullScreenShowOptions(customData = transaction)) { grants += transaction to it.amount }
+            }
+            runCurrent()
+            assertEquals(transaction, driver.showOptions?.customData)
+            driver.dismiss()
+            assertEquals(null, assertIs<MaxShowResult.Dismissed>(show.await()).reward)
+        }
+        pool.close()
+        val (first, second) = platform.drivers
+        first.pay()
+        second.reward()
+        first.pay()
+        second.reward()
+        runCurrent()
+        assertFalse(first.closed)
+        assertFalse(second.closed)
+        second.pay()
+        first.reward()
+        first.reward()
+        second.pay()
+        runCurrent()
+        assertEquals(listOf("order-1" to 2L, "order-0" to 2L), grants)
+        assertEquals(loaded, paid)
+        assertTrue(platform.drivers.all { it.closed })
+        subscription.close()
+    }
+
+    @Test fun identicalCreativesHaveDistinctRevenueIdentityAcrossAccounts() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+        val paid = mutableListOf<Long?>()
+        val subscription = engine.addRevenueListener { paid += it.ad.instanceId }
+        val loaded = mutableListOf<Long>()
+        repeat(2) { index ->
+            engine.updatePublisherId("account-$index")
+            val load = async { ad.load() }
+            runCurrent()
+            val driver = platform.drivers.last()
+            driver.loaded()
+            val id = checkNotNull(assertIs<MaxLoadState.Ready>(load.await()).ad.instanceId)
+            loaded += id
+            val show = async { ad.show() }
+            runCurrent()
+            driver.dismiss()
+            assertEquals(id, assertIs<MaxShowResult.Dismissed>(show.await()).ad.instanceId)
+        }
+        ad.close()
+        platform.drivers.asReversed().forEach { it.pay() }
+        runCurrent()
+        assertEquals(2, loaded.distinct().size)
+        assertEquals(loaded.reversed(), paid.toList())
+        subscription.close()
+    }
+
+    @Test fun initializationWaitsForPrivacyChoiceEvenAfterSuccessfulRefresh() = runTest {
+        for (allowed in listOf(true, false)) {
+            val platform = FakePlatform().apply { consentAllowed = true }
+            val engine = engine(platform)
+            val consent = MaxConsentConfiguration()
+            engine.refreshConsent(consent, true)
+            platform.holdForm = true
+            val privacy = async { engine.showPrivacyOptions() }
+            runCurrent()
+            val startup = async { engine.initialize(config.copy(consent = consent)) }
+            runCurrent()
+            assertEquals(0, platform.starts)
+            assertFalse(startup.isCompleted)
+            platform.consentAllowed = allowed
+            checkNotNull(platform.formCallback)(null)
+            privacy.await()
+            runCurrent()
+            assertEquals(2, platform.formShows)
+            assertEquals(1, platform.updates)
+            if (allowed) {
+                assertEquals(1, platform.starts)
+                platform.ready()
+                assertIs<MaxInitializationState.Ready>(startup.await())
+            } else {
+                assertEquals(0, platform.starts)
+                assertEquals(MaxAdErrorKind.Consent, assertIs<MaxInitializationState.Failed>(startup.await()).error.kind)
+            }
+        }
+    }
+
+    @Test fun privacyFormOpenedDuringHookDelaysNativeHandoff() = runTest {
+        val platform = FakePlatform().apply { consentAllowed = true }
+        val engine = engine(platform)
+        val gate = CompletableDeferred<Unit>()
+        val options = MaxStartupOptions(suspendingInitializationHooks = listOf(
+            MaxSuspendingInitializationHook { phase, _ -> if (phase == MaxInitializationPhase.BeforeSdk) gate.await() },
+        ))
+        val startup = async { engine.initialize(config.copy(consent = MaxConsentConfiguration()), options) }
+        runCurrent()
+        platform.holdForm = true
+        val privacy = async { engine.showPrivacyOptions() }
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(0, platform.starts)
+        platform.consentAllowed = false
+        checkNotNull(platform.formCallback)(null)
+        privacy.await()
+        assertIs<MaxInitializationState.Failed>(startup.await())
+        assertEquals(0, platform.starts)
+    }
+
+    @Test fun trackingCallerTimeoutKeepsUiExclusiveUntilNativeCompletion() = runTest {
+        val platform = FakePlatform().apply { tracking = MaxTrackingAuthorization.NotDetermined; holdTracking = true }
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+        val load = async { ad.load() }
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        load.await()
+        val tracking = async { engine.requestTrackingAuthorization() }
+        runCurrent()
+        advanceTimeBy(61.seconds)
+        assertEquals(MaxTrackingAuthorization.NotDetermined, tracking.await())
+        assertTrue(engine.presentationBusy)
+        assertEquals(MaxAdErrorKind.Busy, assertIs<MaxShowResult.Unavailable>(ad.show(1.seconds)).error.kind)
+        assertEquals(MaxAdErrorKind.Busy, engine.showPrivacyOptions().error?.kind)
+        assertEquals(MaxTrackingAuthorization.NotDetermined, engine.requestTrackingAuthorization())
+        assertEquals(1, platform.trackingPrompts)
+        checkNotNull(platform.trackingCallback)(MaxTrackingAuthorization.Denied)
+        runCurrent()
+        assertFalse(engine.presentationBusy)
+        ad.close()
+    }
+
+    @Test fun appOpenReleasesRefillObserverWhenHostFlowEnds() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val coordinator = MaxAppOpenCoordinator(ad)
+        val lifecycle = coordinator.start(backgroundScope, flowOf(true)) { true }
+        runCurrent()
+        platform.drivers.single().loaded()
+        runCurrent()
+        assertTrue(lifecycle.isCompleted)
+        assertFalse(lifecycle.isCancelled)
+        ad.close()
+    }
+
+    @Test fun appOpenRefillsAfterPrivacyFormBeforeFirstWarmReturn() = runTest {
+        val platform = FakePlatform().apply {
+            holdConsent = true
+            consentAllowed = true
+            holdForm = true
+            foreground.value = true
+        }
+        val engine = engine(platform)
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val coordinator = MaxAppOpenCoordinator(ad, MaxAppOpenPolicy(minimumBackground = 0.seconds))
+        coordinator.start(backgroundScope) { true }
+        val startup = async {
+            engine.initialize(config.copy(consent = MaxConsentConfiguration()), MaxStartupOptions(startFromStoredConsent = true))
+        }
+        runCurrent()
+        platform.ready()
+        startup.await()
+        runCurrent()
+        val cached = platform.drivers.single()
+        cached.loaded()
+        runCurrent()
+        checkNotNull(platform.deferredConsent)(null)
+        runCurrent()
+        assertTrue(cached.closed)
+        assertFalse(engine.canLoad)
+        checkNotNull(platform.formCallback)(null)
+        runCurrent()
+        assertTrue(engine.canLoad)
+        assertEquals(2, platform.drivers.size)
+        val replacement = platform.drivers.last()
+        replacement.loaded()
+        runCurrent()
+        assertIs<MaxLoadState.Ready>(ad.state.value)
+        platform.foreground.value = false
+        runCurrent()
+        platform.foreground.value = true
+        runCurrent()
+        assertIs<MaxLoadState.Showing>(ad.state.value)
+        replacement.dismiss()
+        runCurrent()
+        coordinator.stop()
+        ad.close()
+    }
+
     @Test
     fun initializesOnceAndRejectsAConflictingConfiguration() = runTest {
         val platform = FakePlatform()
@@ -193,7 +909,9 @@ class MaxEngineTest {
         val replacement = info.copy(creativeId = "new-creative")
         driver.reloadExpired(replacement)
         runCurrent()
-        assertEquals(MaxLoadState.Ready(replacement), ad.state.value)
+        val current = assertIs<MaxLoadState.Ready>(ad.state.value).ad
+        assertEquals(replacement, current.copy(instanceId = null))
+        assertTrue(current.instanceId != null && current.instanceId != assertIs<MaxLoadState.Ready>(loading.await()).ad.instanceId)
         assertEquals(1, events.filterIsInstance<MaxAdEvent.Expired>().size)
 
         driver.pay()
@@ -208,6 +926,7 @@ class MaxEngineTest {
         driver.pay()
         runCurrent()
         assertEquals(1, delivered.size)
+        assertEquals(current.instanceId, delivered.single().ad.instanceId)
         listener.close()
         engine.emit(delivered.single())
         assertEquals(1, delivered.size)
@@ -527,7 +1246,7 @@ class MaxEngineTest {
         runCurrent()
         val finished = stream.filterIsInstance<MaxLoadTelemetry.Finished>()
         assertEquals("other-android", finished.single { it.result == MaxLoadResult.Loaded }.request.adUnitId)
-        assertEquals(info, finished.single { it.result == MaxLoadResult.Loaded }.ad)
+        assertEquals(info, finished.single { it.result == MaxLoadResult.Loaded }.ad?.copy(instanceId = null))
         assertTrue(finished.any { it.result == MaxLoadResult.Cancelled })
         pool.close()
     }
@@ -866,6 +1585,7 @@ class MaxEngineTest {
             runCurrent()
             if (nativeCallback) driver.displayFailed()
             assertIs<MaxShowResult.Unavailable>(showing.await())
+            assertTrue(driver.closed)
             advanceTimeBy(30.seconds)
             runCurrent()
             assertEquals(1, platform.drivers.size)
@@ -1076,7 +1796,7 @@ class MaxEngineTest {
         engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) {}.close()
     }
 
-    @Test fun openControllerRetiresLateCallbacksOnlyOnLoadAfterGrace() = runTest {
+    @Test fun openControllerRetiresLateCallbacksEvenWithoutAnotherLoad() = runTest {
         for (actionAfterGrace in listOf("none", "load", "close")) {
             val platform = FakePlatform()
             val grants = mutableListOf<MaxReward>()
@@ -1092,7 +1812,7 @@ class MaxEngineTest {
             show.await()
             advanceTimeBy(31.seconds)
             runCurrent()
-            assertFalse(old.closed)
+            assertTrue(old.closed)
             if (actionAfterGrace == "load") {
                 val next = async { ad.load() }
                 runCurrent()
@@ -1108,7 +1828,7 @@ class MaxEngineTest {
             old.reward()
             old.pay()
             runCurrent()
-            assertEquals(if (actionAfterGrace == "none") 1 else 0, grants.size)
+            assertTrue(grants.isEmpty())
             assertTrue(old.closed)
             ad.close()
         }
@@ -1255,6 +1975,24 @@ class MaxEngineTest {
         assertIs<MaxInitializationState.Ready>(startup.await())
     }
 
+    @Test fun simultaneousInfoTimeoutAndCallbackCannotOpenAnUnownedForm() = runTest {
+        val platform = FakePlatform().apply { holdConsent = true; holdForm = true }
+        val engine = engine(platform)
+        // Put the native callback ahead of the watchdog, with its main-thread handler behind it.
+        launch {
+            delay(MaxCallbackTimeouts.consentInfo)
+            checkNotNull(platform.deferredConsent)(null)
+        }
+        val request = async { engine.refreshConsent(MaxConsentConfiguration(), true) }
+        runCurrent()
+        advanceTimeBy(MaxCallbackTimeouts.consentInfo)
+        runCurrent()
+        assertTrue(request.isCompleted)
+        assertEquals(MaxAdErrorKind.Timeout, request.await().error?.kind)
+        assertEquals(0, platform.formShows)
+        assertFalse(engine.presentationBusy)
+    }
+
     @Test fun timedOutConsentInfoCannotPresentButStillReconcilesRevocation() = runTest {
         val platform = FakePlatform().apply { consentAllowed = true; holdConsent = true }
         val engine = engine(platform)
@@ -1362,18 +2100,24 @@ class MaxEngineTest {
         assertEquals(2, platform.formShows)
     }
 
-    @Test fun abandonedFormBackstopCannotReleaseANewerFormFromItsLateCallback() = runTest {
-        val platform = FakePlatform().apply { holdForm = true }
-        val engine = engine(platform)
+    @Test fun cancelledPrivacyOptionsCannotRestoreLoadPermissionWithoutDismissal() = runTest {
+        val platform = FakePlatform().apply { holdForm = true; consentAllowed = true }
+        val engine = readyEngine(platform)
         val first = async { engine.showPrivacyOptions() }
         runCurrent()
         val oldCallback = checkNotNull(platform.formCallback)
         advanceTimeBy(100.seconds)
-        first.cancel()
+        first.cancelAndJoin()
+        advanceTimeBy(201.seconds)
         runCurrent()
-        advanceTimeBy(200.seconds)
+        assertTrue(engine.presentationBusy)
+        assertFalse(engine.canLoad)
+        assertEquals(MaxAdErrorKind.Busy, engine.showPrivacyOptions().error?.kind)
+        oldCallback(null)
         runCurrent()
-        assertEquals(MaxAdErrorKind.Timeout, engine.consent.value.error?.kind)
+        assertFalse(engine.presentationBusy)
+        assertTrue(engine.canLoad)
+
         val second = async { engine.showPrivacyOptions() }
         runCurrent()
         oldCallback(null)
@@ -1382,6 +2126,90 @@ class MaxEngineTest {
         assertFalse(second.isCompleted)
         checkNotNull(platform.formCallback)(null)
         second.await()
+    }
+
+    @Test fun directUmpKeepsPresentationExclusiveUntilTheCancelledFormReportsItsChoice() = runTest {
+        val platform = FakePlatform().apply { consentAllowed = true }
+        val engine = engine(platform)
+        val start = async { engine.initialize(config.copy(consent = MaxConsentConfiguration())) }
+        runCurrent()
+        platform.ready()
+        assertIs<MaxInitializationState.Ready>(start.await())
+        platform.holdForm = true
+        val first = async { engine.showPrivacyOptions() }
+        runCurrent()
+        assertTrue(engine.presentationBusy)
+        assertFalse(engine.canLoad)
+        first.cancelAndJoin()
+        advanceTimeBy(301.seconds)
+        runCurrent()
+        assertTrue(engine.presentationBusy)
+        assertFalse(engine.canLoad)
+        platform.consentAllowed = false
+        checkNotNull(platform.formCallback)(null)
+        runCurrent()
+        assertFalse(engine.presentationBusy)
+        assertFalse(engine.canLoad)
+    }
+
+    @Test fun managedStartupRechecksHostAfterSuspendingHookAndCanRetry() = runTest {
+        val platform = FakePlatform()
+        val engine = engine(platform)
+        val gate = CompletableDeferred<Unit>()
+        val options = MaxStartupOptions(
+            managedConsent = MaxManagedConsent("https://example.com/privacy"),
+            suspendingInitializationHooks = listOf(MaxSuspendingInitializationHook { phase, _ ->
+                if (phase == MaxInitializationPhase.BeforeSdk) gate.await()
+            }),
+        )
+        val start = backgroundScope.async { engine.initialize(config, options) }
+        runCurrent()
+        platform.host = false
+        gate.complete(Unit)
+        advanceTimeBy(3.seconds)
+        runCurrent()
+        assertEquals(0, platform.starts)
+        assertTrue(start.isCompleted)
+        assertEquals(MaxAdErrorKind.NoHost, assertIs<MaxInitializationState.Failed>(start.await()).error.kind)
+        assertFalse(engine.presentationBusy)
+        platform.host = true
+        val retry = async { engine.initialize(config, options) }
+        runCurrent()
+        platform.ready()
+        assertIs<MaxInitializationState.Ready>(retry.await())
+        assertEquals(1, platform.starts)
+    }
+
+    @Test fun cancellingAllTrackingWaitersBeforeForegroundDoesNotLaunchAPrompt() = runTest {
+        val platform = FakePlatform().apply {
+            host = false
+            tracking = MaxTrackingAuthorization.NotDetermined
+            holdTracking = true
+        }
+        val engine = engine(platform)
+        val waiter = async { engine.requestTrackingAuthorization() }
+        runCurrent()
+        assertTrue(engine.presentationBusy)
+        waiter.cancelAndJoin()
+        runCurrent()
+        platform.host = true
+        advanceTimeBy(1.seconds)
+        runCurrent()
+        assertEquals(0, platform.trackingPrompts)
+        assertFalse(engine.presentationBusy)
+
+        platform.host = false
+        val first = async { engine.requestTrackingAuthorization() }
+        val second = async { engine.requestTrackingAuthorization() }
+        runCurrent()
+        first.cancelAndJoin()
+        platform.host = true
+        advanceTimeBy(100.milliseconds)
+        runCurrent()
+        assertEquals(1, platform.trackingPrompts)
+        checkNotNull(platform.trackingCallback)(MaxTrackingAuthorization.Denied)
+        assertEquals(MaxTrackingAuthorization.Denied, second.await())
+        assertFalse(engine.presentationBusy)
     }
 
     @Test fun consentWaitsBrieflyForAHostAndCanRetryAfterNoHost() = runTest {
@@ -1478,9 +2306,226 @@ class MaxEngineTest {
         assertEquals(1, platform.trackingPrompts)
     }
 
-    private class FakePlatform(private val resolveUnit: (MaxAdUnitIds) -> String = MaxAdUnitIds::requireAndroid) : MaxPlatform {
+    @Test fun cancelledRefillAndPublisherChangeKeepTheOriginalDelivery() = runTest {
+        for (changePublisher in listOf(false, true)) {
+            val platform = FakePlatform()
+            val engine = readyEngine(platform)
+            val events = mutableListOf<MaxAdEvent>()
+            val grants = mutableListOf<String>()
+            val revenue = mutableListOf<MaxAdEvent.Paid>()
+            val subscription = engine.addRevenueListener(revenue::add)
+            val ad = engine.fullScreen(MaxFormat.Rewarded, placement,
+                MaxPreloadPolicy(reloadAfterDisplay = true), onEvent = events::add)
+            val load = async { ad.load() }
+            runCurrent()
+            val first = platform.drivers.single()
+            first.loaded()
+            load.await()
+            val show = async { ad.show(MaxFullScreenShowOptions()) { grants += "original" } }
+            runCurrent()
+            first.dismiss()
+            show.await()
+            advanceTimeBy(100)
+            assertEquals(2, platform.drivers.size)
+            if (changePublisher) engine.updatePublisherId("new-account") else ad.cancelPreload()
+            assertTrue(platform.drivers.last().closed)
+            assertFalse(first.closed)
+            repeat(2) {
+                first.reward()
+                first.pay()
+            }
+            runCurrent()
+            assertEquals(listOf("original"), grants)
+            assertEquals(1, revenue.size)
+            assertEquals(1, events.filterIsInstance<MaxAdEvent.RewardEarned>().size)
+            assertTrue(first.closed)
+            subscription.close()
+            ad.close()
+        }
+    }
+
+    @Test fun revenueListenerSurvivesSlowDiagnosticsAndThrowingListener() = runTest {
+        val engine = readyEngine(FakePlatform())
+        val hold = CompletableDeferred<Unit>()
+        val received = mutableListOf<MaxAdEvent>()
+        backgroundScope.launch {
+            engine.events.collect {
+                received.add(it)
+                hold.await()
+            }
+        }
+        val broken = engine.addRevenueListener { error("listener failed") }
+        val paid = mutableListOf<MaxAdEvent.Paid>()
+        val listener = engine.addRevenueListener(paid::add)
+        runCurrent()
+        engine.emit(MaxAdEvent.Loaded("slot", info))
+        runCurrent()
+        repeat(64) { engine.emit(MaxAdEvent.Loaded("slot", info)) }
+        engine.emit(MaxAdEvent.Paid("slot", info, MaxAdValue(1, MaxRevenuePrecision.Exact)))
+        assertEquals(1, paid.size)
+        hold.complete(Unit)
+        runCurrent()
+        assertEquals(paid.single(), received.filterIsInstance<MaxAdEvent.Paid>().single())
+        broken.close()
+        listener.close()
+    }
+
+    @Test fun synchronousStartFailureCanRetryWithCorrectedConfiguration() = runTest {
+        val platform = FakePlatform().apply { rejectStart = true }
+        val engine = engine(platform)
+        assertEquals(MaxAdErrorKind.Configuration, assertIs<MaxInitializationState.Failed>(engine.initialize(config)).error.kind)
+        platform.rejectStart = false
+        val retry = async { engine.initialize(config.copy(sdkKey = "corrected")) }
+        runCurrent()
+        assertEquals(2, platform.starts)
+        platform.ready()
+        assertIs<MaxInitializationState.Ready>(retry.await())
+    }
+
+    @Test fun privacyFormsAndTrackingExcludeFullScreenInBothDirections() = runTest {
+        val platform = FakePlatform().apply {
+            consentAllowed = true
+            holdTracking = true
+            tracking = MaxTrackingAuthorization.NotDetermined
+        }
+        val engine = engine(platform)
+        val startup = async { engine.initialize(config.copy(consent = MaxConsentConfiguration())) }
+        runCurrent()
+        platform.ready()
+        assertIs<MaxInitializationState.Ready>(startup.await())
+        val initialForms = platform.formShows
+        platform.holdForm = true
+        val ad = engine.fullScreen(MaxFormat.AppOpen, placement, MaxPreloadPolicy()) {}
+        val load = async { ad.load() }
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        load.await()
+        val privacy = async { engine.showPrivacyOptions() }
+        runCurrent()
+        assertFalse(engine.canLoad)
+        assertEquals(MaxAdErrorKind.Busy, assertIs<MaxShowResult.Unavailable>(ad.show(1.seconds)).error.kind)
+        assertEquals(null, driver.showOptions)
+        engine.requestTrackingAuthorization()
+        assertEquals(0, platform.trackingPrompts)
+        checkNotNull(platform.formCallback)(null)
+        privacy.await()
+        assertTrue(engine.canLoad)
+        val reload = async { ad.load() }
+        runCurrent()
+        val current = platform.drivers.last()
+        current.loaded()
+        reload.await()
+        val tracking = async { engine.requestTrackingAuthorization() }
+        runCurrent()
+        assertEquals(MaxAdErrorKind.Busy, engine.showPrivacyOptions().error?.kind)
+        assertEquals(MaxAdErrorKind.Busy, assertIs<MaxShowResult.Unavailable>(ad.show(1.seconds)).error.kind)
+        checkNotNull(platform.trackingCallback)(MaxTrackingAuthorization.NotDetermined)
+        tracking.await()
+        val show = async { ad.show() }
+        runCurrent()
+        assertEquals(MaxAdErrorKind.Busy, engine.showPrivacyOptions().error?.kind)
+        assertEquals(MaxAdErrorKind.Busy, engine.refreshConsent(MaxConsentConfiguration(), true).error?.kind)
+        engine.requestTrackingAuthorization()
+        assertEquals(initialForms + 1, platform.formShows)
+        assertEquals(1, platform.trackingPrompts)
+        current.dismiss()
+        show.await()
+        ad.close()
+    }
+
+    @Test fun cancelledConsentCallerCannotReleaseThePresentationSlotEarly() = runTest {
+        val platform = FakePlatform().apply { consentAllowed = true }
+        val engine = readyEngine(platform)
+        platform.holdForm = true
+        val form = async { engine.refreshConsent(MaxConsentConfiguration(), present = true) }
+        runCurrent()
+        form.cancel()
+        runCurrent()
+        assertTrue(engine.presentationBusy)
+        assertFalse(engine.canLoad)
+        checkNotNull(platform.formCallback)(null)
+        runCurrent()
+        assertFalse(engine.presentationBusy)
+        assertTrue(engine.canLoad)
+    }
+
+    @Test fun managedConsentReservesUiUntilTheNativeCallback() = runTest {
+        val platform = FakePlatform().apply { tracking = MaxTrackingAuthorization.NotDetermined }
+        val engine = engine(platform)
+        val startup = async {
+            engine.initialize(config, MaxStartupOptions(managedConsent = MaxManagedConsent("https://example.com/privacy")))
+        }
+        runCurrent()
+        assertEquals(MaxAdErrorKind.Busy, engine.showPrivacyOptions().error?.kind)
+        engine.requestTrackingAuthorization()
+        assertEquals(0, platform.trackingPrompts)
+        platform.ready()
+        assertIs<MaxInitializationState.Ready>(startup.await())
+        engine.requestTrackingAuthorization()
+        assertEquals(1, platform.trackingPrompts)
+        assertFalse(engine.presentationBusy)
+    }
+
+    @Test fun missingOrTransientNativeStateCannotUnlockAnActivePresentation() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val ad = engine.fullScreen(MaxFormat.Interstitial, placement, MaxPreloadPolicy()) {}
+        val load = async { ad.load() }
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        load.await()
+        val showing = async { ad.show() }
+        runCurrent()
+        advanceTimeBy(125.seconds)
+        assertTrue(engine.presentationBusy)
+        driver.isShowing = false
+        advanceTimeBy(6.seconds)
+        driver.isShowing = true
+        advanceTimeBy(3.seconds)
+        assertFalse(showing.isCompleted)
+        assertTrue(engine.presentationBusy)
+        driver.dismiss()
+        assertIs<MaxShowResult.Dismissed>(showing.await())
+        assertFalse(engine.presentationBusy)
+        ad.close()
+    }
+
+    @Test fun missingDismissalRecoversOnlyAfterNativePresentationEnds() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        val events = mutableListOf<MaxAdEvent>()
+        val ad = engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy(), onEvent = events::add)
+        val load = async { ad.load() }
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        load.await()
+        driver.isShowing = true
+        assertEquals(MaxAdErrorKind.Timeout, assertIs<MaxShowResult.Unavailable>(ad.show(2.seconds)).error.kind)
+        ad.close()
+        advanceTimeBy(180.seconds)
+        assertTrue(engine.showing === ad)
+        driver.isShowing = false
+        advanceTimeBy(15.seconds)
+        runCurrent()
+        assertEquals(null, engine.showing)
+        assertEquals(MaxLoadState.Closed, ad.state.value)
+        driver.reward()
+        driver.pay()
+        driver.dismiss()
+        runCurrent()
+        assertEquals(1, events.filterIsInstance<MaxAdEvent.RewardEarned>().size)
+        assertEquals(1, events.filterIsInstance<MaxAdEvent.Paid>().size)
+        assertTrue(events.none { it is MaxAdEvent.Dismissed })
+        assertEquals(MaxAdErrorKind.Timeout, events.filterIsInstance<MaxAdEvent.DisplayFailed>().single().error.kind)
+    }
+
+    internal class FakePlatform(private val resolveUnit: (MaxAdUnitIds) -> String = MaxAdUnitIds::requireAndroid) : MaxPlatform {
         override val foreground = MutableStateFlow(false)
         var starts = 0
+        var rejectStart = false
         var updates = 0
         var deferredConsent: ((MaxAdError?) -> Unit)? = null
         var holdConsent = false
@@ -1501,6 +2546,9 @@ class MaxEngineTest {
         var host = true
         var consentAllowed = false
         var privacyApplied = false
+        var lastHasConsent: Boolean? = null
+        var lastDoNotSell: Boolean? = null
+        var failAfterPrivacyWrite = false
         var audioMuted = false
         val muted: Boolean get() = audioMuted
         var consentValidationError: MaxAdError? = null
@@ -1514,6 +2562,7 @@ class MaxEngineTest {
         override fun adUnitId(ids: MaxAdUnitIds) = resolveUnit(ids)
         override fun start(config: MaxConfiguration, options: MaxStartupOptions, onReady: (MaxInitializationState.Ready) -> Unit) {
             starts++
+            check(!rejectStart)
             startupOptions = options
             callback = onReady
         }
@@ -1528,9 +2577,18 @@ class MaxEngineTest {
             completed(null)
         }
         override fun mediatedNetworks(): List<MaxMediatedNetwork> = networks
-        override fun setPublisherId(id: String?) = Unit
+        var nativePublisher: String? = null
+        var rejectPublisher = false
+        override fun setPublisherId(id: String?) {
+            check(!rejectPublisher)
+            nativePublisher = id
+        }
+        override fun privacySnapshot() = MaxPrivacy(lastHasConsent, lastDoNotSell)
         override fun setPrivacy(privacy: MaxPrivacy) {
             privacyApplied = true
+            privacy.hasUserConsent?.let { lastHasConsent = it }
+            check(!failAfterPrivacyWrite)
+            privacy.doNotSell?.let { lastDoNotSell = it }
         }
         override fun setMuted(muted: Boolean) { audioMuted = muted }
         override fun validateConsentConfiguration(config: MaxConsentConfiguration) = consentValidationError
@@ -1564,15 +2622,17 @@ class MaxEngineTest {
         }
     }
 
-    private class FakeDriver(
+    internal class FakeDriver(
         private val id: String,
         private val callback: (MaxAdEvent) -> Unit,
         val reloadExpired: (MaxAdInfo) -> Unit,
     ) : MaxFullScreenDriver {
         private var ready = false
         var closed = false
+        var onClose: (() -> Unit)? = null
+        override var isShowing: Boolean? = null
         override val isReady: Boolean get() = ready
-        override fun load() = Unit
+        override suspend fun load() = Unit
         var showOptions: MaxFullScreenShowOptions? = null
         var canShow = true
         override fun show() = canShow
@@ -1580,7 +2640,10 @@ class MaxEngineTest {
             showOptions = options
             return canShow
         }
-        override fun close() { closed = true }
+        override fun close() {
+            closed = true
+            onClose?.invoke()
+        }
         fun loaded() {
             ready = true
             callback(MaxAdEvent.Loaded(id, info))
@@ -1593,7 +2656,7 @@ class MaxEngineTest {
         fun pay() = callback(MaxAdEvent.Paid(id, info, MaxAdValue(1, MaxRevenuePrecision.Exact)))
     }
 
-    private companion object {
+    internal companion object {
         val config = MaxConfiguration("test-key", consent = MaxConsentConfiguration(MaxConsentMode.AppManaged))
         val placement = MaxPlacement("slot", MaxAdUnitIds("android-unit", "ios-unit"))
         val info = MaxAdInfo("unit", "test network", null, null, null, null)

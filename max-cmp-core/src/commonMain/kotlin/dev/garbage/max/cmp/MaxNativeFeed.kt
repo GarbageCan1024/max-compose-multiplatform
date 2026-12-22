@@ -129,6 +129,7 @@ public class MaxNativeFeedManager internal constructor(
     internal val adPermission: StateFlow<Boolean>,
     internal val inventoryRevision: StateFlow<Long>,
     override val limits: MaxNativeFeedLimits = MaxNativeFeedLimits(),
+    private val changingInventory: () -> Boolean = { false },
     private val inventory: (MaxPlacement, MaxNativePoolPolicy, (MaxAdEvent) -> Unit) -> NativeFeedInventory,
 ) : MaxNativeFeedControls {
     public constructor(maximumAds: Int = 6, maximumConcurrentLoads: Int = 2) :
@@ -137,13 +138,14 @@ public class MaxNativeFeedManager internal constructor(
     public constructor(maximumAds: Int, maximumConcurrentLoads: Int, limits: MaxNativeFeedLimits) : this(
         maximumAds, maximumConcurrentLoads, Dispatchers.Main.immediate,
         CoroutineScope(SupervisorJob() + Dispatchers.Main), MaxAds.canRequestAds, MaxAds.adInventoryRevision,
-        limits, ::PoolFeedInventory,
+        limits, { MaxAds.inventoryChanging }, ::PoolFeedInventory,
     )
 
     init {
         require(maximumAds > 0 && maximumConcurrentLoads in 1..maximumAds)
     }
 
+    internal val allowed: Boolean get() = nativeInventoryAllowed(adPermission, changingInventory())
     private val sessions = linkedSetOf<MaxNativeFeedSession>()
     private val parked = linkedSetOf<MaxNativeFeedSession>()
     private val keyed = linkedMapOf<String, KeyedSession>()
@@ -234,9 +236,13 @@ public class MaxNativeFeedManager internal constructor(
                     val oldest = inactive.keys.firstOrNull() ?: throw MaxNativeFeedCapacityException()
                     park(oldest)
                 }
+                // Late inventory may outlive the screen, but its callback must not.
+                val delivery = SessionDelivery(onEvent)
+                val emit: (MaxAdEvent) -> Unit = { delivery.onEvent?.invoke(it) }
                 MaxNativeFeedSession(
-                    this@MaxNativeFeedManager, placement.feedSnapshot(), taggedPolicy, retention, reuseUnshownAds, onEvent,
-                ) { inventory(it, taggedPolicy, onEvent) }.also {
+                    this@MaxNativeFeedManager, placement.feedSnapshot(), taggedPolicy, retention, reuseUnshownAds,
+                    emit, { delivery.onEvent = null },
+                ) { inventory(it, taggedPolicy, emit) }.also {
                         opened = it
                         sessions.add(it)
                         publish()
@@ -256,26 +262,48 @@ public class MaxNativeFeedManager internal constructor(
         retention: MaxNativeRetentionPolicy,
         reuseUnshownAds: Boolean,
         onEvent: (MaxAdEvent) -> Unit,
-    ): MaxNativeFeedSession = withContext(dispatcher) {
+    ): MaxNativeFeedSession {
         require(key.isNotBlank())
+        require(retention.inactiveAds <= policy.capacity)
         val snapshot = placement.feedSnapshot()
         val taggedPolicy = policy.withContextTag()
-        val previous = keyed[key]
-        if (previous != null && previous.session.status.value == MaxNativeFeedStatus.Parked &&
-            (previous.placement != snapshot || !previous.policy.sameInventoryPolicy(taggedPolicy) ||
-                previous.retention != retention || previous.reuseUnshownAds != reuseUnshownAds)
-        ) previous.session.close()
-        val existing = keyed[key]
-        if (existing != null) {
-            require(existing.placement == snapshot && existing.policy.sameInventoryPolicy(taggedPolicy) &&
-                existing.retention == retention && existing.reuseUnshownAds == reuseUnshownAds)
-            existing.events.onEvent = onEvent
-            existing.session
-        } else {
-            val events = NativeLeaseEvents(onEvent)
-            open(snapshot, taggedPolicy, retention, reuseUnshownAds) { events.onEvent(it) }.also {
-                keyed[key] = KeyedSession(it, snapshot, taggedPolicy, retention, reuseUnshownAds, events)
+        val delivery = SessionDelivery(onEvent)
+        try {
+            val session = withContext(dispatcher) {
+                val previous = keyed[key]
+                if (previous != null &&
+                    (previous.placement != snapshot || !previous.policy.sameInventoryPolicy(taggedPolicy) ||
+                        previous.retention != retention || previous.reuseUnshownAds != reuseUnshownAds)
+                ) {
+                    require(previous.session.canReplace) {
+                        "This Native feed key is still in use with a different configuration. Close its host or use another key."
+                    }
+                    previous.session.close()
+                }
+                val entry = keyed[key] ?: run {
+                    val callbacks = SessionCallbacks()
+                    val created = open(snapshot, taggedPolicy, retention, reuseUnshownAds, callbacks::emit)
+                    KeyedSession(created, snapshot, taggedPolicy, retention, reuseUnshownAds, callbacks)
+                        .also { keyed[key] = it }
+                }
+                delivery.previous = entry.callbacks.latest
+                entry.callbacks.latest = delivery
+                entry.session
             }
+            // Only a successful handoff supersedes all older listeners.
+            delivery.previous = null
+            return session
+        } catch (cancelled: CancellationException) {
+            withContext(NonCancellable + dispatcher) {
+                delivery.cancelled = true
+                val entry = keyed[key] ?: return@withContext
+                if (entry.callbacks.latest !== delivery) return@withContext
+                var fallback = delivery.previous
+                while (fallback?.cancelled == true) fallback = fallback.previous
+                entry.callbacks.latest = fallback
+                if (fallback == null) entry.session.close()
+            }
+            throw cancelled
         }
     }
 
@@ -304,7 +332,16 @@ public class MaxNativeFeedManager internal constructor(
         if (!sessions.remove(session)) return
         parked.add(session)
         session.park()
-        while (parked.size > limits.maxSessions) parked.first().close()
+        // The capacity observer may not run until after this call. Give an already
+        // active waiter the vacant place before trimming the oldest parked handle.
+        if (sessions.size < limits.maxSessions) {
+            parked.firstOrNull { it.awaitingResume }?.setActive(true)
+        }
+        while (parked.size > limits.maxSessions) {
+            val evicted = parked.first()
+            val key = keyed.entries.firstOrNull { it.value.session === evicted }?.key
+            evicted.evict(key)
+        }
         publish()
         schedule()
     }
@@ -312,34 +349,75 @@ public class MaxNativeFeedManager internal constructor(
     internal suspend fun resume(session: MaxNativeFeedSession): Boolean {
         if (session in sessions) return true
         if (session !in parked) return false
-        while (sessions.size >= limits.maxSessions) {
-            val oldest = inactive.keys.firstOrNull() ?: return false
-            park(oldest)
-        }
+        val displaced = if (sessions.size >= limits.maxSessions) {
+            inactive.keys.firstOrNull() ?: return false
+        } else null
+        // Reserve the returning handle before parking its replacement. Trimming the
+        // parked registry must never close the handle we are about to resume.
         parked.remove(session)
         sessions.add(session)
+        if (displaced != null) park(displaced)
         publish()
-        return true
+        return session in sessions
     }
 
-    override suspend fun closeSession(key: String): Unit = withContext(dispatcher) {
+    override suspend fun closeSession(key: String): Unit = dispatcher.nativeCleanup {
         keyed[key]?.session?.close()
     }
 
+    internal fun hasSession(key: String): Boolean = key in keyed
+
     /** Releases current inventory and keeps session handles. The next window update can refill them. */
-    override suspend fun clear(): Unit = withContext(dispatcher) {
+    override suspend fun clear(): Unit = dispatcher.nativeCleanup {
         cancelAbandoned()
         sessions.toList().forEach { it.clearInventory() }
         while (evictReusable()) { /* Drain reusable creatives. */ }
     }
 
-    private data class KeyedSession(
+    internal fun currentDelivery(session: MaxNativeFeedSession): Any? =
+        keyed.values.firstOrNull { it.session === session }?.callbacks?.latest
+
+    internal fun pendingDeliveryCleanup(session: MaxNativeFeedSession): (() -> Unit)? {
+        val callbacks = keyed.values.firstOrNull { it.session === session }?.callbacks ?: return null
+        val pending = callbacks.latest ?: return null
+        if (callbacks.bound === pending) return null
+        return {
+            if (callbacks.latest === pending && callbacks.bound !== pending) {
+                pending.onEvent = null
+                callbacks.latest = callbacks.bound
+            }
+        }
+    }
+
+    internal fun onHostChanged(session: MaxNativeFeedSession, attached: Boolean) {
+        val callbacks = keyed.values.firstOrNull { it.session === session }?.callbacks ?: return
+        // A successor can request this key before the old binding closes. Release
+        // only the callback that was current when that binding was attached.
+        if (attached) callbacks.bound = callbacks.latest
+        else {
+            callbacks.bound?.onEvent = null
+            callbacks.bound = null
+        }
+    }
+
+    private class SessionDelivery(var onEvent: ((MaxAdEvent) -> Unit)?) {
+        var previous: SessionDelivery? = null
+        var cancelled = false
+    }
+
+    private class SessionCallbacks {
+        var latest: SessionDelivery? = null
+        var bound: SessionDelivery? = null
+        fun emit(event: MaxAdEvent) { (bound ?: latest)?.onEvent?.invoke(event) }
+    }
+
+    private class KeyedSession(
         val session: MaxNativeFeedSession,
         val placement: MaxPlacement,
         val policy: MaxNativePoolPolicy,
         val retention: MaxNativeRetentionPolicy,
         val reuseUnshownAds: Boolean,
-        val events: NativeLeaseEvents,
+        val callbacks: SessionCallbacks,
     )
 
     override suspend fun setMemoryPressure(value: MaxNativeMemoryPressure): Unit = withContext(dispatcher) {
@@ -372,7 +450,7 @@ public class MaxNativeFeedManager internal constructor(
     }
 
     internal fun cache(placement: MaxPlacement, policy: MaxNativePoolPolicy, lease: MaxNativeLease): Boolean {
-        if (!reuseState.value || limits.reusableAds == 0 || limits.reusableAdsPerPlacement == 0 || limits.reuseLifetime == Duration.ZERO || !adPermission.value ||
+        if (!reuseState.value || limits.reusableAds == 0 || limits.reusableAdsPerPlacement == 0 || limits.reuseLifetime == Duration.ZERO || !allowed ||
             pressure.value != MaxNativeMemoryPressure.Normal || !lease.reusable || lease.expiredAt(inventoryRevision.value)
         ) return false
         while (reusable.count { it.placement == placement } >= limits.reusableAdsPerPlacement) evictReusable(placement)
@@ -422,7 +500,13 @@ public class MaxNativeFeedManager internal constructor(
         sessions.remove(session)
         parked.remove(session)
         inactive.remove(session)?.cancel()
-        keyed.entries.removeAll { it.value.session === session }
+        keyed.entries.removeAll {
+            val entry = it.value
+            if (entry.session !== session) return@removeAll false
+            entry.callbacks.bound = null
+            entry.callbacks.latest = null
+            true
+        }
         publish()
     }
 
@@ -439,10 +523,10 @@ public class MaxNativeFeedManager internal constructor(
     }
 
     internal fun schedule() {
-        if (scheduling || !scope.isActive || !adPermission.value || pressure.value == MaxNativeMemoryPressure.Critical) return
+        if (scheduling || !scope.isActive || !allowed || pressure.value == MaxNativeMemoryPressure.Critical) return
         scheduling = true
         try {
-            while (scope.isActive && adPermission.value) {
+            while (scope.isActive && allowed && pressure.value != MaxNativeMemoryPressure.Critical) {
                 if (sessions.any { it.tryBorrowForVisible() }) continue
                 val demand = sessions.firstOrNull { it.hasVisibleDemand() }
                 if (demand != null) {
@@ -483,6 +567,7 @@ public class MaxNativeFeedSession internal constructor(
     private val retention: MaxNativeRetentionPolicy,
     private val allowReuse: Boolean,
     private val onEvent: (MaxAdEvent) -> Unit,
+    private val releaseCallback: () -> Unit,
     private val createInventory: (MaxPlacement) -> NativeFeedInventory,
 ) : MaxNativeFeedControl {
     private val reuseUnshownAds: Boolean get() = allowReuse && manager.reuseUnshownAds.value
@@ -496,10 +581,28 @@ public class MaxNativeFeedSession internal constructor(
     private var closed = false
     private val lifecycleState = MutableStateFlow(MaxNativeFeedStatus.Active)
     override val status: StateFlow<MaxNativeFeedStatus> = lifecycleState.asStateFlow()
-    private var hostBinding: MaxNativeFeedBinding? = null
+    private val hosts = NativeHostHandoff(
+        this, manager.dispatcher, accepts = { !closed },
+        pendingCleanup = { manager.pendingDeliveryCleanup(this) },
+        attached = {
+            manager.onHostChanged(this, attached = true)
+            manager.onActivityChanged(this, active)
+        },
+        detached = {
+            manager.onHostChanged(this, attached = false)
+            if (active) setActive(false) else if (!closed) manager.onActivityChanged(this, active = false)
+        },
+    )
+    internal val owner: Any? get() = hosts.current ?: manager.currentDelivery(this)
+    internal val awaitingResume: Boolean
+        get() = active && status.value == MaxNativeFeedStatus.Parked
+    internal val canReplace: Boolean
+        get() = hosts.current == null && (status.value == MaxNativeFeedStatus.Inactive || status.value == MaxNativeFeedStatus.Parked)
     private var loading = false
 
     private var currentAdmission = manager.adPermission.value to manager.inventoryRevision.value
+    private val admitted: Boolean
+        get() = manager.allowed && currentAdmission.first && currentAdmission.second == manager.inventoryRevision.value
     private val admission = manager.scope.launch {
         combine(manager.adPermission, manager.inventoryRevision, ::Pair).collect { admission ->
             if (admission != currentAdmission && !closed) {
@@ -515,7 +618,7 @@ public class MaxNativeFeedSession internal constructor(
 
     private val capacity = manager.scope.launch(manager.dispatcher) {
         manager.state.collect {
-            if (!closed && active && lifecycleState.value == MaxNativeFeedStatus.Parked) {
+            if (awaitingResume) {
                 tryResume()
                 manager.schedule()
             }
@@ -537,22 +640,7 @@ public class MaxNativeFeedSession internal constructor(
     }
 
     /** Gives a new host exclusive control of the window and lifecycle of this session. */
-    override suspend fun attachHost(): MaxNativeFeedBinding = withContext(manager.dispatcher) {
-        val binding = MaxNativeFeedBinding(this@MaxNativeFeedSession, manager.dispatcher, !closed, ::detachHost)
-        if (!closed) {
-            hostBinding?.revoke()
-            hostBinding = binding
-            manager.onActivityChanged(this@MaxNativeFeedSession, active)
-        }
-        binding
-    }
-
-    internal suspend fun detachHost(binding: MaxNativeFeedBinding) {
-        if (hostBinding === binding) {
-            hostBinding = null
-            if (active) setActive(false) else if (!closed) manager.onActivityChanged(this, active = false)
-        }
-    }
+    override suspend fun attachHost(): MaxNativeFeedBinding = hosts.attach()
 
     /** Pausing trims to the inactive retention budget and preserves the last requested window. */
     override suspend fun setActive(active: Boolean): Unit = withContext(manager.dispatcher) {
@@ -585,6 +673,18 @@ public class MaxNativeFeedSession internal constructor(
         inventories.clear()
     }
 
+    internal suspend fun evict(key: String?) {
+        // Grant only the host that still owns this parked session the right to recover.
+        hosts.current?.onEvicted = { listener ->
+            when {
+                key == null -> manager.open(defaultPlacement, policy, retention, allowReuse, listener)
+                manager.hasSession(key) -> null
+                else -> manager.session(key, defaultPlacement, policy, retention, allowReuse, listener)
+            }
+        }
+        close()
+    }
+
     override suspend fun retryFailed(): Unit = withContext(manager.dispatcher) {
         slots.values.forEach { it.failed = false }
         publish()
@@ -602,21 +702,39 @@ public class MaxNativeFeedSession internal constructor(
                 val slot = slots[slotId] ?: return@withContext null
                 val lease = slot.lease ?: return@withContext null
                 if (!active || slotId !in window.visible || slot.reserved || slot.mounted || lease.platformBindingActive) return@withContext null
-                if (!manager.adPermission.value || lease.expiredAt(manager.inventoryRevision.value)) {
+                if (!admitted || lease.expiredAt(manager.inventoryRevision.value)) {
                     discard(slot)
                     publish()
                     manager.schedule()
                     return@withContext null
                 }
                 if (!canRender(lease)) return@withContext null
+                if (!admitted || slots[slotId] !== slot || slot.lease !== lease || slot.reserved || slot.mounted) {
+                    return@withContext null
+                }
                 acquired = lease
                 slot.reserved = true
                 lease.retainPlatformView = retention.retainMountedAds
+                if (lease.retainPlatformView) {
+                    lease.watchHost = { awaitDestruction ->
+                        manager.scope.launch(manager.dispatcher) {
+                            awaitDestruction()
+                            if (isActive && slot.lease === lease && slots[slotId] === slot) {
+                                discard(slot)
+                                slot.mounted = false
+                                publish()
+                                manager.schedule()
+                            }
+                        }
+                    }
+                }
                 lease.onPlatformReleased = { if (slot.lease === lease) publish() }
                 lease.renderResult = { error ->
                     if (slots[slotId] === slot && slot.lease === lease && slot.reserved) {
                         slot.reserved = false
-                        if (error == null) {
+                        if (!admitted || lease.expiredAt(manager.inventoryRevision.value)) {
+                            discard(slot)
+                        } else if (error == null) {
                             slot.mounted = true
                         } else {
                             discard(slot)
@@ -636,21 +754,25 @@ public class MaxNativeFeedSession internal constructor(
         }
     }
 
-    override suspend fun release(slotId: String, lease: MaxNativeLease): Unit = withContext(manager.dispatcher) {
+    override suspend fun release(slotId: String, lease: MaxNativeLease): Unit = manager.dispatcher.nativeCleanup {
         val slot = slots[slotId]
         if (slot?.lease === lease) {
-            if (slot.reserved && !lease.claimed && !lease.expiredAt(manager.inventoryRevision.value)) {
+            val expired = lease.expiredAt(manager.inventoryRevision.value)
+            if (slot.reserved && !lease.claimed && !expired) {
+                lease.forgetHost()
                 lease.renderResult = null
                 slot.reserved = false
             } else if (slot.mounted && retention.retainMountedAds && lease.boundPlatformView != null &&
-                !lease.expiredAt(manager.inventoryRevision.value) && manager.adPermission.value &&
+                !expired && manager.adPermission.value &&
                 manager.memoryPressure.value != MaxNativeMemoryPressure.Critical
             ) {
                 slot.mounted = false
                 slot.reserved = false
                 lease.renderResult = null
             } else {
-                slot.mounted = slot.mounted || lease.claimed
+                // A displayed view can outlive the pool TTL. Once released, that slot
+                // must be eligible for fresh inventory when it becomes visible again.
+                slot.mounted = !expired && slot.mounted
                 discard(slot)
             }
             publish()
@@ -658,12 +780,12 @@ public class MaxNativeFeedSession internal constructor(
         }
     }
 
-    override suspend fun close(): Unit = withContext(NonCancellable + manager.dispatcher) {
+    override suspend fun close(): Unit = manager.dispatcher.nativeCleanup {
         if (!closed) {
             closed = true
+            releaseCallback()
             lifecycleState.value = MaxNativeFeedStatus.Closed
-            hostBinding?.revoke()
-            hostBinding = null
+            hosts.revoke()
             admission.cancel()
             capacity.cancel()
             slots.values.forEach { discard(it, keepUnshown = reuseUnshownAds) }
@@ -774,7 +896,7 @@ public class MaxNativeFeedSession internal constructor(
     }
 
     internal fun tryBorrowForVisible(): Boolean {
-        if (!reuseUnshownAds || closed || !active) return false
+        if (!reuseUnshownAds || closed || !active || !admitted) return false
         val id = window.visible.firstOrNull { slots[it]?.waiting == true } ?: return false
         val slot = checkNotNull(slots[id])
         val local = unclaimedSpeculative(slot.placement)
@@ -797,16 +919,16 @@ public class MaxNativeFeedSession internal constructor(
         publish()
     }
 
-    internal fun hasVisibleDemand(): Boolean = !closed && active && window.visible.any { slots[it]?.waiting == true }
+    internal fun hasVisibleDemand(): Boolean = !closed && active && admitted && window.visible.any { slots[it]?.waiting == true }
 
     internal fun prepareVisibleLoad(): Boolean {
-        if (closed || !active || loading || window.visible.none { slots[it]?.waiting == true }) return false
+        if (loading || !hasVisibleDemand()) return false
         if (slots.values.count { it.lease != null } >= policy.capacity && !evictPrefetched()) return false
         return canStart(visibleOnly = true)
     }
 
     internal fun canStart(visibleOnly: Boolean = false): Boolean =
-        !closed && active && !loading && slots.values.count { it.lease != null } < policy.capacity &&
+        !closed && active && admitted && !loading && slots.values.count { it.lease != null } < policy.capacity &&
             (window.visible + if (visibleOnly) emptyList() else window.prefetch).any { slots[it]?.waiting == true }
 
     internal fun evictPrefetched(): Boolean {
@@ -817,6 +939,7 @@ public class MaxNativeFeedSession internal constructor(
     }
 
     internal fun startLoad() {
+        val revision = manager.inventoryRevision.value
         val id = (window.visible + window.prefetch).first { slots[it]?.waiting == true }
         val slot = checkNotNull(slots[id])
         loading = true
@@ -826,12 +949,12 @@ public class MaxNativeFeedSession internal constructor(
             var keptLate = false
             try {
                 yield()
-                if (slot.abandoned) return@launch // Nothing was submitted before the slot left.
+                if (slot.abandoned || !admitted || revision != manager.inventoryRevision.value) return@launch
                 val inventory = inventories.getOrPut(slot.placement) { createInventory(slot.placement) }
                 requestInventory = inventory
                 activeInventory = inventory
                 val (lease, error) = inventory.load()
-                if (slots[id] !== slot || slot.abandoned || closed) {
+                if (slots[id] !== slot || slot.abandoned || closed || !admitted || revision != manager.inventoryRevision.value) {
                     if (lease != null) {
                         keptLate = slot.abandoned && reuseUnshownAds && manager.cacheLate(slot.placement, policy, lease)
                         if (!keptLate) lease.destroy()
@@ -852,9 +975,11 @@ public class MaxNativeFeedSession internal constructor(
                 slot.request = null
                 activeInventory = null
                 loading = false
-                publish()
                 manager.finishLate(slot)
+                // A synchronous Ready observer can release the lease immediately.
+                // Settle its loading reservation before exposing it to that observer.
                 manager.finishLoad(keptLate || slot.lease != null)
+                publish()
                 withContext(NonCancellable) { pruneInventories() }
             }
         }.also { slot.request = it }
@@ -900,6 +1025,7 @@ public class MaxNativeFeedSession internal constructor(
         slot.expiry?.cancel()
         slot.lease?.let {
             slot.lease = null
+            it.forgetHost()
             if (!eligible || !manager.cache(slot.placement, policy, it)) {
                 it.destroy()
                 manager.release()
@@ -948,6 +1074,29 @@ public class MaxNativeFeedBinding internal constructor(
 ) : MaxNativeFeedHost {
     private val ownership = MutableStateFlow(owned)
     override val isCurrent: StateFlow<Boolean> = ownership.asStateFlow()
+    internal var onEvicted: (suspend ((MaxAdEvent) -> Unit) -> MaxNativeFeedSession?)? = null
+
+    /** Recover a host evicted by the parked-session limit. Never replace a newer owner of its key. */
+    @MaxPlatformViewApi
+    public suspend fun reopenAfterEviction(onEvent: (MaxAdEvent) -> Unit): MaxNativeFeedSession? {
+        var opened: MaxNativeFeedSession? = null
+        var owner: Any? = null
+        try {
+            return withContext(dispatcher) {
+                val reopen = onEvicted ?: return@withContext null
+                opened = reopen(onEvent)
+                owner = opened?.owner
+                onEvicted = null
+                opened
+            }
+        } catch (cancelled: CancellationException) {
+            dispatcher.nativeCleanup {
+                // Another host can acquire this key while the caller is resuming.
+                opened?.takeIf { it.owner === owner }?.close()
+            }
+            throw cancelled
+        }
+    }
 
     override suspend fun updateWindow(window: MaxNativeFeedWindow): Unit = withContext(dispatcher) {
         if (ownership.value) session.updateWindow(window)
@@ -957,10 +1106,12 @@ public class MaxNativeFeedBinding internal constructor(
         if (ownership.value) session.setActive(active)
     }
 
-    override suspend fun close(): Unit = withContext(dispatcher) {
-        if (ownership.value) {
-            revoke()
-            detach(this@MaxNativeFeedBinding)
+    override suspend fun close(): Unit = withContext(NonCancellable) {
+        withContext(dispatcher) {
+            if (ownership.value) {
+                revoke()
+                detach(this@MaxNativeFeedBinding)
+            }
         }
     }
 
@@ -972,19 +1123,77 @@ public class MaxNativeFeedHostOwner(
     private val session: MaxNativeFeedControl,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) {
-    private var current: MaxNativeFeedBinding? = null
-    public suspend fun attach(): MaxNativeFeedHost = withContext(dispatcher) {
-        current?.revoke()
-        MaxNativeFeedBinding(session, dispatcher, true) { binding ->
-            if (current === binding) {
-                current = null
-                session.setActive(false)
+    private val hosts = NativeHostHandoff(session, dispatcher)
+    public suspend fun attach(): MaxNativeFeedHost = hosts.attach()
+    public suspend fun close(): Unit = dispatcher.nativeCleanup { hosts.close() }
+}
+
+/** Commit only after a caller crossing dispatchers has received its binding. */
+private class NativeHostHandoff(
+    private val session: MaxNativeFeedControl,
+    private val dispatcher: CoroutineDispatcher,
+    private val accepts: () -> Boolean = { true },
+    private val pendingCleanup: () -> (() -> Unit)? = { null },
+    private val attached: suspend () -> Unit = {},
+    private val detached: suspend () -> Unit = { session.setActive(false) },
+) {
+    var current: MaxNativeFeedBinding? = null
+        private set
+    private var issued = 0L
+    private var committed = 0L
+
+    suspend fun attach(): MaxNativeFeedBinding {
+        var ticket = 0L
+        var pending: MaxNativeFeedBinding? = null
+        var cleanup: (() -> Unit)? = null
+        try {
+            val binding = withContext(dispatcher) {
+                ticket = ++issued
+                cleanup = pendingCleanup()
+                MaxNativeFeedBinding(session, dispatcher, accepts()) { released ->
+                    if (current === released) {
+                        current = null
+                        detached()
+                    }
+                }.also { pending = it }
             }
-        }.also { current = it }
+            dispatcher.nativeCleanup {
+                if (!accepts() || ticket < committed) {
+                    binding.revoke()
+                } else {
+                    committed = ticket
+                    val previous = current
+                    current = binding
+                    previous?.revoke()
+                    attached()
+                }
+            }
+            return binding
+        } catch (cancelled: CancellationException) {
+            dispatcher.nativeCleanup {
+                pending?.let { candidate ->
+                    if (current === candidate) candidate.close()
+                    else {
+                        candidate.revoke()
+                        if (ticket == issued) cleanup?.invoke()
+                        if (current == null && ticket == issued && accepts()) detached()
+                    }
+                }
+            }
+            throw cancelled
+        }
     }
-    public suspend fun close(): Unit = withContext(dispatcher) {
-        current?.revoke()
+
+    fun revoke() {
+        committed = ++issued
+        val previous = current
         current = null
+        previous?.revoke()
+    }
+
+    suspend fun close() {
+        committed = ++issued
+        current?.close()
     }
 }
 

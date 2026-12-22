@@ -1,12 +1,17 @@
 package dev.garbage.max.cmp
 
+import dev.garbage.max.cmp.nativead.MaxNativeAdLayout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,10 +23,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+
+// Keep both the dispatch and its return inside the non-cancellable section. A cancelled
+// owner must be able to release multiple resources in the same finally block.
+internal suspend fun <T> CoroutineDispatcher.nativeCleanup(block: suspend () -> T): T =
+    withContext(NonCancellable) { withContext(this@nativeCleanup) { block() } }
 
 public data class MaxNativePoolPolicy(
     public val capacity: Int = 3,
@@ -53,11 +67,15 @@ public class MaxNativePool internal constructor(
         this(placement, policy, onEvent, DefaultNativePoolRuntime)
 
     private val placement = placement.copy(networkExtras = placement.networkExtras.toMap(), localExtras = placement.localExtras.snapshot())
-    private val ready = ArrayDeque<MaxNativeLease>()
+    private class Cached(val lease: MaxNativeLease) {
+        lateinit var expiry: Job
+    }
+    private val cacheScope = CoroutineScope(runtime.dispatcher)
+    private val ready = ArrayDeque<Cached>()
     private val readyState = MutableStateFlow(0)
     public val readyCount: StateFlow<Int> = readyState.asStateFlow()
     private val requests = Mutex()
-    private var generation = 0
+    private val generation = MutableStateFlow(0L)
     private var closed = false
     private var retryAllowed = true
     private var abandoned = false
@@ -70,32 +88,44 @@ public class MaxNativePool internal constructor(
     /** Fills up to [count] in FIFO order and respects the configured capacity and timeout. */
     public suspend fun preload(count: Int = policy.capacity): Int = preload(count, MaxLoadOrigin.Host)
 
-    internal suspend fun preload(count: Int, origin: MaxLoadOrigin): Int = withContext(runtime.dispatcher) {
+    internal suspend fun preload(count: Int, origin: MaxLoadOrigin): Int =
+        preload(count, origin, generation.value, runtime.revision)
+
+    // Capture both invalidation tokens on the calling dispatcher, before queueing on Main.
+    private suspend fun preload(count: Int, origin: MaxLoadOrigin, requestedGeneration: Long, inventory: Long): Int = withContext(runtime.dispatcher) {
         require(count in 1..policy.capacity)
-        val requestedGeneration = generation
         requests.withLock {
-            if (requestedGeneration != generation) return@withLock ready.size
+            evictExpired()
+            if (requestedGeneration != generation.value || inventory != runtime.revision) return@withLock ready.size
             retryAllowed = true
             abandoned = false
-            evictExpired()
             if (closed || !runtime.allowed) return@withLock ready.size
+            var inventoryWatcher: Job? = null
             try {
                 coroutineScope {
-                    loadSequence = currentCoroutineContext()[Job]
+                    val ownerJob = checkNotNull(currentCoroutineContext()[Job])
+                    loadSequence = ownerJob
+                    // Interrupt both a pending native request and backoff. A new account
+                    // must not wait for an old account's entire timeout under the mutex.
+                    inventoryWatcher = cacheScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        runtime.inventoryRevision.first { it != inventory }
+                        ownerJob.cancel()
+                    }
                     val tag = policy.loadTag ?: currentCoroutineContext()[MaxLoadTag]?.value
-                    val revision = generation
-                    val inventory = runtime.revision
-                    fun current() = !closed && revision == generation && inventory == runtime.revision &&
+                    fun current() = !closed && requestedGeneration == generation.value && inventory == runtime.revision &&
                         runtime.allowed
-                    val ownerJob = currentCoroutineContext()[kotlinx.coroutines.Job]
-                    while (ready.size < count && current()) {
+                    // Expiry or a consumer taking a freshly loaded ad must not turn
+                    // a single requested batch into an unbounded refill loop.
+                    val missing = count - ready.size
+                    for (index in 0 until missing) {
+                        if (!current()) break
                         var loaded: NativeLoadedAd? = null
                         lastFailure = null
                         val completed = try { withTimeoutOrNull(policy.requestTimeout) {
                             var retryDelay = policy.retryDelay
                             for (attempt in 1..policy.attempts) {
                                 if (!current() || attempt > 1 && !retryAllowed) break
-                                loaded = loadOne(attempt, origin, tag, ::current) { ownerJob?.isActive != false }
+                                loaded = loadOne(attempt, origin, tag, ::current) { ownerJob.isActive }
                                 if (loaded != null || lastFailure?.isRetryableLoadFailure() != true || !retryAllowed || attempt == policy.attempts) break
                                 delay(retryDelay)
                                 retryDelay = minOf(retryDelay * policy.retryBackoff.multiplier, policy.retryBackoff.maximumDelay)
@@ -111,39 +141,47 @@ public class MaxNativePool internal constructor(
                             lastFailure = MaxAdError(MaxAdErrorKind.Timeout, "MAX native load timed out, including retry delays.")
                         }
                         if (loaded == null && current()) {
-                            lastFailure?.let { emit(MaxAdEvent.LoadFailed(placement.id, it), if (abandoned) ({}) else onEvent) }
+                            lastFailure?.let { runtime.emit(MaxAdEvent.LoadFailed(placement.id, it), if (abandoned) ({}) else onEvent) }
                         }
                         val accepted = loaded ?: break
                         if (!current()) {
                             accepted.creative.close()
                             break
                         }
-                        ready.addLast(MaxNativeLease(accepted.creative, policy.lifetime, inventory, accepted.events))
-                        readyState.value = ready.size
+                        val lease = MaxNativeLease(accepted.creative, policy.lifetime, inventory, accepted.events)
+                        lease.observeInventory(runtime)
+                        cache(lease)
+                        if (current()) accepted.loadedEvent?.let { runtime.emit(it, accepted.events.onEvent) }
                     }
                     ready.size
                 }
             } catch (cancelled: CancellationException) {
-                // Explicit clear cancels our child sequence, not the caller. Caller cancellation
+                // Clear and account changes cancel the child sequence. Caller cancellation
                 // (including its own timeout) must still propagate unchanged.
                 currentCoroutineContext().ensureActive()
-                if (requestedGeneration == generation) throw cancelled
+                if (requestedGeneration == generation.value && inventory == runtime.revision) throw cancelled
+                evictExpired()
                 ready.size
             } finally {
+                inventoryWatcher?.cancel()
                 loadSequence = null
             }
         }
     }
 
     public suspend fun take(): MaxNativeLease? {
+        val requestedGeneration = generation.value
+        val inventory = runtime.revision
         var acquired: MaxNativeLease? = null
         try {
             return withContext(runtime.dispatcher) {
                 evictExpired()
-                if (closed || !runtime.allowed) return@withContext null
-                ready.removeFirstOrNull().also {
-                    acquired = it
+                if (closed || !runtime.allowed || requestedGeneration != generation.value || inventory != runtime.revision) return@withContext null
+                ready.removeFirstOrNull()?.let {
+                    it.expiry.cancel()
+                    acquired = it.lease
                     readyState.value = ready.size
+                    it.lease
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -152,19 +190,20 @@ public class MaxNativePool internal constructor(
         }
     }
 
-    public suspend fun clear(): Unit = withContext(runtime.dispatcher) {
-        generation++
+    public suspend fun clear(): Unit = runtime.dispatcher.nativeCleanup {
+        generation.value++
         cancelRequest?.invoke()
         loadSequence?.cancel()
         releaseReady()
     }
 
-    public suspend fun close(): Unit = withContext(runtime.dispatcher) {
+    public suspend fun close(): Unit = runtime.dispatcher.nativeCleanup {
         closed = true
-        generation++
+        generation.value++
         cancelRequest?.invoke()
         loadSequence?.cancel()
         releaseReady()
+        cacheScope.cancel()
     }
 
     private suspend fun loadOne(
@@ -182,6 +221,7 @@ public class MaxNativePool internal constructor(
         pendingRoute = route
         var outcome: MaxLoadResult = MaxLoadResult.Cancelled
         var loadError: MaxAdError? = null
+        var loadedEvent: MaxAdEvent.Loaded? = null
         var loadedAd: MaxAdInfo? = null
         val started = TimeSource.Monotonic.markNow()
         fun measure(outcome: MaxLoadOutcome) {
@@ -200,21 +240,36 @@ public class MaxNativePool internal constructor(
         var receivedCallback = false
         var cancelledByOwner = false
         return try {
+            // Telemetry observers may synchronously change the account or revoke consent.
+            if (!current()) {
+                outcome = MaxLoadResult.Discarded
+                return null
+            }
+            currentCoroutineContext().ensureActive()
+            val eventRuntime = runtime
             val result = suspendCancellableCoroutine<MaxNativeCreative?> { continuation ->
+                    var awaiting: kotlinx.coroutines.CancellableContinuation<MaxNativeCreative?>? = continuation
                     cancel = runtime.request(placement, { event ->
                         route.record(event)
-                        if (event is MaxAdEvent.LoadFailed) loadError = event.error
-                        else emit(event, route.onEvent)
+                        when (event) {
+                            is MaxAdEvent.LoadFailed -> loadError = event.error
+                            // MAX reports this before the result has passed the inventory check.
+                            is MaxAdEvent.Loaded -> loadedEvent = event
+                            else -> eventRuntime.emit(event, route.onEvent)
+                        }
                     }) { creative ->
                         receivedCallback = true
-                        if (continuation.isActive) {
-                            continuation.resume(creative) { _, undelivered, _ -> undelivered?.close() }
+                        val pending = awaiting
+                        awaiting = null
+                        if (pending != null && pending.isActive) {
+                            pending.resume(creative) { _, undelivered, _ -> undelivered?.close() }
                         } else {
                             creative?.close()
                         }
                     }
                     cancelRequest = {
                         cancelledByOwner = true
+                        awaiting = null
                         cancelNative()
                         if (continuation.isActive) continuation.resume(null)
                     }
@@ -228,12 +283,15 @@ public class MaxNativePool internal constructor(
             loadedAd = result?.info?.ad
             outcome = when {
                 cancelledByOwner -> MaxLoadResult.Cancelled
-                result != null && !current() -> MaxLoadResult.Discarded
+                result != null && (!current() || result.isExpired || result.vendorExpired?.value == true) -> MaxLoadResult.Discarded
                 result != null -> MaxLoadResult.Loaded
                 receivedCallback -> loadError?.toLoadResult() ?: MaxLoadResult.Discarded
                 else -> MaxLoadResult.TimedOut
             }
-            result?.let { NativeLoadedAd(it, route) }
+            if (outcome == MaxLoadResult.Discarded) {
+                result?.close()
+                null
+            } else result?.let { NativeLoadedAd(it, route, loadedEvent) }
         } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
             if (ownerActive()) {
                 outcome = MaxLoadResult.TimedOut
@@ -241,6 +299,7 @@ public class MaxNativePool internal constructor(
             }
             throw timeout
         } catch (cancelled: CancellationException) {
+            if (receivedCallback && !current() && !cancelledByOwner) outcome = MaxLoadResult.Discarded
             throw cancelled
         } catch (_: Exception) {
             measure(MaxLoadOutcome.NoFillOrFailed)
@@ -256,12 +315,33 @@ public class MaxNativePool internal constructor(
         }
     }
 
+    private fun cache(lease: MaxNativeLease) {
+        val entry = Cached(lease)
+        entry.expiry = cacheScope.launch(start = CoroutineStart.LAZY) {
+            val expired = withTimeoutOrNull(lease.remainingLifetime) {
+                combine(runtime.inventoryRevision, lease.creative.vendorExpired ?: flowOf(false)) { revision, vendorExpired ->
+                    !lease.isCurrent(revision) || vendorExpired
+                }.first { it }
+            }
+            if (ready.remove(entry)) {
+                if (expired == null) runtime.expire(placement.id)
+                lease.destroy()
+                readyState.value = ready.size
+            }
+        }
+        ready.addLast(entry)
+        entry.expiry.start()
+        readyState.value = ready.size
+    }
+
     private fun evictExpired() {
         val iterator = ready.iterator()
         while (iterator.hasNext()) {
-            val lease = iterator.next()
+            val entry = iterator.next()
+            val lease = entry.lease
             if (lease.expiredAt(runtime.revision)) {
                 iterator.remove()
+                entry.expiry.cancel()
                 if (lease.remainingLifetime == Duration.ZERO) runtime.expire(placement.id)
                 lease.destroy()
             }
@@ -270,16 +350,22 @@ public class MaxNativePool internal constructor(
     }
 
     private fun releaseReady() {
-        while (ready.isNotEmpty()) ready.removeFirst().destroy()
+        while (ready.isNotEmpty()) {
+            val entry = ready.removeFirst()
+            entry.expiry.cancel()
+            entry.lease.destroy()
+        }
         readyState.value = 0
     }
 
-    @OptIn(MaxPlatformViewApi::class)
-    private fun emit(event: MaxAdEvent, listener: (MaxAdEvent) -> Unit) {
-        if (event is MaxAdEvent.Expired) runtime.expire(event.placementId)
-        runtime.event(event)
-        runCatching { listener(event) }
-    }
+}
+
+// The native listener survives transfers between sessions. Keep the originating
+// pool and its host callback out of that listener's capture list.
+private fun NativePoolRuntime.emit(event: MaxAdEvent, listener: (MaxAdEvent) -> Unit) {
+    if (event is MaxAdEvent.Expired) expire(event.placementId)
+    this.event(event)
+    runCatching { listener(event) }
 }
 
 public class MaxNativeLease internal constructor(
@@ -289,6 +375,9 @@ public class MaxNativeLease internal constructor(
     private val events: NativeLeaseEvents? = null,
     private val loadedAt: TimeMark = TimeSource.Monotonic.markNow(),
 ) {
+    private var runtime: NativePoolRuntime? = null
+    internal fun observeInventory(runtime: NativePoolRuntime) { this.runtime = runtime }
+
     internal val nativeSize = MutableStateFlow<dev.garbage.max.cmp.nativead.MaxNativeLayoutMeasurement?>(null)
     internal fun reportNativeSize(width: Double, height: Double) {
         if (!closed) nativeSize.value = dev.garbage.max.cmp.nativead.MaxNativeLayoutMeasurement(width, height)
@@ -302,40 +391,73 @@ public class MaxNativeLease internal constructor(
     internal var boundLayout: Any? = null
     internal var platformBindingActive: Boolean = false
     internal var onPlatformReleased: (() -> Unit)? = null
+    internal var watchHost: ((suspend () -> Unit) -> Job)? = null
+    private var hostLifetime: Job? = null
 
-    internal fun claimPlatformBinding(layout: Any, revision: Long = MaxAds.adInventoryRevision.value): Boolean {
+    /** Keep a retained view only while its original host is alive, even after leaving composition. */
+    @MaxPlatformViewApi
+    public fun observeHostDestruction(awaitDestruction: suspend () -> Unit) {
+        hostLifetime?.cancel()
+        hostLifetime = watchHost?.invoke(awaitDestruction)
+    }
+
+    internal fun forgetHost() {
+        hostLifetime?.cancel()
+        hostLifetime = null
+        watchHost = null
+    }
+
+    internal fun claimPlatformBinding(
+        layout: Any,
+        revision: Long = MaxAds.adInventoryRevision.value,
+        compatibleHost: Boolean = true,
+    ): Boolean {
         if (platformBindingActive || closed) return false
         if (boundPlatformView == null && !claim(revision)) return false
-        if (boundPlatformView != null && (expiredAt(revision) || boundLayout != layout)) {
+        val layoutKey = (layout as? MaxNativeAdLayout)?.root ?: layout
+        if (boundPlatformView != null && (!compatibleHost || expiredAt(revision) || boundLayout != layoutKey)) {
             reportRenderResult(MaxAdError(MaxAdErrorKind.NotReady, "The retained ad is unavailable for this layout."))
             destroy()
             return false
         }
-        boundLayout = layout
+        boundLayout = layoutKey
         platformBindingActive = true
         return true
     }
 
     internal fun releasePlatformBinding() {
         platformBindingActive = false
-        if (renderResult != null && retainPlatformView) {
-            reportRenderResult(MaxAdError(MaxAdErrorKind.Display, "The native view detached before it could attach."))
+        if (renderResult != null) {
+            reportRenderResult(MaxAdError(MaxAdErrorKind.NotReady, "The native view detached before it could attach."))
         }
         if (!retainPlatformView || closed) destroy() else onPlatformReleased?.invoke()
     }
     internal fun routeEventsTo(onEvent: (MaxAdEvent) -> Unit) { events?.onEvent = onEvent }
     internal var renderResult: ((MaxAdError?) -> Unit)? = null
     private var closed = false
+    private val destroyed = MutableStateFlow(false)
     public val info: MaxNativeInfo get() = creative.info
     /** Check on the main thread before mounting a previously acquired lease. */
-    public fun isCurrent(inventoryRevision: Long = MaxAds.adInventoryRevision.value): Boolean = !closed && inventory == inventoryRevision
+    public fun isCurrent(inventoryRevision: Long = MaxAds.adInventoryRevision.value): Boolean {
+        val source = runtime
+        return !closed && inventory == inventoryRevision && (source == null || source.allowed && source.revision == inventory) &&
+            creative.vendorExpired?.value != true && !creative.isExpired
+    }
+
+    /** Wait until the native SDK expires the creative or its owner destroys it. */
+    @MaxPlatformViewApi
+    public suspend fun awaitVendorExpiration() {
+        if (!closed && !creative.isExpired) {
+            combine(destroyed, creative.vendorExpired ?: flowOf(false)) { gone, expired -> gone || expired }.first { it }
+        }
+    }
     internal val remainingReuseLifetime: Duration get() = (lifetime * 0.75 - loadedAt.elapsedNow()).coerceAtLeast(Duration.ZERO)
     internal val remainingLifetime: Duration get() = (lifetime - loadedAt.elapsedNow()).coerceAtLeast(Duration.ZERO)
     internal fun expiredAt(inventoryRevision: Long): Boolean =
-        !isCurrent(inventoryRevision) || creative.isExpired || loadedAt.elapsedNow() >= lifetime
+        !isCurrent(inventoryRevision) || loadedAt.elapsedNow() >= lifetime
 
     /** Releases the native ad on the platform UI thread. */
-    public suspend fun close(): Unit = withContext(Dispatchers.Main.immediate) { destroy() }
+    public suspend fun close(): Unit = Dispatchers.Main.immediate.nativeCleanup { destroy() }
 
     internal fun claim(revision: Long = MaxAds.adInventoryRevision.value): Boolean {
         if (attached || closed) return false
@@ -351,23 +473,37 @@ public class MaxNativeLease internal constructor(
     internal fun reportRenderResult(error: MaxAdError? = null) {
         val listener = renderResult
         renderResult = null
-        listener?.invoke(error)
+        if (error == null && expiredAt(inventory)) {
+            listener?.invoke(MaxAdError(MaxAdErrorKind.NotReady, "Native inventory changed before attachment."))
+            destroy()
+        } else listener?.invoke(error)
     }
 
     internal fun destroy() {
         if (closed) return
         closed = true
+        runtime = null
+        forgetHost()
         renderResult = null
+        routeEventsTo {}
         onPlatformReleased = null
         boundPlatformView = null
         boundLayout = null
         nativeSize.value = null
         platformBindingActive = false
-        creative.close()
+        try {
+            creative.close()
+        } finally {
+            destroyed.value = true
+        }
     }
 }
 
-private data class NativeLoadedAd(val creative: MaxNativeCreative, val events: NativeLeaseEvents)
+private data class NativeLoadedAd(
+    val creative: MaxNativeCreative,
+    val events: NativeLeaseEvents,
+    val loadedEvent: MaxAdEvent.Loaded?,
+)
 internal class NativeLeaseEvents(var onEvent: (MaxAdEvent) -> Unit) {
     val used = MutableStateFlow(false)
     fun record(event: MaxAdEvent) {
@@ -380,7 +516,8 @@ internal class NativeLeaseEvents(var onEvent: (MaxAdEvent) -> Unit) {
 internal interface NativePoolRuntime {
     val dispatcher: kotlinx.coroutines.CoroutineDispatcher
     val allowed: Boolean
-    val revision: Long
+    val inventoryRevision: StateFlow<Long>
+    val revision: Long get() = inventoryRevision.value
     fun request(placement: MaxPlacement, onEvent: (MaxAdEvent) -> Unit, onResult: (MaxNativeCreative?) -> Unit): () -> Unit
     fun start(placement: MaxPlacement, attempt: Int, origin: MaxLoadOrigin, tag: String?): MaxLoadTrace?
     fun finish(trace: MaxLoadTrace?, outcome: MaxLoadResult, ad: MaxAdInfo?)
@@ -389,11 +526,14 @@ internal interface NativePoolRuntime {
     fun expire(placementId: String)
 }
 
+internal fun nativeInventoryAllowed(permission: StateFlow<Boolean>, changing: Boolean): Boolean =
+    !changing && permission.value
+
 @OptIn(MaxPlatformViewApi::class)
 private object DefaultNativePoolRuntime : NativePoolRuntime {
     override val dispatcher get() = Dispatchers.Main.immediate
-    override val allowed get() = MaxAds.canRequestAds.value
-    override val revision get() = MaxAds.adInventoryRevision.value
+    override val allowed get() = nativeInventoryAllowed(MaxAds.canRequestAds, MaxAds.inventoryChanging)
+    override val inventoryRevision get() = MaxAds.adInventoryRevision
     override fun request(placement: MaxPlacement, onEvent: (MaxAdEvent) -> Unit, onResult: (MaxNativeCreative?) -> Unit) =
         requestNativeAd(placement, onEvent, onResult)
     override fun start(placement: MaxPlacement, attempt: Int, origin: MaxLoadOrigin, tag: String?) =

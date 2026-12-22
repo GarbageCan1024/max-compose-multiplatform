@@ -1,10 +1,143 @@
 package dev.garbage.max.cmp
 
 import kotlin.test.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MaxRewardedRoutesTest {
     private val placement = MaxPlacement("reward", MaxAdUnitIds(android = "unit"))
     private val info = MaxAdInfo("unit", null, null, null, null, null)
+
+    @Test fun expiryBetweenHandoffAndFirstDisplayKeepsThePresentationOwner() {
+        val routes = MaxRewardedRoutes<Any> {}
+        val events = mutableListOf<MaxAdEvent>()
+        val owner = routes.open(placement, events::add, {}, { fail("Replaced a creative handed to MAX") })
+        val original = Any()
+        val replacement = Any()
+        assertFalse(owner.beginPresentation())
+        owner.begin()
+        routes.loaded(original, info)
+        assertTrue(owner.beginPresentation())
+        assertFalse(owner.beginPresentation())
+        routes.expired(original, replacement, info)
+        routes.event(replacement) { MaxAdEvent.RewardEarned(it, MaxReward(3, "wrong")) }
+        routes.event(original) { MaxAdEvent.Displayed(it, info) }
+        routes.event(original) { MaxAdEvent.RewardEarned(it, MaxReward(1, "coin")) }
+        routes.event(original) { MaxAdEvent.Dismissed(it, info) }
+        routes.event(original) { MaxAdEvent.Paid(it, info, MaxAdValue(1, MaxRevenuePrecision.Exact)) }
+        assertEquals(1, events.filterIsInstance<MaxAdEvent.Displayed>().size)
+        assertEquals(1L, events.filterIsInstance<MaxAdEvent.RewardEarned>().single().reward.amount)
+        assertEquals(1, events.filterIsInstance<MaxAdEvent.Dismissed>().size)
+        assertEquals(1, events.filterIsInstance<MaxAdEvent.Paid>().size)
+        owner.close()
+    }
+
+    @Test fun rejectedOrFailedShowDoesNotPreventTheNextOwnerFromLoading() {
+        for (callback in listOf(false, true)) {
+            val routes = MaxRewardedRoutes<Any>(keepNativeStateOnEmpty = true) {}
+            val original = Any()
+            val first = routes.open(placement, {}, {}, {})
+            first.begin()
+            routes.loaded(original, info)
+            assertTrue(first.beginPresentation())
+            if (callback) routes.event(original) {
+                MaxAdEvent.DisplayFailed(it, MaxAdError(MaxAdErrorKind.Display, "Failed to display"))
+            }
+            // The controller closes the driver for both synchronous and callback failures.
+            first.close()
+            val next = routes.open(placement, {}, {}, {})
+            next.begin()
+            routes.loaded(Any(), info)
+            assertTrue(next.beginPresentation())
+            next.close()
+        }
+    }
+
+    @Test fun lateExpiryCannotDeleteRewardOrRevenueDuringOrAfterPresentation() {
+        for (alreadyDismissed in listOf(false, true)) {
+            val routes = MaxRewardedRoutes<Any> {}
+            val events = mutableListOf<MaxAdEvent>()
+            val owner = routes.open(placement, events::add, {}, { fail("Expired an active presentation") })
+            val original = Any()
+            owner.begin()
+            routes.loaded(original, info)
+            if (alreadyDismissed) routes.event(original) { MaxAdEvent.Dismissed(it, info) }
+            else routes.event(original) { MaxAdEvent.Displayed(it, info) }
+            routes.expired(original, Any(), info)
+            routes.event(original) { MaxAdEvent.Paid(it, info, MaxAdValue(1, MaxRevenuePrecision.Exact)) }
+            if (!alreadyDismissed) routes.event(original) { MaxAdEvent.Dismissed(it, info) }
+            routes.event(original) { MaxAdEvent.RewardEarned(it, MaxReward(1, "coin")) }
+            assertEquals(1, events.filterIsInstance<MaxAdEvent.Dismissed>().size)
+            assertEquals(1, events.filterIsInstance<MaxAdEvent.RewardEarned>().size)
+            assertEquals(1, events.filterIsInstance<MaxAdEvent.Paid>().size)
+            owner.close()
+        }
+    }
+
+    @Test fun expirationCannotTransferAnotherPresentationsCreativeToTheReadyOwner() {
+        val routes = MaxRewardedRoutes<Any> {}
+        val previous = Any()
+        val current = Any()
+        val priorEvents = mutableListOf<MaxAdEvent>()
+        val nextEvents = mutableListOf<MaxAdEvent>()
+        val old = routes.open(placement, priorEvents::add, {}, {})
+        val fresh = routes.open(placement, nextEvents::add, {}, { fail("Replaced with another owner's ad") })
+        old.begin()
+        routes.loaded(previous, info)
+        routes.event(previous) { MaxAdEvent.Dismissed(it, info) }
+        fresh.begin()
+        routes.loaded(current, info)
+        routes.expired(current, previous, info)
+        assertFalse(fresh.isReady)
+        routes.event(previous) { MaxAdEvent.RewardEarned(it, MaxReward(1, "coin")) }
+        routes.event(previous) { MaxAdEvent.Paid(it, info, MaxAdValue(1, MaxRevenuePrecision.Exact)) }
+        assertEquals(1, priorEvents.filterIsInstance<MaxAdEvent.RewardEarned>().size)
+        assertEquals(1, priorEvents.filterIsInstance<MaxAdEvent.Paid>().size)
+        assertIs<MaxAdEvent.Loaded>(nextEvents.single())
+        old.close()
+        fresh.close()
+    }
+
+    @Test fun abandonedSharedRequestRequiresStableIdleAndANewRequestSignal() = runTest {
+        val routes = MaxRewardedRoutes<Any>(keepNativeStateOnEmpty = true) {}
+        routes.open(placement, {}, {}, {}).apply { begin(); close() }
+        val events = mutableListOf<MaxAdEvent>()
+        val next = routes.open(placement, events::add, {}, {})
+        assertNull(withTimeoutOrNull(1500) { next.beginSharedRequest { false } })
+        var checks = 0
+        next.beginSharedRequest { ++checks != 4 }
+        assertEquals(9, checks)
+        val stale = Any()
+        routes.loaded(stale, info)
+        routes.failed(MaxAdError(MaxAdErrorKind.Load, "stale failure"))
+        assertTrue(events.isEmpty())
+        assertFalse(next.isReady)
+        routes.requested("unit")
+        routes.loaded(stale, info)
+        assertIs<MaxAdEvent.LoadFailed>(events.single())
+        assertFalse(next.isReady)
+        next.beginSharedRequest { true }
+        routes.requested("unit")
+        routes.loaded(Any(), info)
+        assertTrue(next.isReady)
+        next.close()
+    }
+
+    @Test fun callbackDuringSharedRecoverySettlesOnlyTheAbandonedLoad() = runTest {
+        val routes = MaxRewardedRoutes<Any>(keepNativeStateOnEmpty = true) {}
+        routes.open(placement, {}, {}, {}).apply { begin(); close() }
+        val events = mutableListOf<MaxAdEvent>()
+        val next = routes.open(placement, events::add, {}, {})
+        val load = async { next.beginSharedRequest { false } }
+        kotlinx.coroutines.delay(500)
+        routes.failed(MaxAdError(MaxAdErrorKind.Load, "old failure"))
+        load.await()
+        assertTrue(events.isEmpty())
+        routes.loaded(Any(), info)
+        assertTrue(next.isReady)
+        next.close()
+    }
 
     @Test fun sharedNativeUnitKeepsCancellationAcrossZeroOwnersAndFailure() {
         var idle = 0

@@ -8,12 +8,52 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MaxInjectedLifecycleTest {
+    @Test
+    fun injectedColdStartChecksPermissionAndPresentationBeforeAndAfterLoading() = runTest {
+        val environment = object : MaxAppOpenEnvironment {
+            override val dispatcher = StandardTestDispatcher(testScheduler)
+            override val foreground = MutableStateFlow(true)
+            override val initialization = MaxInitializationState.Ready(null, false)
+            override val requestPermission = MutableStateFlow(true)
+            override var anotherAdShowing = false
+            override val clickSequence = 0L
+        }
+        val controller = StubFullScreen()
+        suspend fun coldStart() = MaxAppOpenCoordinator(controller, "injected", environment).showAtColdStart { true }
+
+        environment.requestPermission.value = false
+        assertNull(coldStart())
+        controller.state.value = MaxLoadState.Idle
+        assertNull(coldStart())
+        assertEquals(0, controller.loads)
+
+        environment.requestPermission.value = true
+        environment.anotherAdShowing = true
+        assertNull(coldStart())
+        assertEquals(0, controller.loads)
+
+        environment.anotherAdShowing = false
+        controller.onLoad = { environment.requestPermission.value = false }
+        assertNull(coldStart())
+        environment.requestPermission.value = true
+        controller.state.value = MaxLoadState.Idle
+        controller.onLoad = { environment.anotherAdShowing = true }
+        assertNull(coldStart())
+        assertEquals(2, controller.loads)
+        assertEquals(0, controller.shows)
+
+        environment.anotherAdShowing = false
+        assertIs<MaxShowResult.Dismissed>(coldStart())
+        assertEquals(1, controller.shows)
+    }
+
     @Test
     fun disabledClicksAreForgottenAndBackgroundClicksSuppressExactlyOneReturn() = runTest {
         var clicks = 0L
@@ -111,7 +151,14 @@ class MaxInjectedLifecycleTest {
         val ad = MaxAdInfo("unit", null, null, null, null, null)
         override val state = MutableStateFlow<MaxLoadState>(MaxLoadState.Ready(ad))
         var shows = 0
-        override suspend fun load(): MaxLoadState = state.value
+        var loads = 0
+        var onLoad: () -> Unit = {}
+        override suspend fun load(): MaxLoadState {
+            loads++
+            onLoad()
+            state.value = MaxLoadState.Ready(ad)
+            return state.value
+        }
         override suspend fun cancelPreload() = Unit
         override suspend fun show(): MaxShowResult { shows++; return MaxShowResult.Dismissed(ad, null) }
         override suspend fun close() = Unit

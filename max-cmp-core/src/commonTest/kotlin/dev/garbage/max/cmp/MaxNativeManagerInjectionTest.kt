@@ -1,13 +1,38 @@
 package dev.garbage.max.cmp
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class MaxNativeManagerInjectionTest {
+    @Test
+    fun cancelledInjectedBindingDeactivatesOnlyItsOwnHost() = runTest {
+        val native = NativePort()
+        val owner = MaxNativeFeedHostOwner(native.feed, StandardTestDispatcher(testScheduler))
+        val first = owner.attach()
+        first.setActive(true)
+        val pending = async(start = CoroutineStart.UNDISPATCHED) { owner.attach() }
+        async { pending.cancel() }.await()
+        pending.join()
+        assertTrue(pending.isCancelled)
+        assertTrue(first.isCurrent.value)
+        assertTrue(native.hostActive)
+        val successor = owner.attach()
+        assertFalse(first.isCurrent.value)
+        successor.setActive(true)
+        first.close()
+        assertTrue(native.hostActive)
+        owner.close()
+        assertFalse(native.hostActive)
+    }
+
     @Test
     fun managerDefaultsUseInjectedNativeControlsWithoutTheProcessSingleton() = runTest {
         val native = NativePort()
@@ -47,12 +72,13 @@ class MaxNativeManagerInjectionTest {
         override val memoryPressure = MutableStateFlow(MaxNativeMemoryPressure.Normal)
         override val reuseUnshownAds = MutableStateFlow(false)
         var key: String? = null
+        var hostActive = false
         var waited = false
         val closed = mutableListOf<String>()
         val feed = object : MaxNativeFeedControl {
             override val state = MutableStateFlow<Map<String, MaxNativeSlotState>>(emptyMap())
             override suspend fun updateWindow(window: MaxNativeFeedWindow) = Unit
-            override suspend fun setActive(active: Boolean) = Unit
+            override suspend fun setActive(active: Boolean) { hostActive = active }
             override suspend fun retryFailed() = Unit
             override suspend fun mount(slotId: String, canRender: (MaxNativeLease) -> Boolean): MaxNativeLease? = null
             override suspend fun release(slotId: String, lease: MaxNativeLease) = Unit

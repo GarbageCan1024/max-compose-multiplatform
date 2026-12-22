@@ -115,15 +115,6 @@ private object IosMax : MaxPlatform {
         builder.mediationProvider = ALMediationProviderMAX
         builder.testDeviceAdvertisingIdentifiers = config.testDeviceAdvertisingIds
         if (adUnits.isNotEmpty()) builder.adUnitIdentifiers = adUnits
-        options.managedConsent?.let { flow ->
-            sdk.settings.termsAndPrivacyPolicyFlowSettings.apply {
-                enabled = true
-                privacyPolicyURL = NSURL(string = flow.privacyPolicyUrl)
-                termsOfServiceURL = flow.termsOfServiceUrl?.let { NSURL(string = it) }
-                showTermsAndPrivacyPolicyAlertInGDPR = flow.showTermsInGdpr
-                if (flow.forceGdprForTesting) debugUserGeography = ALConsentFlowUserGeography.ALConsentFlowUserGeographyGDPR
-            }
-        }
         if (config.publisher.segments.isNotEmpty()) {
             val segments = MASegmentCollection.builder()
             config.publisher.segments.forEach { (key, values) ->
@@ -131,12 +122,39 @@ private object IosMax : MaxPlatform {
             }
             builder.segmentCollection = segments.build()
         }
-        sdk.settings.verboseLoggingEnabled = config.verboseLogging
-        setPublisherId(config.publisher.userIdentifier)
-        setMuted(config.muted)
-        sdk.initializeWithConfiguration(builder.build()) {
-            val result = it ?: sdk.configuration
-            onReady(MaxInitializationState.Ready(result.countryCode, result.isTestModeEnabled()))
+        val configuration = builder.build()
+        val nativeSettings = sdk.settings
+        val settings = nativeSettings.termsAndPrivacyPolicyFlowSettings
+        initializeWithManagedConsent(
+            flow = options.managedConsent,
+            url = { NSURL(string = it) },
+            defaultGeography = ALConsentFlowUserGeography.ALConsentFlowUserGeographyUnknown,
+            gdprGeography = ALConsentFlowUserGeography.ALConsentFlowUserGeographyGDPR,
+            read = {
+                MaxManagedConsentSettings(
+                    settings.enabled, settings.privacyPolicyURL, settings.termsOfServiceURL,
+                    settings.showTermsAndPrivacyPolicyAlertInGDPR, settings.debugUserGeography,
+                )
+            },
+            write = { values ->
+                settings.privacyPolicyURL = values.privacyPolicy
+                settings.termsOfServiceURL = values.termsOfService
+                settings.showTermsAndPrivacyPolicyAlertInGDPR = values.showTermsInGdpr
+                settings.debugUserGeography = values.geography
+                settings.enabled = values.enabled
+            },
+        ) {
+            initializeWithNativeSettings(
+                config, nativeSettings.userIdentifier, nativeSettings.muted, nativeSettings.verboseLoggingEnabled,
+                setPublisher = ::setPublisherId,
+                setMuted = ::setMuted,
+                setVerbose = { nativeSettings.verboseLoggingEnabled = it },
+            ) {
+                sdk.initializeWithConfiguration(configuration) {
+                    val result = it ?: sdk.configuration
+                    onReady(MaxInitializationState.Ready(result.countryCode, result.isTestModeEnabled()))
+                }
+            }
         }
     }
 
@@ -162,6 +180,11 @@ private object IosMax : MaxPlatform {
     override fun setPublisherId(id: String?) {
         sdk.settings.userIdentifier = id
     }
+
+    override fun privacySnapshot(): MaxPrivacy = MaxPrivacy(
+        hasUserConsent = if (ALPrivacySettings.isUserConsentSet()) ALPrivacySettings.hasUserConsent() else null,
+        doNotSell = if (ALPrivacySettings.isDoNotSellSet()) ALPrivacySettings.isDoNotSell() else null,
+    )
 
     override fun setPrivacy(privacy: MaxPrivacy) {
         privacy.hasUserConsent?.let { ALPrivacySettings.setHasUserConsent(it) }
@@ -195,7 +218,8 @@ private object IosMax : MaxPlatform {
 
     override val consentInfoRequiresHost = false
     override val trackingPromptAvailable get() = NSBundle.mainBundle.objectForInfoDictionaryKey("NSUserTrackingUsageDescription") != null
-    override val trackingForeground get() = UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive
+    override val trackingForeground get() =
+        UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive && hasPresentationHost
 
     override fun updateConsent(config: MaxConsentConfiguration, completed: (MaxAdError?) -> Unit) {
         val parameters = UMPRequestParameters().apply { tagForUnderAgeOfConsent = config.tagForUnderAgeOfConsent }
@@ -259,15 +283,17 @@ private object IosMax : MaxPlatform {
             MaxFormat.Interstitial -> {
                 val ad = MAInterstitialAd(unitId)
                 ad.delegate = listener
+                ad.adReviewDelegate = iosAdReviewIds
                 ad.revenueDelegate = listener
                 ad.requestDelegate = listener
                 ad.expirationDelegate = listener
                 placement.networkExtras.forEach { (key, value) -> ad.setExtraParameterForKey(key, value) }
                 placement.localExtras.forEach { (key, value) -> ad.setLocalExtraParameterForKey(key, value.toIosValue()) }
-                IosFullScreenDriver(listener, ad::isReady, ad::loadAd, { presenter, options ->
+                IosFullScreenDriver(listener, ad::isReady, ad::isShowing, ad::loadAd, { presenter, options ->
                     ad.showAdForPlacement(options.placement ?: placement.placement, options.customData ?: placement.customData, presenter)
                 }, {
                     ad.delegate = null
+                    ad.adReviewDelegate = null
                     ad.revenueDelegate = null
                     ad.requestDelegate = null
                     ad.expirationDelegate = null
@@ -278,15 +304,17 @@ private object IosMax : MaxPlatform {
             MaxFormat.AppOpen -> {
                 val ad = MAAppOpenAd(unitId)
                 ad.delegate = listener
+                ad.adReviewDelegate = iosAdReviewIds
                 ad.revenueDelegate = listener
                 ad.requestDelegate = listener
                 ad.expirationDelegate = listener
                 placement.networkExtras.forEach { (key, value) -> ad.setExtraParameterForKey(key, value) }
                 placement.localExtras.forEach { (key, value) -> ad.setLocalExtraParameterForKey(key, value.toIosValue()) }
-                IosFullScreenDriver(listener, ad::isReady, ad::loadAd, { _, options ->
+                IosFullScreenDriver(listener, ad::isReady, ad::isShowing, ad::loadAd, { _, options ->
                     ad.showAdForPlacement(options.placement ?: placement.placement, options.customData ?: placement.customData)
                 }, {
                     ad.delegate = null
+                    ad.adReviewDelegate = null
                     ad.revenueDelegate = null
                     ad.requestDelegate = null
                     ad.expirationDelegate = null
@@ -300,12 +328,14 @@ private object IosMax : MaxPlatform {
 private class IosFullScreenDriver(
     private var listener: IosFullScreenListener?,
     private val ready: () -> Boolean,
+    private val showing: () -> Boolean,
     private val request: () -> Unit,
     private val display: (UIViewController, MaxFullScreenShowOptions) -> Unit,
     private val unbind: () -> Unit,
 ) : MaxFullScreenDriver {
     override val isReady: Boolean get() = ready()
-    override fun load() = request()
+    override val isShowing: Boolean get() = showing()
+    override suspend fun load() = request()
     override fun show(): Boolean = show(MaxFullScreenShowOptions())
     override fun show(options: MaxFullScreenShowOptions): Boolean {
         val presenter = maxPresenter() ?: return false
@@ -323,15 +353,21 @@ internal class IosFullScreenListener(
     private val event: (MaxAdEvent) -> Unit,
     private val onRequest: (String) -> Unit = {},
     private val onReloadExpired: (MaxAdInfo) -> Unit = {},
+    private val bannerIds: MaxBannerCreativeIds<MAAd>? = null,
 ) : NSObject(), MAAdViewAdDelegateProtocol, MARewardedAdDelegateProtocol, MAAdRevenueDelegateProtocol,
     MAAdRequestDelegateProtocol, MAAdExpirationDelegateProtocol {
+    private fun report(ad: MAAd, value: MaxAdEvent) {
+        if (bannerIds == null) event(value)
+        else onIosMain { event(value.withInstanceId(bannerIds[ad])) }
+    }
+
     override fun didStartAdRequestForAdUnitIdentifier(adUnitIdentifier: String) = onRequest(adUnitIdentifier)
     override fun didReloadExpiredAd(expiredAd: MAAd, withNewAd: MAAd) = onReloadExpired(withNewAd.toCommon())
 
-    override fun didExpandAd(ad: MAAd) = event(MaxAdEvent.Expanded(placementId, ad.toCommon()))
-    override fun didCollapseAd(ad: MAAd) = event(MaxAdEvent.Collapsed(placementId, ad.toCommon()))
+    override fun didExpandAd(ad: MAAd) = report(ad, MaxAdEvent.Expanded(placementId, ad.toCommon()))
+    override fun didCollapseAd(ad: MAAd) = report(ad, MaxAdEvent.Collapsed(placementId, ad.toCommon()))
 
-    override fun didLoadAd(ad: MAAd) = event(MaxAdEvent.Loaded(placementId, ad.toCommon()))
+    override fun didLoadAd(ad: MAAd) = report(ad, MaxAdEvent.Loaded(placementId, ad.toCommon()))
 
     override fun didFailToLoadAdForAdUnitIdentifier(adUnitIdentifier: String, withError: MAError) =
         event(MaxAdEvent.LoadFailed(placementId, withError.toCommon(MaxAdErrorKind.Load)))
@@ -339,16 +375,16 @@ internal class IosFullScreenListener(
     override fun didFailToDisplayAd(ad: MAAd, withError: MAError) =
         event(MaxAdEvent.DisplayFailed(placementId, withError.toCommon(MaxAdErrorKind.Display)))
 
-    override fun didDisplayAd(ad: MAAd) = event(MaxAdEvent.Displayed(placementId, ad.toCommon()))
-    override fun didHideAd(ad: MAAd) = event(MaxAdEvent.Dismissed(placementId, ad.toCommon()))
-    override fun didClickAd(ad: MAAd) = event(MaxAdEvent.Clicked(placementId, ad.toCommon()))
+    override fun didDisplayAd(ad: MAAd) = report(ad, MaxAdEvent.Displayed(placementId, ad.toCommon()))
+    override fun didHideAd(ad: MAAd) = report(ad, MaxAdEvent.Dismissed(placementId, ad.toCommon()))
+    override fun didClickAd(ad: MAAd) = report(ad, MaxAdEvent.Clicked(placementId, ad.toCommon()))
 
     override fun didRewardUserForAd(ad: MAAd, withReward: MAReward) =
         event(MaxAdEvent.RewardEarned(placementId, MaxReward(withReward.amount, withReward.label)))
 
     override fun didPayRevenueForAd(ad: MAAd) {
         val value = maxRevenue(ad.revenue, ad.revenuePrecision) ?: return
-        event(MaxAdEvent.Paid(placementId, ad.toCommon(), value))
+        report(ad, MaxAdEvent.Paid(placementId, ad.toCommon(), value))
     }
 }
 
@@ -357,16 +393,21 @@ internal fun onIosMain(action: () -> Unit) {
 }
 
 internal fun maxPresenter(): UIViewController? {
-    val root = UIApplication.sharedApplication.connectedScenes
+    val roots = UIApplication.sharedApplication.connectedScenes
         .filterIsInstance<UIWindowScene>()
         .filter { it.activationState == UISceneActivationStateForegroundActive }
         .flatMap { it.windows.filterIsInstance<UIWindow>() }
-        .firstOrNull { it.isKeyWindow() }
-        ?.rootViewController ?: return null
-    var current = root
+        .filter { it.isKeyWindow() && !it.hidden && it.alpha > 0.0 }
+        .map { it.rootViewController }
+    return resolveIosPresenter(roots)
+}
+
+internal fun resolveIosPresenter(roots: List<UIViewController?>): UIViewController? {
+    // A process-level request has no scene identity. Never guess between foreground windows.
+    var current = roots.singleOrNull() ?: return null
     while (true) {
+        if (current.isBeingDismissed()) return null
         val presented = current.presentedViewController ?: return current
-        if (presented.isBeingDismissed()) return current
         current = presented
     }
 }
@@ -379,7 +420,7 @@ internal fun MAError.toCommon(kind: MaxAdErrorKind): MaxAdError =
 
 internal fun MAAd.toCommon(): MaxAdInfo = MaxAdInfo(
     adUnitIdentifier, networkName, networkPlacement, placement, creativeIdentifier, waterfall.toCommon(),
-    requestLatency.toMillis(), DSPName, DSPIdentifier, adReviewCreativeIdentifier,
+    requestLatency.toMillis(), DSPName, DSPIdentifier, iosAdReviewIds[this],
     size.useContents { width.toInt() }, size.useContents { height.toInt() },
 )
 
@@ -427,6 +468,7 @@ private class IosRewardedUnit(unit: String) : NSObject(), MARewardedAdDelegatePr
     }
     init {
         ad.delegate = this
+        ad.adReviewDelegate = iosAdReviewIds
         ad.revenueDelegate = this
         ad.requestDelegate = this
         ad.expirationDelegate = this
@@ -448,8 +490,9 @@ private class IosRewardedUnit(unit: String) : NSObject(), MARewardedAdDelegatePr
         val owner = routes.open(placement, event, request, expired)
         return object : MaxFullScreenDriver {
             override val isReady get() = owner.isReady && ad.isReady()
-            override fun load() {
-                owner.begin()
+            override val isShowing get() = ad.isShowing()
+            override suspend fun load() {
+                owner.beginSharedRequest { !ad.isLoading() && !ad.isReady() && !ad.isShowing() }
                 try {
                     (extras - placement.networkExtras.keys).forEach { ad.setExtraParameterForKey(it, null) }
                     (localExtras - placement.localExtras.keys).forEach { ad.setLocalExtraParameterForKey(it, null) }
@@ -459,13 +502,13 @@ private class IosRewardedUnit(unit: String) : NSObject(), MARewardedAdDelegatePr
                     placement.localExtras.forEach { (key, value) -> ad.setLocalExtraParameterForKey(key, value.toIosValue()) }
                     ad.loadAd()
                 } catch (failure: Exception) {
-                    routes.failed(MaxAdError(MaxAdErrorKind.Load, "MAX could not start the rewarded request."))
+                    routes.failed(MaxAdError(MaxAdErrorKind.Load, "MAX could not start the rewarded request."), synchronous = true)
                 }
             }
             override fun show() = show(MaxFullScreenShowOptions())
             override fun show(options: MaxFullScreenShowOptions): Boolean {
                 val presenter = maxPresenter() ?: return false
-                if (!isReady) return false
+                if (!ad.isReady() || !owner.beginPresentation()) return false
                 ad.showAdForPlacement(options.placement ?: placement.placement, options.customData ?: placement.customData, presenter)
                 return true
             }

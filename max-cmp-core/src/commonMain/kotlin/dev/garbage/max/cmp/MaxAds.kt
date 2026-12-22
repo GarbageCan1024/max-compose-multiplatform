@@ -20,11 +20,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -39,7 +40,7 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
         override val foreground get() = maxPlatform().foreground
         override val initialization get() = engine.state.value
         override val requestPermission get() = engine.canRequestAds
-        override val anotherAdShowing get() = engine.showing != null
+        override val anotherAdShowing get() = engine.presentationBusy
         override val clickSequence get() = engine.clickSequence
     }
     override suspend fun awaitNativeFeedCapacity(): Unit = nativeFeeds.awaitCapacity()
@@ -59,6 +60,7 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
     override val requests: SharedFlow<MaxAdRequest> get() = engine.requests
     override val privacyOptionsAvailable: StateFlow<Boolean> get() = engine.privacyOptionsAvailable
     public val adInventoryRevision: StateFlow<Long> get() = engine.inventoryRevision
+    internal val inventoryChanging: Boolean get() = engine.inventoryChanging
     override val publisherInfo: StateFlow<MaxPublisherInfo> get() = engine.publisherInfo
 
     public suspend fun initialize(configuration: MaxConfiguration): MaxInitializationState = engine.initialize(configuration)
@@ -123,7 +125,7 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
         placement: MaxPlacement,
         configuration: MaxBannerConfiguration,
         onEvent: (MaxAdEvent) -> Unit,
-    ): MaxBannerControl = openManagedBanner(placement, configuration, onEvent)
+    ): MaxBannerControl = createBannerController(placement, configuration, onEvent, ::createManagedBannerHandle)
 
     override suspend fun openNativeFeed(
         placement: MaxPlacement,
@@ -218,16 +220,35 @@ internal class MaxEngine(
     private var initializing: CompletableDeferred<MaxInitializationState>? = null
     // Once handed to MAX, a timeout cannot make another initialization safe.
     private var nativeStartup: CompletableDeferred<MaxInitializationState.Ready>? = null
-    private var trackingOperation: CompletableDeferred<MaxTrackingAuthorization>? = null
+    private class TrackingOperation {
+        val result = CompletableDeferred<MaxTrackingAuthorization>()
+        val waiters = mutableSetOf<Job>()
+        var handedOff = false
+        var worker: Job? = null
+    }
+    private var trackingOperation: TrackingOperation? = null
     private var initializedConfig: Pair<MaxConfiguration, MaxStartupOptions>? = null
-    private var appliedPrivacy = MaxPrivacy()
+    private var startupWaiters = mutableSetOf<Job>()
     private var managedConsent = false
-    private var managedPrivacyOpen = false
+    private var privacyFormOpen = false
     private var successfulRefresh: Pair<MaxConsentConfiguration, Boolean>? = null
     private var consentOperation: CompletableDeferred<MaxConsentState>? = null
-    private var consentFormClaim: Any? = null
+    private var consentFormClaim: CompletableDeferred<MaxConsentState>? = null
     private val controllers = mutableMapOf<Pair<MaxFormat, String>, MaxFullScreenAd>()
     var showing: MaxFullScreenAd? = null
+    private val managedStartupOpen get() = managedConsent && initializing != null && state.value !is MaxInitializationState.Ready
+    val presentationBusy get() = showing != null || consentFormClaim != null || trackingBusy() || managedStartupOpen
+
+    private fun trackingBusy(): Boolean {
+        val operation = trackingOperation ?: return false
+        // A timed-out waiter cannot dismiss ATT. A definitive system status can
+        // release the slot even if the native completion never reached the app.
+        if (operation.result.isCompleted && getPlatform().trackingAuthorization() != MaxTrackingAuthorization.NotDetermined) {
+            trackingOperation = null
+            return false
+        }
+        return true
+    }
     var clickSequence: Long = 0
         private set
     private var consentRequired = false
@@ -248,81 +269,126 @@ internal class MaxEngine(
 
     val canLoad: Boolean get() = permission.value
 
-    private fun updatePermission() {
+    private fun updatePermission(consentAllowed: Boolean = consent.value.canRequestAds) {
         val previous = permission.value
         val ready = state.value as? MaxInitializationState.Ready
-        val allowed = ready != null && (!testModeRequired || ready.testModeEnabled) && !managedPrivacyOpen &&
-            (!consentRequired || consent.value.canRequestAds)
+        val allowed = ready != null && (!testModeRequired || ready.testModeEnabled) && !privacyFormOpen &&
+            !privacyWrites.needsRepair && !publisherNeedsRepair &&
+            (!consentRequired || consentAllowed)
         if (previous == allowed) return
         permission.value = allowed
         if (!allowed) invalidateInventory()
     }
 
-    private fun invalidateInventory() {
+    private val privacyWrites = MaxPrivacyWrites()
+    // Synchronous observers may submit another change during publication.
+    private val settingsMutex = Mutex()
+    private var publisherNeedsRepair = false
+    internal var inventoryChanging = false
+        private set
+
+    private fun invalidateInventory(committedPublisher: MaxPublisherInfo? = null) {
+        // Block synchronous observers from claiming old inventory. A revision
+        // observer can immediately request new inventory using the committed ID.
+        inventoryChanging = true
+        try {
+            controllers.values.toList().forEach { it.invalidateInventory() }
+            if (committedPublisher != null) publisher.value = committedPublisher
+        } finally {
+            inventoryChanging = false
+        }
         inventory.value++
-        controllers.values.toList().forEach { it.invalidateInventory() }
+    }
+
+    private fun settingsFailure(): String = when {
+        privacyWrites.needsRepair -> privacyWrites.repairMessage()
+        publisherNeedsRepair -> "MAX could not restore the publisher ID. Supply the current publisher ID again."
+        else -> "MAX could not apply all requested settings."
+    }
+
+    private suspend fun applySettings(platform: MaxPlatform, settings: MaxRequestSettings): Boolean = settingsMutex.withLock {
+        check(!inventoryChanging) { "An inventory change is already in progress." }
+        val privacy = settings.privacy
+        val writePrivacy = privacy != null && (privacyWrites.needsRepair || platform.privacySnapshot().let {
+            privacy.hasUserConsent != null && privacy.hasUserConsent != it.hasUserConsent ||
+                privacy.doNotSell != null && privacy.doNotSell != it.doNotSell
+        })
+        val previous = publisher.value
+        val change = settings.publisher
+        val writePublisher = change != null && (publisherNeedsRepair || change.value != previous.userIdentifier)
+        val invalidate = writePrivacy || writePublisher
+        val revision = inventory.value
+        fun applyRemaining() {
+            var publisherAttempted = false
+            try {
+                settings.muted?.let { platform.setMuted(presentationMuted ?: it) }
+                if (writePublisher) {
+                    publisherAttempted = true
+                    platform.setPublisherId(checkNotNull(change).value)
+                    publisherNeedsRepair = false
+                }
+                settings.muted?.let { sdkMuted = it }
+            } catch (failure: Exception) {
+                if (publisherAttempted) {
+                    publisherNeedsRepair = runCatching { platform.setPublisherId(previous.userIdentifier) }.isFailure
+                }
+                if (settings.muted != null) runCatching { platform.setMuted(presentationMuted ?: sdkMuted) }
+                throw failure
+            }
+        }
+        var committedPublisher: MaxPublisherInfo? = null
+        inventoryChanging = invalidate
+        try {
+            if (writePrivacy) privacyWrites.apply(platform, checkNotNull(privacy), ::applyRemaining)
+            else applyRemaining()
+            if (writePublisher) committedPublisher = previous.copy(userIdentifier = checkNotNull(change).value)
+        } finally {
+            if (invalidate) {
+                if (privacyWrites.needsRepair || publisherNeedsRepair) updatePermission()
+                if (inventory.value == revision) invalidateInventory(committedPublisher)
+            }
+        }
+        if (invalidate) updatePermission()
+        invalidate
     }
 
     suspend fun updateRequestSettings(settings: MaxRequestSettings): MaxRequestSettingsResult = onMain {
         if (state.value !is MaxInitializationState.Ready) return@onMain MaxRequestSettingsResult.NotInitialized
-        var invalidate = false
+        val revision = inventory.value
         try {
-            settings.privacy?.let { privacy ->
-                val updated = MaxPrivacy(
-                    privacy.hasUserConsent ?: appliedPrivacy.hasUserConsent,
-                    privacy.doNotSell ?: appliedPrivacy.doNotSell,
-                )
-                if (updated != appliedPrivacy) {
-                    invalidate = true
-                    setPrivacy(privacy)
-                    appliedPrivacy = updated
-                }
-            }
-            settings.publisher?.let {
-                if (it.value != publisher.value.userIdentifier) {
-                    invalidate = true
-                    setPublisherId(it.value)
-                    publisher.value = publisher.value.copy(userIdentifier = it.value)
-                }
-            }
-            settings.muted?.let {
-                setMuted(presentationMuted ?: it)
-                sdkMuted = it
-            }
-            MaxRequestSettingsResult.Applied(invalidate)
+            MaxRequestSettingsResult.Applied(applySettings(this, settings))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
-            MaxRequestSettingsResult.Failed(invalidate, MaxAdError(
-                MaxAdErrorKind.Configuration, "MAX could not apply all requested settings.",
+            MaxRequestSettingsResult.Failed(inventory.value != revision, MaxAdError(
+                MaxAdErrorKind.Configuration, settingsFailure(),
             ))
-        } finally {
-            if (invalidate) invalidateInventory()
         }
     }
 
-    suspend fun updatePublisherId(userIdentifier: String?) = onMain {
-        setPublisherId(userIdentifier)
-        if (publisher.value.userIdentifier != userIdentifier) {
-            publisher.value = publisher.value.copy(userIdentifier = userIdentifier)
-            invalidateInventory()
-        }
+    suspend fun updatePublisherId(userIdentifier: String?): Unit = onMain {
+        applySettings(this, MaxRequestSettings(publisher = MaxPublisherIdUpdate(userIdentifier)))
     }
 
     suspend fun updatePrivacy(privacy: MaxPrivacy): Unit = onMain {
-        setPrivacy(privacy)
-        val updated = MaxPrivacy(
-            privacy.hasUserConsent ?: appliedPrivacy.hasUserConsent,
-            privacy.doNotSell ?: appliedPrivacy.doNotSell,
-        )
-        if (updated != appliedPrivacy) {
-            appliedPrivacy = updated
-            invalidateInventory()
-        }
+        applySettings(this, MaxRequestSettings(privacy = privacy))
     }
 
-    suspend fun addRevenueListener(listener: (MaxAdEvent.Paid) -> Unit): MaxRevenueSubscription = onMain {
+    suspend fun addRevenueListener(listener: (MaxAdEvent.Paid) -> Unit): MaxRevenueSubscription {
         val token = Any()
-        revenueListeners[token] = listener
-        MaxRevenueSubscription { withContext(dispatcher) { revenueListeners.remove(token) } }
+        val subscription = MaxRevenueSubscription {
+            withContext(NonCancellable) {
+                withContext(dispatcher) { revenueListeners.remove(token) }
+            }
+        }
+        try {
+            withContext(dispatcher) { revenueListeners[token] = listener }
+            return subscription
+        } catch (cancelled: CancellationException) {
+            // Registration may have completed on main before the caller receives its handle.
+            subscription.close()
+            throw cancelled
+        }
     }
 
     fun request(request: MaxAdRequest) {
@@ -337,9 +403,29 @@ internal class MaxEngine(
             clickSequence++
         }
         MaxLogger.d("Ad event: ${event::class.simpleName}.")
-        if (!adEvents.tryEmit(event)) MaxLogger.w("The diagnostic event buffer is full; an event was dropped.")
+        emitDiagnostic(adEvents, event)
         if (event is MaxAdEvent.Paid) revenueListeners.values.toList().forEach { listener ->
             runCatching { listener(event) }.onFailure { MaxLogger.w("Revenue listener failed.", it) }
+        }
+    }
+
+    // Bound both the wait and the number of suspended emissions. Direct listeners never wait for diagnostics.
+    private val pendingDeliveries = kotlinx.coroutines.sync.Semaphore(64)
+
+    fun emitDiagnostic(stream: MutableSharedFlow<MaxAdEvent>, event: MaxAdEvent) {
+        if (stream.tryEmit(event)) return
+        if ((event is MaxAdEvent.Paid || event is MaxAdEvent.RewardEarned) && pendingDeliveries.tryAcquire()) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    if (withTimeoutOrNull(5.seconds) { stream.emit(event) } == null) {
+                        MaxLogger.w("A diagnostic subscriber stalled. Use a direct callback for rewards or revenue.")
+                    }
+                } finally {
+                    pendingDeliveries.release()
+                }
+            }
+        } else {
+            MaxLogger.w("The diagnostic event buffer is full. An event was dropped.")
         }
     }
 
@@ -385,8 +471,20 @@ internal class MaxEngine(
             ))
         }
         if (state.value is MaxInitializationState.Ready) return@onMain state.value
-        initializing?.let { return@onMain it.await() }
+        val caller = checkNotNull(coroutineContext[Job])
+        initializing?.let { ongoing ->
+            val joined = startupWaiters
+            joined.add(caller)
+            try {
+                return@onMain ongoing.await()
+            } finally {
+                joined.remove(caller)
+            }
+        }
 
+        val waiters = mutableSetOf(caller)
+        startupWaiters = waiters
+        fun startupOwned() = nativeStartup != null || waiters.any { it.isActive }
         val result = CompletableDeferred<MaxInitializationState>()
         initializedConfig = startup
         initializing = result
@@ -398,20 +496,29 @@ internal class MaxEngine(
                     is MaxInitializationState.Ready -> MaxLogger.i("MAX initialization is ready.")
                     else -> Unit
                 }
-                initialization.value = status
-                updatePermission()
                 initializing = null
                 if (status is MaxInitializationState.Failed && nativeStartup == null) {
                     initializedConfig = null
                     managedConsent = false
                     updatePrivacyEntry(this@onMain)
                 }
+                initialization.value = status
+                updatePermission()
                 result.complete(status)
+            }
+
+            suspend fun hasManagedHost(): Boolean {
+                if (!managedConsent || awaitMaxHost(MaxCallbackTimeouts.consentHost) { hasPresentationHost }) return true
+                complete(MaxInitializationState.Failed(MaxAdError(
+                    MaxAdErrorKind.NoHost, "A foreground presenter is required for MAX consent.",
+                )))
+                return false
             }
 
             try {
                 if (nativeStartup == null) {
                     // Validate before consent UI, hooks or native initialization have side effects.
+                    privacyWrites.requireRepairValues(config.privacy)
                     options.adUnits.forEach { adUnitId(it) }
                     if (options.managedConsent != null && config.consent.mode != MaxConsentMode.AppManaged) {
                         complete(MaxInitializationState.Failed(MaxAdError(
@@ -420,19 +527,18 @@ internal class MaxEngine(
                         return@launch
                     }
                     testModeRequired = options.requireTestMode
-                    managedConsent = options.managedConsent != null
-                    if (managedConsent && !awaitMaxHost(MaxCallbackTimeouts.consentHost) { hasPresentationHost }) {
-                        complete(MaxInitializationState.Failed(MaxAdError(
-                            MaxAdErrorKind.NoHost, "A foreground presenter is required for MAX consent.",
-                        )))
+                    if (options.managedConsent != null && presentationBusy) {
+                        complete(MaxInitializationState.Failed(MaxAdError(MaxAdErrorKind.Busy, "Another presentation is in progress.")))
                         return@launch
                     }
+                    managedConsent = options.managedConsent != null
+                    if (!hasManagedHost()) return@launch
                     consentRequired = config.consent.mode != MaxConsentMode.AppManaged
                     if (consentRequired) {
                         initialization.value = MaxInitializationState.GatheringConsent
                         options.notify(MaxInitializationPhase.BeforeConsent, config)
-                        val current = startupConsent(this@onMain, config.consent, options.startFromStoredConsent)
-                        if (!current.canRequestAds) {
+                        val current = startupConsent(this@onMain, config.consent, options.startFromStoredConsent, ::startupOwned)
+                        if (!current.canRequestAds || current.blocksStartup(options)) {
                             complete(MaxInitializationState.Failed(current.error ?: MaxAdError(
                                 MaxAdErrorKind.Consent, "Privacy consent does not currently allow ad requests.",
                             )))
@@ -441,19 +547,33 @@ internal class MaxEngine(
                     }
                     initialization.value = MaxInitializationState.Initializing
                     options.notify(MaxInitializationPhase.BeforeSdk, config)
+                    // A suspending hook can outlive the foreground Activity or scene.
+                    if (!hasManagedHost()) return@launch
+                    if (consentRequired && (!options.startFromStoredConsent || privacyFormOpen)) {
+                        awaitConsentOperations()
+                    }
                     // A stored-consent refresh can revoke permission while a host hook is suspended.
-                    if (consentRequired && !consent.value.canRequestAds) {
+                    if (!startupOwned()) {
                         complete(MaxInitializationState.Failed(MaxAdError(
+                            MaxAdErrorKind.Closed, "All initialization callers left before MAX startup.",
+                        )))
+                        return@launch
+                    }
+                    if (consentRequired && (!consent.value.canRequestAds || consent.value.blocksStartup(options))) {
+                        complete(MaxInitializationState.Failed(consent.value.error ?: MaxAdError(
                             MaxAdErrorKind.Consent, "Privacy consent changed before MAX initialization.",
                         )))
                         return@launch
                     }
-                    updatePrivacy(config.privacy)
+                    val callback = CompletableDeferred<MaxInitializationState.Ready>()
+                    privacyWrites.apply(this@onMain, config.privacy) {
+                        start(config, options) { ready -> callback.complete(ready) }
+                    }
+                    // Commit common state only when MAX has accepted the request.
+                    nativeStartup = callback
+                    publisherNeedsRepair = false
                     publisher.value = config.publisher
                     sdkMuted = config.muted
-                    val callback = CompletableDeferred<MaxInitializationState.Ready>()
-                    nativeStartup = callback
-                    start(config, options) { ready -> scope.launch { callback.complete(ready) } }
                 }
                 initialization.value = MaxInitializationState.Initializing
                 val pending = checkNotNull(nativeStartup)
@@ -480,29 +600,50 @@ internal class MaxEngine(
                 complete(MaxInitializationState.Failed(missing.toAdError()))
             } catch (_: Exception) {
                 complete(MaxInitializationState.Failed(MaxAdError(
-                    MaxAdErrorKind.Configuration, "MAX initialization could not be started. Check the app integration.",
+                    MaxAdErrorKind.Configuration, if (privacyWrites.needsRepair) privacyWrites.repairMessage()
+                    else "MAX initialization could not be started. Check the app integration.",
                 )))
             }
         }
-        result.await()
+        try {
+            result.await()
+        } finally {
+            waiters.remove(caller)
+        }
+    }
+
+    // A local timeout or a missing presenter is not a completed UMP refresh.
+    private fun MaxConsentState.blocksStartup(options: MaxStartupOptions): Boolean =
+        !options.startFromStoredConsent && (error?.kind == MaxAdErrorKind.Timeout || error?.kind == MaxAdErrorKind.NoHost)
+
+    private suspend fun awaitConsentOperations() {
+        while (true) {
+            val pending = consentFormClaim ?: consentOperation ?: return
+            pending.await()
+        }
     }
 
     private suspend fun startupConsent(
         platform: MaxPlatform,
         config: MaxConsentConfiguration,
         allowStoredConsent: Boolean,
+        startupOwned: () -> Boolean,
     ): MaxConsentState {
         platform.validateConsentConfiguration(config)?.let { error ->
             return consent.value.copy(canRequestAds = false, error = error)
         }
         val present = config.mode == MaxConsentMode.GatherBeforeInitialize
+        val joined = consentFormClaim != null || consentOperation != null
+        awaitConsentOperations()
         val completed = successfulRefresh
-        if (completed?.first == consentParameters(config) && (!present || completed.second) && consent.value.canRequestAds) {
+        if (completed?.first == consentParameters(config) && (!present || completed.second) &&
+            (joined || consent.value.canRequestAds)
+        ) {
             return consent.value
         }
         val requested = CompletableDeferred<Unit>()
         val refresh = scope.async(start = CoroutineStart.UNDISPATCHED) {
-            refreshConsent(config, present) { requested.complete(Unit) }
+            refreshConsent(config, present, startupOwned) { requested.complete(Unit) }
         }
         // Stored permission is valid for this launch only after the native info request begins.
         select<Unit> {
@@ -555,6 +696,7 @@ internal class MaxEngine(
     suspend fun refreshConsent(
         config: MaxConsentConfiguration,
         present: Boolean,
+        mayPresent: () -> Boolean = { true },
         onInfoRequested: (() -> Unit)? = null,
     ): MaxConsentState =
         runConsent(recordRefresh = consentParameters(config) to present, presentsForm = present, infoUpdate = true) { beginInfo, infoUpdated, handoff, complete ->
@@ -576,6 +718,9 @@ internal class MaxEngine(
                                         error != null || !present -> complete(error)
                                         !awaitMaxHost(MaxCallbackTimeouts.consentHost) { hasPresentationHost } ->
                                             complete(MaxAdError(MaxAdErrorKind.NoHost, "A foreground presenter is required for the consent form."))
+                                        !mayPresent() -> complete(MaxAdError(
+                                            MaxAdErrorKind.Closed, "All initialization callers left before consent presentation.",
+                                        ))
                                         handoff() -> presentConsentForm(complete)
                                     }
                                 } catch (_: Exception) {
@@ -597,8 +742,6 @@ internal class MaxEngine(
                 complete(MaxAdError(MaxAdErrorKind.NoHost, "A foreground presenter is required for privacy options."))
             handoff() -> {
                 if (managedConsent) {
-                    managedPrivacyOpen = true
-                    updatePermission()
                     showManagedPrivacyOptions(complete)
                 } else {
                     showPrivacyOptions(complete)
@@ -610,24 +753,50 @@ internal class MaxEngine(
     suspend fun requestTrackingAuthorization(): MaxTrackingAuthorization = onMain {
         val current = trackingAuthorization()
         if (current != MaxTrackingAuthorization.NotDetermined || !trackingPromptAvailable) return@onMain current
-        trackingOperation?.let { return@onMain it.await() }
-        val result = CompletableDeferred<MaxTrackingAuthorization>()
-        trackingOperation = result
-        scope.launch {
-            try {
-                val status = if (awaitMaxHost(MaxCallbackTimeouts.trackingForeground) { trackingForeground }) {
-                    val callback = CompletableDeferred<MaxTrackingAuthorization>()
-                    requestTrackingAuthorization { value -> scope.launch { callback.complete(value) } }
-                    withTimeoutOrNull(MaxCallbackTimeouts.trackingPrompt) { callback.await() } ?: trackingAuthorization()
-                } else trackingAuthorization()
-                result.complete(status)
-            } catch (_: Exception) {
-                result.complete(trackingAuthorization())
-            } finally {
-                if (trackingOperation === result) trackingOperation = null
+        val operation = trackingOperation ?: run {
+            if (presentationBusy) return@onMain current
+            TrackingOperation().also { trackingOperation = it }
+        }
+        val caller = checkNotNull(coroutineContext[Job])
+        operation.waiters.add(caller)
+        try {
+            if (operation.worker == null) {
+                operation.worker = scope.launch { runTrackingPrompt(operation) }
+            }
+            operation.result.await()
+        } finally {
+            operation.waiters.remove(caller)
+            if (!operation.handedOff && operation.waiters.isEmpty() && trackingOperation === operation) {
+                trackingOperation = null
+                operation.worker?.cancel()
             }
         }
-        result.await()
+    }
+
+    private suspend fun MaxPlatform.runTrackingPrompt(operation: TrackingOperation) {
+        fun finish(status: MaxTrackingAuthorization) {
+            if (trackingOperation === operation) trackingOperation = null
+            operation.result.complete(status)
+        }
+        try {
+            val foreground = awaitMaxHost(MaxCallbackTimeouts.trackingForeground) { trackingForeground }
+            val current = trackingAuthorization()
+            if (!foreground || current != MaxTrackingAuthorization.NotDetermined || operation.waiters.none { it.isActive }) {
+                finish(current)
+                return
+            }
+            // After handoff ATT owns the slot, even if every waiting caller leaves.
+            operation.handedOff = true
+            requestTrackingAuthorization { value -> scope.launch { finish(value) } }
+            if (withTimeoutOrNull(MaxCallbackTimeouts.trackingPrompt) { operation.result.await() } == null) {
+                val status = trackingAuthorization()
+                if (status == MaxTrackingAuthorization.NotDetermined) operation.result.complete(status) else finish(status)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            finish(trackingAuthorization())
+        }
     }
 
     private fun readConsent(platform: MaxPlatform): MaxConsentState = runCatching { platform.consentState() }
@@ -646,28 +815,33 @@ internal class MaxEngine(
         testDeviceHashedIds = config.testDeviceHashedIds.toList(),
     )
 
+    private fun publishConsent(snapshot: MaxConsentState) {
+        // Revocation must also apply to a show() invoked directly by a consent observer.
+        if (!snapshot.canRequestAds && consentRequired) updatePermission(consentAllowed = false)
+        consentState.value = snapshot
+    }
+
     private suspend fun runConsent(
         recordRefresh: Pair<MaxConsentConfiguration, Boolean>? = null,
         presentsForm: Boolean = false,
         infoUpdate: Boolean = false,
         operation: suspend MaxPlatform.(beginInfo: () -> Unit, infoUpdated: () -> Boolean, handoff: () -> Boolean, complete: (MaxAdError?) -> Unit) -> Unit,
     ): MaxConsentState = onMain {
-        if (consentFormClaim != null) return@onMain consent.value.copy(
-            error = MaxAdError(MaxAdErrorKind.Busy, "A privacy form operation is already in progress."),
+        if (consentFormClaim != null || (presentsForm && presentationBusy)) return@onMain consent.value.copy(
+            error = MaxAdError(MaxAdErrorKind.Busy, "Another presentation is in progress."),
         )
         // Claim before waiting for an info-only operation, so a second tap cannot queue another form.
-        val claim = if (presentsForm) Any().also { consentFormClaim = it } else null
         val caller = coroutineContext
         val result = CompletableDeferred<MaxConsentState>()
+        val claim = if (presentsForm) result.also { consentFormClaim = it } else null
         var started = false
         var phaseEnded = false
-        var handedOffAt: TimeMark? = null
+        var handedOff = false
         var watchdog: Job? = null
-        var abandoned: Job? = null
 
         fun reconcile() {
             // Native state is authoritative even for a superseded callback; its error is not.
-            consentState.value = readConsent(this@onMain).copy(error = consent.value.error)
+            publishConsent(readConsent(this@onMain).copy(error = consent.value.error))
             updatePrivacyEntry(this@onMain)
             updatePermission()
         }
@@ -676,13 +850,13 @@ internal class MaxEngine(
                 reconcile()
                 if (consentOperation !== result) return@launch
                 watchdog?.cancel()
-                abandoned?.cancel()
                 val snapshot = readConsent(this@onMain).let { it.copy(error = error ?: it.error) }
                 if (snapshot.error != null) MaxLogger.w("Privacy operation finished with ${snapshot.error.kind}.")
                 else MaxLogger.d("Privacy operation completed.")
-                consentState.value = snapshot
-                successfulRefresh = recordRefresh?.takeIf { snapshot.error == null }
-                managedPrivacyOpen = false
+                publishConsent(snapshot)
+                // Privacy options change the choice, not the parameters of the last info request.
+                successfulRefresh = (recordRefresh ?: successfulRefresh).takeIf { snapshot.error == null }
+                privacyFormOpen = false
                 updatePrivacyEntry(this@onMain)
                 updatePermission()
                 consentOperation = null
@@ -700,14 +874,22 @@ internal class MaxEngine(
             return true
         }
         fun infoUpdated(): Boolean {
-            if (!canContinue() || phaseEnded) return false
+            if (phaseEnded) {
+                reconcile()
+                return false
+            }
+            if (!canContinue()) return false
             phaseEnded = true
             watchdog?.cancel()
             return true
         }
         fun handoff(): Boolean {
-            if (!canContinue() || handedOffAt != null) return false
-            if (presentsForm) handedOffAt = timeSource.markNow()
+            if (handedOff || !canContinue()) return false
+            if (presentsForm) {
+                handedOff = true
+                privacyFormOpen = true
+                updatePermission()
+            }
             return true
         }
         try {
@@ -719,30 +901,27 @@ internal class MaxEngine(
                 check(infoUpdate && watchdog == null)
                 watchdog = scope.launch {
                     delay(MaxCallbackTimeouts.consentInfo)
+                    // Claim the timeout before queuing completion so a simultaneous
+                    // info callback cannot hand off a form that the timeout would unlock.
+                    phaseEnded = true
                     complete(MaxAdError(MaxAdErrorKind.Timeout, "UMP consent information did not report back in time."))
                 }
             }, ::infoUpdated, ::handoff, ::complete)
             result.await()
         } catch (cancelled: CancellationException) {
-            if (started && consentOperation === result) {
-                val handoffTime = handedOffAt
-                if (handoffTime != null) {
-                    // Caller cancellation cannot dismiss native UI. Keep the slot until callback or backstop.
-                    abandoned = scope.launch {
-                        delay((MaxCallbackTimeouts.abandonedForm - handoffTime.elapsedNow()).coerceAtLeast(Duration.ZERO))
-                        complete(MaxAdError(MaxAdErrorKind.Timeout, "An abandoned privacy form did not report back."))
-                    }
-                }
-                // The info watchdog remains live after cancellation; its late callback cannot present a form.
-            }
+            // Only native completion can release a presented form. Cancelling its caller
+            // cannot dismiss the UI, even if the app stays in the background for minutes.
             throw cancelled
         } catch (_: Exception) {
             complete(MaxAdError(MaxAdErrorKind.Consent, "The privacy operation could not start. Check UMP integration."))
             result.await()
         } finally {
-            if (!started && claim != null && consentFormClaim === claim) consentFormClaim = null
+            if (!started && claim != null && consentFormClaim === claim) {
+                consentFormClaim = null
+                result.complete(consent.value)
+            }
             // Cancellation while waiting for a host has no native callback or handoff to release this operation.
-            if (started && caller[Job]?.isActive == false && watchdog == null && handedOffAt == null) {
+            if (started && caller[Job]?.isActive == false && watchdog == null && !handedOff) {
                 complete(MaxAdError(MaxAdErrorKind.Consent, "The privacy operation was cancelled before presentation."))
             }
         }
@@ -755,7 +934,7 @@ internal class MaxEngine(
         check(!managedConsent) { "Reset MAX-managed consent by reinstalling the test app." }
         this@onMain.resetConsent()
         successfulRefresh = null
-        consentState.value = readConsent(this@onMain)
+        publishConsent(readConsent(this@onMain))
         updatePrivacyEntry(this@onMain)
         updatePermission()
     }
