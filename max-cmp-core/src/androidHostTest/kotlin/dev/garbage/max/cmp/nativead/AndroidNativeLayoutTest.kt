@@ -1,6 +1,7 @@
 package dev.garbage.max.cmp.nativead
 
 import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
 import org.junit.Test
@@ -18,6 +19,26 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], manifest = Config.NONE)
 class AndroidNativeLayoutTest {
+    @Test
+    @Config(qualifiers = "400dpi")
+    fun realViewCanRemeasureACircularPrivacyClipAtFractionalDpWidth() {
+        val app = RuntimeEnvironment.getApplication()
+        val layout = maxNativeAdLayout {
+            attribution()
+            asset(MaxNativeAsset.Title)
+            box(horizontalAlignment = MaxNativeAlignment.Center) {
+                asset(MaxNativeAsset.PrivacyOptions, box = MaxNativeBox(
+                    widthDp = 56, paddingDp = 12, clip = MaxNativeClip.Circle,
+                ))
+            }
+        }
+        val view = assertNotNull(buildAndroidNativeLayout(app, layout, nativeTestAssets, 320.0))
+        val pixels = (1142.0 / 2.5 * app.resources.displayMetrics.density).toInt()
+        view.measure(View.MeasureSpec.makeMeasureSpec(pixels, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.AT_MOST))
+        assertTrue(view.measuredHeight > 0)
+    }
+
     @Test
     fun intrinsicTextUsesTheSameNativeFontAsTheBoundAsset() {
         val app = RuntimeEnvironment.getApplication()
@@ -46,7 +67,8 @@ class AndroidNativeLayoutTest {
         val app = RuntimeEnvironment.getApplication()
         val ad = assertNotNull(buildAndroidNativeLayout(app, styledNativeTestLayout, nativeTestAssets, 320.0))
         val density = app.resources.displayMetrics.density
-        assertEquals(14.5f * app.resources.displayMetrics.scaledDensity, assertNotNull(ad.titleTextView).textSize, 0.01f)
+        val titleSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14.5f, app.resources.displayMetrics)
+        assertEquals(titleSize, assertNotNull(ad.titleTextView).textSize, 0.01f)
         val cta = assertNotNull(ad.callToActionButton)
         cta.text = "LEARN MORE"
         assertEquals("Learn more", cta.transformationMethod.getTransformation(cta.text, cta).toString())

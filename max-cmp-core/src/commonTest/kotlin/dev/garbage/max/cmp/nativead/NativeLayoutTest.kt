@@ -49,6 +49,102 @@ internal val styledNativeTestLayout = maxNativeAdLayout {
 }
 
 class NativeLayoutTest {
+    @Test fun fractionalOriginDoesNotInvertTheClipInterval() {
+        val layout = maxNativeAdLayout {
+            attribution()
+            asset(MaxNativeAsset.Title)
+            box(horizontalAlignment = MaxNativeAlignment.Center) {
+                asset(MaxNativeAsset.PrivacyOptions, box = MaxNativeBox(
+                    widthDp = 56, paddingDp = 12, clip = MaxNativeClip.Circle,
+                ))
+            }
+        }
+        assertNotNull(layout.measure(1142.0 / 2.5, nativeTestAssets))
+    }
+
+    @Test fun circleHitTestingWithAFractionalOriginPreservesClippedCorners() {
+        assertTrue(MaxNativePreviewClip(200.4, 0.0, 56.0, 56.0, 28.0).containsPoint(228.4, 28.0))
+        val circle = MaxNativePreviewClip(200.4, 200.4, 56.0, 56.0, 28.0)
+        assertTrue(circle.containsPoint(228.4, 228.4))
+        assertTrue(circle.containsPoint(256.4, 228.4))
+        assertTrue(!circle.containsPoint(201.0, 201.0))
+    }
+
+    @Test fun adjacentFractionalTextDoesNotCoverThePrivacySlot() {
+        val layout = maxNativeAdLayout(gapDp = 0) {
+            attribution(box = MaxNativeBox().wrapContentHeight())
+            asset(MaxNativeAsset.Title, box = MaxNativeBox().wrapContentHeight())
+            asset(MaxNativeAsset.PrivacyOptions)
+        }
+        val preview = layout.preview(320.0, textMeasurer = MaxNativeTextMeasurer { text, _, _, _ ->
+            MaxNativeTextSize(80.0, (if (text == "Ad") 35 else 54) / 2.625)
+        })
+        assertNotNull(preview)
+    }
+
+    @Test fun protectedTextMustStayVisibleAfterApplyingArgbAndParentOpacity() {
+        val transparent = MaxNativeTextStyle(color = 0x00ffffff)
+        fun layout(label: MaxNativeTextStyle = MaxNativeTextStyle(), title: MaxNativeTextStyle = MaxNativeTextStyle(),
+            action: MaxNativeTextStyle = MaxNativeTextStyle()) = maxNativeAdLayout {
+            column(box = MaxNativeBox(opacity = 0.5f)) {
+                attribution(textStyle = label)
+                asset(MaxNativeAsset.Title, textStyle = title)
+                asset(MaxNativeAsset.PrivacyOptions)
+                callToAction(MaxNativeButtonStyle(textStyle = action))
+            }
+        }
+        assertNotNull(layout().measure(320.0, nativeTestAssets))
+        assertNull(layout(label = transparent).measure(320.0, nativeTestAssets))
+        assertNull(layout(title = transparent).preview(320.0))
+        assertNull(layout(action = transparent).preview(320.0))
+        assertNull(layout(label = MaxNativeTextStyle(color = 0x04ffffff)).preview(320.0))
+    }
+
+    @Test fun buttonInsetsCannotConsumeTheEntireActionLabel() {
+        fun layout(padding: Float) = maxNativeAdLayout {
+            attribution()
+            asset(MaxNativeAsset.Title)
+            asset(MaxNativeAsset.PrivacyOptions)
+            callToAction(MaxNativeButtonStyle(horizontalPaddingDp = padding), box = MaxNativeBox(widthDp = 48))
+        }
+        assertNotNull(layout(8f).measure(320.0, nativeTestAssets))
+        assertNull(layout(24f).measure(320.0, nativeTestAssets))
+        assertNull(layout(28f).measure(320.0, nativeTestAssets))
+    }
+
+    @Test fun protectedAssetsMustStayInsideTheFinalLayoutAndAcceptTouches() {
+        fun layout(privacy: MaxNativeBox) = maxNativeAdLayout {
+            attribution()
+            asset(MaxNativeAsset.Title)
+            asset(MaxNativeAsset.PrivacyOptions, box = privacy)
+        }
+        val box = MaxNativeBox(widthDp = 32)
+        assertNotNull(layout(box).measure(320.0, nativeTestAssets))
+        for (invalid in listOf(
+            box.copy(offsetXDp = 400f), box.copy(offsetXDp = -20f),
+            box.copy(offsetYDp = 14f), box.copy(opacity = 0.005f), box.copy(opacity = 0.01f),
+        )) {
+            assertNull(layout(invalid).preview(320.0))
+            assertNull(layout(invalid).measure(320.0, nativeTestAssets))
+        }
+        val inherited = maxNativeAdLayout {
+            attribution()
+            asset(MaxNativeAsset.Title)
+            column(box = MaxNativeBox(opacity = 0.2f)) {
+                asset(MaxNativeAsset.PrivacyOptions, box = box.copy(opacity = 0.04f))
+            }
+        }
+        assertNull(inherited.preview(320.0))
+        val shiftedGroup = maxNativeAdLayout {
+            column(box = MaxNativeBox(offsetYDp = -80f)) {
+                attribution()
+                asset(MaxNativeAsset.Title)
+            }
+            asset(MaxNativeAsset.PrivacyOptions)
+        }
+        assertNull(shiftedGroup.preview(320.0))
+    }
+
     @Test
     fun fillHeightTracksTheTallestRowChildWithoutDoubleCountingMargins() {
         val layout = maxNativeAdLayout {

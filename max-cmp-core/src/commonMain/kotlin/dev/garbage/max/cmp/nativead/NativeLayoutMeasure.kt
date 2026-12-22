@@ -52,6 +52,28 @@ internal data class PlacedNativeNode(
 )
 internal data class NativeLayoutMeasure(val height: Double, val nodes: List<PlacedNativeNode>)
 
+private const val touchOpacityThreshold = 0.01f
+private const val geometryTolerance = 0.00001
+
+private fun NativeRect.fitsIn(widthDp: Double, heightDp: Double): Boolean {
+    return width > 0 && height > 0 && x >= -geometryTolerance && y >= -geometryTolerance &&
+        x + width <= widthDp + geometryTolerance && y + height <= heightDp + geometryTolerance
+}
+
+private fun PlacedNativeNode.hasVisibleContent(): Boolean {
+    val text = when (val target = node) {
+        is NativeAttribution -> target.textStyle
+        is NativeAsset -> {
+            if (target.asset == MaxNativeAsset.CallToAction &&
+                bounds.width <= 2.0 * (target.style.button?.horizontalPaddingDp ?: 0f)) return false
+            target.textStyle.takeIf { target.asset in textAssets }
+        }
+        else -> null
+    }
+    val alpha = if (text == null) 1f else (text.color ushr 24) / 255f
+    return opacity * alpha > touchOpacityThreshold
+}
+
 internal fun MaxNativeAdLayout.measure(widthDp: Double, assets: NativeLayoutAssets): NativeLayoutMeasure? {
     if (!widthDp.isFinite() || widthDp <= 0) return null
     val availableRoot = root.withAssets(assets.available)?.resolveMainAxisClaims()?.resolveWrapWidths(assets) ?: return null
@@ -65,7 +87,8 @@ internal fun MaxNativeAdLayout.measure(widthDp: Double, assets: NativeLayoutAsse
     for ((index, placed) in nodes.withIndex()) {
         val node = placed.node
         val protected = node is NativeAttribution && node.isAttribution || node is NativeAsset && node.asset in protectedAssets
-        if (protected && (placed.opacity <= 0f || placed.clips.any { !it.includes(placed.bounds) } ||
+        if (protected && (!placed.hasVisibleContent() || !placed.bounds.fitsIn(widthDp, height) ||
+                placed.clips.any { !it.includes(placed.bounds) } ||
                 nodes.drop(index + 1).any { it.opacity > 0f && placed.bounds.overlaps(it.bounds) })
         ) return null
     }
@@ -372,22 +395,17 @@ private fun MaxNativeClip.region(rect: NativeRect): MaxNativePreviewClip {
 }
 
 private fun MaxNativePreviewClip.includes(rect: NativeRect): Boolean {
-    if (rect.x < xDp || rect.y < yDp || rect.x + rect.width > xDp + widthDp || rect.y + rect.height > yDp + heightDp) return false
-    for (x in listOf(rect.x, rect.x + rect.width)) {
-        for (y in listOf(rect.y, rect.y + rect.height)) {
-            val dx = x - x.coerceIn(xDp + radiusDp, xDp + widthDp - radiusDp)
-            val dy = y - y.coerceIn(yDp + radiusDp, yDp + heightDp - radiusDp)
-            if (dx * dx + dy * dy > radiusDp * radiusDp + 0.00001) return false
-        }
-    }
-    return true
+    val right = rect.x + rect.width
+    val bottom = rect.y + rect.height
+    return containsPoint(rect.x, rect.y) && containsPoint(right, rect.y) &&
+        containsPoint(rect.x, bottom) && containsPoint(right, bottom)
 }
 
 private val protectedAssets = setOf(MaxNativeAsset.PrivacyOptions, MaxNativeAsset.CallToAction, MaxNativeAsset.Title)
 
 private fun NativeRect.overlaps(other: NativeRect): Boolean =
-    x < other.x + other.width && other.x < x + width &&
-        y < other.y + other.height && other.y < y + height
+    x + geometryTolerance < other.x + other.width && other.x + geometryTolerance < x + width &&
+        y + geometryTolerance < other.y + other.height && other.y + geometryTolerance < y + height
 
 private fun MaxNativeAlignment.offset(space: Double): Double = when (this) {
     MaxNativeAlignment.Start -> 0.0
@@ -457,11 +475,16 @@ public fun MaxNativeAdLayout.preview(
 private val previewPlaceholderAssets = setOf(MaxNativeAsset.Icon, MaxNativeAsset.Media, MaxNativeAsset.PrivacyOptions)
 
 internal fun MaxNativePreviewClip.containsPoint(x: Double, y: Double): Boolean {
-    if (x < xDp || y < yDp || x > xDp + widthDp || y > yDp + heightDp) return false
+    // Clamp in local coordinates. For a circle, adding a fractional origin before subtracting
+    // the radius can reverse the two otherwise equal endpoints of the clamp interval.
+    val localX = x - xDp
+    val localY = y - yDp
+    if (localX < -geometryTolerance || localY < -geometryTolerance ||
+        localX > widthDp + geometryTolerance || localY > heightDp + geometryTolerance) return false
     val radius = radiusDp.coerceIn(0.0, minOf(widthDp, heightDp) / 2)
-    val dx = x - x.coerceIn(xDp + radius, xDp + widthDp - radius)
-    val dy = y - y.coerceIn(yDp + radius, yDp + heightDp - radius)
-    return dx * dx + dy * dy <= radius * radius + 0.00001
+    val dx = localX - localX.coerceIn(radius, widthDp - radius)
+    val dy = localY - localY.coerceIn(radius, heightDp - radius)
+    return dx * dx + dy * dy <= radius * radius + geometryTolerance
 }
 
 /** Consume only a hit inside a bound asset's rectangle but outside its rendered clip. */
@@ -470,7 +493,7 @@ internal fun List<PlacedNativeNode>.clipsTouch(x: Double, y: Double): Boolean {
         placed.node is NativeAsset && placed.bounds.let { x >= it.x && y >= it.y && x <= it.x + it.width && y <= it.y + it.height }
     }
     val target = candidates.firstOrNull() ?: return false
-    return target.opacity <= 0.01f || target.clips.any { !it.containsPoint(x, y) }
+    return target.opacity <= touchOpacityThreshold || target.clips.any { !it.containsPoint(x, y) }
 }
 
 private val textAssets = setOf(MaxNativeAsset.Title, MaxNativeAsset.Body, MaxNativeAsset.Advertiser, MaxNativeAsset.CallToAction)

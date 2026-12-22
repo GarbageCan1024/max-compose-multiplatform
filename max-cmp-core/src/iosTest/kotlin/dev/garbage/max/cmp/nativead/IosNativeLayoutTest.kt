@@ -2,6 +2,8 @@
 
 package dev.garbage.max.cmp.nativead
 
+import dev.garbage.max.cmp.IosNativeAssets
+import dev.garbage.max.cmp.MaxNativeLayout
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGRectMake
 import platform.UIKit.contentEdgeInsets
@@ -13,6 +15,21 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class IosNativeLayoutTest {
+    @Test fun standardPlatformLayoutsReservePrivacyAndSeparateTitleAndAdvertiser() {
+        for (layout in MaxNativeLayout.entries) {
+            val assets = IosNativeAssets(layout)
+            assets.setFrame(CGRectMake(0.0, 0.0, 320.0, 300.0))
+            assets.setNeedsLayout()
+            assets.layoutIfNeeded()
+            assets.options.frame.useContents {
+                assertTrue(size.width >= 32.0 && size.height >= 32.0)
+                assertTrue(origin.x + size.width <= 320.0)
+            }
+            val titleBottom = assets.title.frame.useContents { origin.y + size.height }
+            assertTrue(assets.advertiser.frame.useContents { origin.y } >= titleBottom)
+        }
+    }
+
     @Test
     fun intrinsicTextUsesTheResolvedUIKitFaceAndSystemFamilies() {
         val face = maxNativeFont(platform.UIKit.UIFont.monospacedSystemFontOfSize(12.0, platform.UIKit.UIFontWeightMedium))
