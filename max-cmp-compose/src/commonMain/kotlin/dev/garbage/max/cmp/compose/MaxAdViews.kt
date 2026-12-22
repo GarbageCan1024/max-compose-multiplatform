@@ -1,5 +1,6 @@
 package dev.garbage.max.cmp.compose
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ import dev.garbage.max.cmp.nativead.measureNativeLayoutHeight
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.math.ceil
@@ -126,7 +128,9 @@ private fun MaxBannerContent(
         }
         val config = configuration.copy(availableWidthDp = defaultWidth)
         key(manager, placement, config, revision) {
-            var height by remember { mutableStateOf(initialHeight) }
+            val adaptive = size is MaxBannerSize.InlineAdaptive || size == MaxBannerSize.AnchoredAdaptive
+            var measuredHeight by remember { mutableStateOf<Int?>(null) }
+            val height = measuredHeight ?: initialHeight
             var inViewport by remember { mutableStateOf(false) }
             var timerTicks by remember { mutableStateOf(0) }
             val show = visible && active && inViewport
@@ -141,10 +145,8 @@ private fun MaxBannerContent(
             var controller by remember { mutableStateOf<MaxBannerControl?>(null) }
             LaunchedEffect(manager, placement, config) {
                 val opened = manager.openBanner(placement, config) { event ->
-                    if (event is MaxAdEvent.Loaded &&
-                        (size is MaxBannerSize.InlineAdaptive || size == MaxBannerSize.AnchoredAdaptive)
-                    ) {
-                        event.ad.height?.takeIf { it in 1..initialHeight }?.let { height = it }
+                    if (event is MaxAdEvent.Loaded && adaptive) {
+                        event.ad.height?.takeIf { it in 1..initialHeight }?.let { measuredHeight = it }
                     }
                     callback(event)
                 }
@@ -156,10 +158,15 @@ private fun MaxBannerContent(
                     withContext(NonCancellable) { opened.close() }
                 }
             }
+            // A constrained parent can shrink the slot. Compare against the actual
+            // creative size, including adaptive height once MAX reports it.
+            val density = LocalDensity.current
+            val expectedWidth = with(density) { defaultWidth.dp.roundToPx().toDouble() }
+            val expectedHeight = if (adaptive && measuredHeight == null) null else with(density) { height.dp.roundToPx() }
             val bannerModifier = Modifier.width(defaultWidth.dp).height(height.dp).onGloballyPositioned { coordinates ->
-                val area = coordinates.size.width.toDouble() * coordinates.size.height
                 val bounds = coordinates.boundsInWindow()
-                inViewport = area > 0 && bounds.width.toDouble() * bounds.height >= area * 0.5
+                val expectedArea = expectedWidth * (expectedHeight ?: coordinates.size.height)
+                inViewport = expectedArea > 0 && bounds.width.toDouble() * bounds.height >= expectedArea * 0.5
             }
             val opened = controller
             val refreshSignal = refreshKey to timerTicks
@@ -176,10 +183,13 @@ private fun MaxBannerContent(
                     }
                 }
             }
-            when {
-                opened == null -> Unit
-                renderer != null -> renderer.Banner(opened, bannerModifier)
-                else -> PlatformBanner(opened, bannerModifier)
+            // An offscreen timeout can remove the platform view. Keep measuring the slot
+            // so re-entry can notify the controller and create its replacement.
+            Box(bannerModifier) {
+                if (opened != null) {
+                    if (renderer != null) renderer.Banner(opened, Modifier.matchParentSize())
+                    else PlatformBanner(opened, Modifier.matchParentSize())
+                }
             }
         }
     }
@@ -242,6 +252,7 @@ public fun MaxNativeAd(
     }
 }
 
+@OptIn(MaxPlatformViewApi::class)
 @Composable
 private fun NativeAdFromPool(
     pool: MaxNativePool,
@@ -255,20 +266,42 @@ private fun NativeAdFromPool(
     val revision by MaxAds.adInventoryRevision.collectAsState()
     LaunchedEffect(pool, canLoad, visible, lifecycle, revision) {
         if (!canLoad || !visible) return@LaunchedEffect
-        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
-        val ad = pool.take() ?: run {
-            pool.preload(1)
-            pool.take()
-        } ?: return@LaunchedEffect
-        lease = ad
-        try {
-            awaitCancellation()
-        } finally {
-            if (lease === ad) lease = null
-            withContext(NonCancellable) { ad.close() }
+        var initialDemand = true
+        while (true) {
+            val ad = awaitNativeLease(lifecycle.currentStateFlow, pool.readyCount, pool::take) {
+                if (initialDemand) pool.preload(1)
+            }
+            initialDemand = false
+            lease = ad
+            try {
+                ad.awaitVendorExpiration()
+            } finally {
+                if (lease === ad) lease = null
+                ad.close()
+            }
         }
     }
     if (canLoad) lease?.let { content(it, visible && active) }
+}
+
+// Another slot can take the last ad between the inventory signal and a resume.
+// Request at most one refill, then wait for fresh inventory without polling.
+internal suspend fun <T : Any> awaitNativeLease(
+    lifecycle: StateFlow<Lifecycle.State>,
+    readyCount: StateFlow<Int>,
+    take: suspend () -> T?,
+    onEmpty: suspend () -> Unit,
+): T {
+    var requested = false
+    while (true) {
+        lifecycle.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+        take()?.let { return it }
+        if (!requested) {
+            requested = true
+            onEmpty()
+        }
+        readyCount.first { it > 0 }
+    }
 }
 
 /** Renders a lease obtained from [MaxNativePool.take]. This view owns that lease once attached. */
@@ -279,11 +312,13 @@ public fun MaxNativeAd(
     layout: MaxNativeLayout = MaxNativeLayout.Card,
     visible: Boolean = true,
 ) {
-    val declaration = remember(layout) {
-        if (layout == MaxNativeLayout.Card) dev.garbage.max.cmp.nativead.MaxNativeTemplates.medium()
-        else dev.garbage.max.cmp.nativead.MaxNativeTemplates.compact()
-    }
-    MaxNativeAd(lease, declaration, modifier, visible)
+    MaxNativeAd(lease, rememberNativeTemplate(layout), modifier, visible)
+}
+
+@Composable
+internal fun rememberNativeTemplate(layout: MaxNativeLayout): MaxNativeAdLayout = remember(layout) {
+    if (layout == MaxNativeLayout.Card) dev.garbage.max.cmp.nativead.MaxNativeTemplates.medium()
+    else dev.garbage.max.cmp.nativead.MaxNativeTemplates.compact()
 }
 
 /**
@@ -353,7 +388,8 @@ public fun rememberMaxNativePool(
     val pool = remember(placement, policy) { MaxNativePool(placement, policy) { callback(it) } }
     val allowed = maxAdsAllowed()
     val active = adHostActive()
-    LaunchedEffect(pool, viewportKey, enabled, allowed, active) {
+    val revision by MaxAds.adInventoryRevision.collectAsState()
+    LaunchedEffect(pool, viewportKey, enabled, allowed, active, revision) {
         if (!allowed) pool.clear() else if (enabled && active) pool.preload()
     }
     CloseOnDispose(pool)

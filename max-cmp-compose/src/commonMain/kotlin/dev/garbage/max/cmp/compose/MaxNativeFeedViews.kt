@@ -21,6 +21,7 @@ import dev.garbage.max.cmp.MaxAdEvent
 import dev.garbage.max.cmp.MaxAdError
 import dev.garbage.max.cmp.MaxAdErrorKind
 import dev.garbage.max.cmp.MaxNativeFeedControls
+import dev.garbage.max.cmp.MaxNativeFeedBinding
 import dev.garbage.max.cmp.MaxNativeFeedManager
 import dev.garbage.max.cmp.MaxNativeFeedSession
 import dev.garbage.max.cmp.MaxNativeFeedControl
@@ -37,7 +38,6 @@ import dev.garbage.max.cmp.MaxPlatformViewApi
 import dev.garbage.max.cmp.nativead.MaxNativeAdLayout
 import dev.garbage.max.cmp.nativead.measureNativeLayoutHeight
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -197,6 +197,7 @@ public fun rememberMaxNativeFeed(
     onEvent: (MaxAdEvent) -> Unit = {},
 ): MaxNativeFeedControl? = rememberNativeFeed(sessionKey, placement, window, retention, policy, enabled, manager, onEvent)
 
+@OptIn(MaxPlatformViewApi::class)
 @Composable
 private fun rememberNativeFeed(
     sessionKey: String?,
@@ -222,10 +223,23 @@ private fun rememberNativeFeed(
     val currentWindow by rememberUpdatedState(window)
     LaunchedEffect(manager, adManager, sessionKey, placement, policy, retention, lifecycle, canLoad) {
         if (!canLoad) return@LaunchedEffect
-        var acquired: MaxNativeFeedControl? = null
-        while (acquired == null) {
-            val attempt = try {
+        var previous: MaxNativeFeedBinding? = null
+        while (lifecycle.currentState != Lifecycle.State.DESTROYED) {
+            val recovery = previous
+            if (recovery != null) {
+                // Evicted inactive screens must not evict each other in a background loop.
+                val resumed = snapshotFlow { isEnabled }.combine(lifecycle.currentStateFlow) { enabled, state ->
+                    when {
+                        state == Lifecycle.State.DESTROYED -> false
+                        enabled && state.isAtLeast(Lifecycle.State.RESUMED) -> true
+                        else -> null
+                    }
+                }.filterNotNull().first()
+                if (!resumed) return@LaunchedEffect
+            }
+            val session = try {
                 when {
+                    recovery != null -> recovery.reopenAfterEviction { callback(it) }
                     manager == null -> adManager.openNativeFeedControl(placement, policy, retention, sessionKey) { callback(it) }
                     sessionKey == null -> manager.open(placement, policy, retention, onEvent = { callback(it) })
                     else -> manager.session(sessionKey, placement, policy, retention, onEvent = { callback(it) })
@@ -234,34 +248,49 @@ private fun rememberNativeFeed(
                 callback(MaxAdEvent.LoadFailed(placement.id, MaxAdError(MaxAdErrorKind.Busy, "Native feed session limit reached.")))
                 if (manager != null) manager.awaitCapacity() else adManager.awaitNativeFeedCapacity()
                 continue
-            } ?: return@LaunchedEffect
-            acquired = attempt
-        }
-        val session = acquired
-        var attached: MaxNativeFeedHost? = null
-        try {
-            attached = session.attachHost()
-            if (sessionKey != null && attached == null) {
-                callback(MaxAdEvent.LoadFailed(placement.id, MaxAdError(MaxAdErrorKind.Unsupported, "Keyed Native feeds require revocable host bindings.")))
+            } catch (invalid: IllegalArgumentException) {
+                callback(MaxAdEvent.LoadFailed(placement.id, MaxAdError(MaxAdErrorKind.Configuration,
+                    invalid.message ?: "Invalid Native feed configuration.")))
                 return@LaunchedEffect
-            }
-            val active = isEnabled && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            if (attached != null) {
-                attached.setActive(active)
-                attached.updateWindow(currentWindow)
-            } else {
-                session.setActive(active)
-                session.updateWindow(currentWindow)
-            }
-            binding = attached
-            feed = session
-            awaitCancellation()
-        } finally {
-            feed = null
-            binding = null
-            withContext(NonCancellable) {
-                if (sessionKey == null) session.close()
-                else if (attached != null) attached.close()
+            } ?: return@LaunchedEffect
+            var attached: MaxNativeFeedHost? = null
+            try {
+                attached = session.attachHost()
+                if (sessionKey != null && attached == null) {
+                    callback(MaxAdEvent.LoadFailed(placement.id, MaxAdError(MaxAdErrorKind.Unsupported, "Keyed Native feeds require revocable host bindings.")))
+                    return@LaunchedEffect
+                }
+                val active = isEnabled && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                if (attached != null) {
+                    attached.setActive(active)
+                    attached.updateWindow(currentWindow)
+                } else {
+                    session.setActive(active)
+                    session.updateWindow(currentWindow)
+                }
+                binding = attached
+                feed = session
+                if (attached == null) {
+                    lifecycle.currentStateFlow.first { it == Lifecycle.State.DESTROYED }
+                    return@LaunchedEffect
+                }
+                attached.isCurrent.combine(lifecycle.currentStateFlow) { current, state ->
+                    !current || state == Lifecycle.State.DESTROYED
+                }.first { it }
+                previous = attached as? MaxNativeFeedBinding ?: return@LaunchedEffect
+            } finally {
+                feed = null
+                binding = null
+                withContext(NonCancellable) {
+                    if (sessionKey == null) session.close()
+                    else if (attached != null) {
+                        if (lifecycle.currentState == Lifecycle.State.DESTROYED) {
+                            // A retained platform view can hold the destroyed Activity.
+                            attached.updateWindow(MaxNativeFeedWindow(emptyList()))
+                        }
+                        attached.close()
+                    }
+                }
             }
         }
     }
@@ -291,12 +320,7 @@ public fun MaxNativeFeedSlot(
     layout: MaxNativeLayout = MaxNativeLayout.Card,
     placeholder: @Composable () -> Unit = {},
 ) {
-    val renderer = LocalMaxAdRenderer.current
-    if (renderer != null && session != null && maxAdsAllowed()) {
-        renderer.NativeSlot(session, slotId, modifier)
-        return
-    }
-    FeedSlot(session, slotId, placeholder) { MaxNativeAd(it, modifier, layout) }
+    MaxNativeFeedSlot(session, slotId, rememberNativeTemplate(layout), modifier, placeholder)
 }
 
 @OptIn(MaxPlatformViewApi::class)
@@ -323,19 +347,21 @@ public fun MaxNativeFeedSlot(
     }
 }
 
+@OptIn(MaxPlatformViewApi::class)
 @Composable
 private fun FeedSlot(
     session: MaxNativeFeedControl?,
     slotId: String,
     placeholder: @Composable () -> Unit,
-    canRender: (MaxNativeLease) -> Boolean = { true },
+    canRender: (MaxNativeLease) -> Boolean,
     content: @Composable (MaxNativeLease) -> Unit,
 ) {
     val renderCheck by rememberUpdatedState(canRender)
     val allowed = maxAdsAllowed()
     val slotState = session?.state?.collectAsState()?.value?.get(slotId)
     var lease by remember(session, slotId) { mutableStateOf<MaxNativeLease?>(null) }
-    LaunchedEffect(session, slotId, allowed) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(session, slotId, allowed, lifecycle) {
         if (session == null || !allowed) return@LaunchedEffect
         session.state.map {
             when (val slot = it[slotId]) {
@@ -355,6 +381,9 @@ private fun FeedSlot(
                         .first()
                     lease = reserved
                     try {
+                        reserved.observeHostDestruction {
+                            lifecycle.currentStateFlow.first { it == Lifecycle.State.DESTROYED }
+                        }
                         // An unbound reservation may become invalid before the platform factory runs.
                         snapshotFlow { renderCheck }
                             .combine(session.state) { check, slots ->
