@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.garbage.max.cmp.MaxAdManager
 import dev.garbage.max.cmp.MaxFormat
 import dev.garbage.max.cmp.MaxConsentConfiguration
 import dev.garbage.max.cmp.MaxFullScreenControl
@@ -62,22 +63,30 @@ public fun MaxDiagnosticsLab(
     }
 }
 
+internal suspend fun MaxAdManager.openDiagnosticFullScreen(
+    placement: MaxDiagnosticPlacement,
+    onError: (String) -> Unit,
+): MaxFullScreenControl? = try {
+    openFullScreen(placement.format, placement.placement)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: IllegalArgumentException) {
+    onError(failure.message ?: "Invalid full-screen placement.")
+    null
+} catch (failure: IllegalStateException) {
+    onError(failure.message ?: "Could not open the full-screen placement.")
+    null
+}
+
 @Composable
 private fun MaxDiagnosticsFullScreen(placement: MaxDiagnosticPlacement) {
-    var controller by remember(placement) { mutableStateOf<MaxFullScreenControl?>(null) }
-    var status by remember(placement) { mutableStateOf<String?>(null) }
-    var introduction by remember(placement) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val manager = rememberMaxAdManager()
+    var controller by remember(placement, manager) { mutableStateOf<MaxFullScreenControl?>(null) }
+    var status by remember(placement, manager) { mutableStateOf<String?>(null) }
+    var introduction by remember(placement, manager) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(placement, manager) {
-        val opened = try {
-            manager.openFullScreen(placement.format, placement.placement)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: IllegalStateException) {
-            status = failure.message
-            return@LaunchedEffect
-        }
+        val opened = manager.openDiagnosticFullScreen(placement) { status = it } ?: return@LaunchedEffect
         controller = opened
         try {
             awaitCancellation()
