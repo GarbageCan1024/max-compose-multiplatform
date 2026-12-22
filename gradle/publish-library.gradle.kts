@@ -27,6 +27,7 @@ extensions.configure<PublishingExtension> {
                     "${project.group}:max-cmp-core",
                     "org.jetbrains.compose.runtime:runtime",
                     "org.jetbrains.compose.ui:ui",
+                    "org.jetbrains.compose.foundation:foundation",
                 )
                 else -> emptySet()
             }

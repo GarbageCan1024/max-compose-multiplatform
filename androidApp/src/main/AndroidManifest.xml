@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:name=".MaxCmpAndroidApplication" android:label="MAX CMP">
+    <application android:name=".MaxCmpAndroidApplication" android:icon="@mipmap/ic_launcher" android:label="MAX CMP">
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${umpAppId}" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

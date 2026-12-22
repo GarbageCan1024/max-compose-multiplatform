@@ -35,6 +35,9 @@ kotlin {
         compileSdk = libs.versions.android.compile.get().toInt()
         minSdk = libs.versions.android.min.get().toInt()
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        optimization {
+            consumerKeepRules.file("consumer-rules.pro")
+        }
         withHostTest {}
     }
 

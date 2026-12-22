@@ -19,8 +19,11 @@ kotlin {
         compileSdk = libs.versions.android.compile.get().toInt()
         minSdk = libs.versions.android.min.get().toInt()
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        optimization {
+            consumerKeepRules.file("consumer-rules.pro")
+        }
         androidResources { enable = true }
-        withHostTest {}
+        withHostTest { isIncludeAndroidResources = true }
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -41,11 +44,21 @@ kotlin {
             implementation(libs.lifecycle.runtime)
         }
         androidMain.dependencies { implementation(libs.max.android) }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.activity.compose)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.coroutines.test)
         }
     }
+}
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Each Robolectric host needs its own Compose frame dispatcher and main looper.
+    forkEvery = 1
+    jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
 }
 
 apply(from = "../gradle/publish-library.gradle.kts")
