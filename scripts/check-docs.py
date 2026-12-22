@@ -76,8 +76,8 @@ def check_site(site, base, version):
     for prefix in ("", "zh/"):
         installation = site / (prefix + "guide/installation.html")
         text = "".join(pages[installation.resolve()].text)
-        for module in ("max-cmp-compose", "max-cmp-core"):
-            if f"dev.garbage.max.cmp:{module}:{version}" not in text:
+        for module in ("max-cmp", "max-cmp-core"):
+            if f"io.github.garbagecan1024:{module}:{version}" not in text:
                 raise ValueError(f"{installation}: wrong rendered {module} version")
         if "XCODEPROJ_PATH=" not in text or ":shared:integrateLinkagePackage" not in text:
             raise ValueError(f"{installation}: expected automatic iOS linkage via Kotlin")

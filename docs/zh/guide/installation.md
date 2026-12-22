@@ -10,12 +10,12 @@
 // shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("dev.garbage.max.cmp:max-cmp-compose:{{ sdkVersion }}")
+        implementation("io.github.garbagecan1024:max-cmp:{{ sdkVersion }}")
     }
 }
 ```
 
-`max-cmp-compose` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}`。
+`max-cmp` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}`。
 
 两种接入方式均自动引入 MAX 和 Google UMP。宿主按实际启用的广告网络添加[中介适配器](./mediation.md)。
 

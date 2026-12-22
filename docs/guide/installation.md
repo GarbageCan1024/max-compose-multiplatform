@@ -10,12 +10,12 @@ Add `google()` and `mavenCentral()` to `dependencyResolutionManagement.repositor
 // shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("dev.garbage.max.cmp:max-cmp-compose:{{ sdkVersion }}")
+        implementation("io.github.garbagecan1024:max-cmp:{{ sdkVersion }}")
     }
 }
 ```
 
-`max-cmp-compose` includes `max-cmp-core`. For KMP without Compose, use only `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}` in `commonMain`.
+`max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}` in `commonMain`.
 
 Both modules include MAX and Google UMP. Add [mediation adapters](./mediation.md) for the networks you enable.
 

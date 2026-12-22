@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$root/scripts/versioning.py" check
 version="$(python3 "$root/scripts/versioning.py" get --expect-version "${MAX_CMP_VERSION:-}")"
-group="dev.garbage.max.cmp"
+group="io.github.garbagecan1024"
 verification="$(mktemp -d "${TMPDIR:-/tmp}/max-cmp-verification.XXXXXXXX")"
 trap 'rm -rf -- "$verification"' EXIT
 trap 'exit 129' HUP
@@ -39,7 +39,7 @@ require_file() {
     fi
 }
 for artifact in max-cmp-core max-cmp-core-android max-cmp-core-iosarm64 max-cmp-core-iossimulatorarm64 \
-    max-cmp-compose max-cmp-compose-android max-cmp-compose-iosarm64 max-cmp-compose-iossimulatorarm64; do
+    max-cmp max-cmp-android max-cmp-iosarm64 max-cmp-iossimulatorarm64; do
     require_file "$repo/$namespace_path/$artifact/$version/$artifact-*.module"
     require_file "$repo/$namespace_path/$artifact/$version/$artifact-*.pom"
 done
@@ -52,23 +52,30 @@ import io, json, pathlib, sys, zipfile
 import xml.etree.ElementTree as ET
 
 root, repo, version = sys.argv[1:]
-pom = ET.parse(pathlib.Path(repo, "max-cmp-compose", version, f"max-cmp-compose-{version}.pom"))
+pom = ET.parse(pathlib.Path(repo, "max-cmp", version, f"max-cmp-{version}.pom"))
 compile_deps = {
     (dep.findtext("{*}groupId"), dep.findtext("{*}artifactId"))
     for dep in pom.findall(".//{*}dependency") if dep.findtext("{*}scope", "compile") == "compile"
 }
+if (repo_group := pom.findtext("{*}groupId")) != "io.github.garbagecan1024" or pom.findtext("{*}artifactId") != "max-cmp":
+    raise SystemExit("Wrong MAX entry point coordinates")
+if (repo_group, "max-cmp-core") not in compile_deps:
+    raise SystemExit("Missing public dependency on max-cmp-core")
 for name in ("runtime", "ui", "foundation"):
     if (f"org.jetbrains.compose.{name}", name) not in compile_deps:
         raise SystemExit(f"Missing compile dependency for Compose {name} in the root POM")
 
 for module in ("max-cmp-core", "max-cmp-compose"):
-    artifact = module + "-android"
+    artifact = "max-cmp-core-android" if module == "max-cmp-core" else "max-cmp-android"
     folder = pathlib.Path(repo, artifact, version)
     aar = folder / f"{artifact}-{version}.aar"
     project = pathlib.Path(root, module)
     sources = folder / f"{artifact}-{version}-sources.jar"
     metadata = json.loads((folder / f"{artifact}-{version}.module").read_text())
-    if not any(f["name"] == sources.name for v in metadata["variants"] for f in v.get("files", [])):
+    # Gradle's logical file name can retain the project name. Consumers fetch the published URL.
+    if not any(f["url"] == sources.name for v in metadata["variants"]
+               if v.get("attributes", {}).get("org.gradle.docstype") == "sources"
+               for f in v.get("files", [])):
         raise SystemExit(f"Missing source variant for {artifact}")
     with zipfile.ZipFile(sources) as archive:
         for source_set in ("commonMain", "androidMain"):
@@ -152,7 +159,7 @@ dependencyResolutionManagement {
                 if (providers.gradleProperty("verifyMavenLocal").orNull == "true") mavenLocal()
                 else maven(checkNotNull(System.getenv("MAX_CMP_VERIFY_MAVEN")))
             }
-            filter { includeGroupAndSubgroups("dev.garbage.max.cmp") }
+            filter { includeGroup("io.github.garbagecan1024") }
         }
         google {
             content {
@@ -187,7 +194,7 @@ kotlin.mpp.enableCInteropCommonization=true
 org.gradle.jvmargs=-Xmx4096M -Dfile.encoding=UTF-8
 kotlin.daemon.jvmargs=-Xmx3072M
 VERSION_NAME=$version
-maxCmpAppCoordinates=$group:max-cmp-compose:$version
+maxCmpAppCoordinates=$group:max-cmp:$version
 EOF_PROPERTIES
 consumer_gradle=("$consumer/gradlew" -p "$consumer" --console=plain)
 if $maven_local; then
@@ -286,4 +293,4 @@ PY
     done
 fi
 
-printf 'Verified Maven consumer for %s:max-cmp-compose:%s\n' "$group" "$version"
+printf 'Verified Maven consumer for %s:max-cmp:%s\n' "$group" "$version"

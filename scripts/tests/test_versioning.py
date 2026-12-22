@@ -58,7 +58,7 @@ class VersionManagementTest(unittest.TestCase):
                          {str(path.relative_to(self.root)) for path in changed})
         for name in ("README.md", "README.zh-CN.md"):
             text = (self.root / name).read_text()
-            self.assertIn("max-cmp-compose:" + self.next, text)
+            self.assertIn("max-cmp:" + self.next, text)
             self.assertIn("max-cmp-core:" + self.next, text)
             self.assertIn(":shared:integrateLinkagePackage", text)
             self.assertIn("XCODEPROJ_PATH=", text)

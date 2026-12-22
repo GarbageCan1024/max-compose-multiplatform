@@ -60,7 +60,7 @@ In the consuming app’s `settings.gradle.kts`, add this repository before `mave
 
 ```kotlin
 mavenLocal {
-    content { includeGroupAndSubgroups("dev.garbage.max.cmp") }
+    content { includeModuleByRegex("io[.]github[.]garbagecan1024", "max-cmp(-.*)?") }
 }
 ```
 

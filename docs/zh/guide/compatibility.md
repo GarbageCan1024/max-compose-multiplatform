@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | {{ sdkVersion }} | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
-- Kotlin 与 Compose Compiler Gradle 插件使用表中的 Kotlin 版本。SDK 使用 kotlinx.coroutines `1.11.0`。`max-cmp-compose` 需要 Compose Multiplatform。
+- Kotlin 与 Compose Compiler Gradle 插件使用表中的 Kotlin 版本。SDK 使用 kotlinx.coroutines `1.11.0`。`max-cmp` 需要 Compose Multiplatform。
 - **[Android](./android.md)** 使用 JDK 17，Java 和 Kotlin 的编译目标均设为 17。
 - **[iOS](./ios.md)** 支持 `iosArm64` 和 `iosSimulatorArm64`。按 [Kotlin 兼容指南](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)选择 Xcode，并安装配套的 iOS 平台组件。
 

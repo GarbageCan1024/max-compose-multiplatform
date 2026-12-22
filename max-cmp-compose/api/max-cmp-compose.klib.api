@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <dev.garbage.max.cmp:max-cmp-compose>
+// Library unique name: <io.github.garbagecan1024:max-cmp-compose>
 final enum class dev.garbage.max.cmp.compose/MaxDiagnosticGroup : kotlin/Enum<dev.garbage.max.cmp.compose/MaxDiagnosticGroup> { // dev.garbage.max.cmp.compose/MaxDiagnosticGroup|null[0]
     enum entry Interaction // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Interaction|null[0]
     enum entry Lifecycle // dev.garbage.max.cmp.compose/MaxDiagnosticGroup.Lifecycle|null[0]

@@ -14,12 +14,12 @@ Include `google()` and `mavenCentral()` in `settings.gradle.kts` under `dependen
 // shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("dev.garbage.max.cmp:max-cmp-compose:1.0.0")
+        implementation("io.github.garbagecan1024:max-cmp:1.0.0")
     }
 }
 ```
 
-`max-cmp-compose` includes `max-cmp-core`. For KMP without Compose, use only `dev.garbage.max.cmp:max-cmp-core:1.0.0` in `commonMain`.
+`max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:1.0.0` in `commonMain`.
 
 The Android AARs include R8 consumer rules. No extra MAX CMP rules are required in the host app.
 

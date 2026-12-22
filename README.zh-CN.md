@@ -14,12 +14,12 @@
 // shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("dev.garbage.max.cmp:max-cmp-compose:1.0.0")
+        implementation("io.github.garbagecan1024:max-cmp:1.0.0")
     }
 }
 ```
 
-`max-cmp-compose` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `dev.garbage.max.cmp:max-cmp-core:1.0.0`。
+`max-cmp` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `io.github.garbagecan1024:max-cmp-core:1.0.0`。
 
 Android 端自带 R8 消费规则，宿主无需为 MAX CMP 额外配置混淆规则。
 

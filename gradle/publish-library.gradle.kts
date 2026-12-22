@@ -1,5 +1,5 @@
 val publishToCentral = providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(false)
-val repositoryUrl = providers.gradleProperty("POM_URL").orElse("https://example.invalid/max-compose-multiplatform")
+val repositoryUrl = providers.gradleProperty("POM_URL").orElse("https://github.com/GarbageCan1024/max-compose-multiplatform")
 
 val checkPublicationVersion = tasks.register<Exec>("checkPublicationVersion") {
     group = "verification"
@@ -44,7 +44,7 @@ extensions.configure<PublishingExtension> {
             }
         }
         pom {
-            name.set(project.name)
+            name.set(if (project.name == "max-cmp-compose") "max-cmp" else project.name)
             description.set("AppLovin MAX integration for Kotlin and Compose Multiplatform on Android and iOS.")
             url.set(repositoryUrl)
             licenses {
@@ -59,8 +59,8 @@ extensions.configure<PublishingExtension> {
             }
             developers {
                 developer {
-                    id.set(providers.gradleProperty("POM_DEVELOPER_ID").orElse("local"))
-                    name.set(providers.gradleProperty("POM_DEVELOPER_NAME").orElse("Local verification"))
+                    id.set(providers.gradleProperty("POM_DEVELOPER_ID").orElse("GarbageCan1024"))
+                    name.set(providers.gradleProperty("POM_DEVELOPER_NAME").orElse("GarbageCan1024"))
                 }
             }
         }

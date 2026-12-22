@@ -40,7 +40,7 @@ def replace_version(text: str, pattern: str, version: str, count: int, label: st
 
 def readme_version(text: str, version: str, label: str) -> str:
     text = replace_version(
-        text, r'(dev\.garbage\.max\.cmp:max-cmp-(?:compose|core):)([^`"\s)]+)()',
+        text, r'(io\.github\.garbagecan1024:max-cmp(?:-core)?:)([^`"\s)]+)()',
         version, 2, label + " Maven examples",
     )
     # Only the marked current row changes; historical compatibility rows stay intact.

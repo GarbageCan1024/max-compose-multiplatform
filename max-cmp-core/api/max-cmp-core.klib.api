@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <dev.garbage.max.cmp:max-cmp-core>
+// Library unique name: <io.github.garbagecan1024:max-cmp-core>
 open annotation class dev.garbage.max.cmp.nativead/MaxNativeLayoutDsl : kotlin/Annotation { // dev.garbage.max.cmp.nativead/MaxNativeLayoutDsl|null[0]
     constructor <init>() // dev.garbage.max.cmp.nativead/MaxNativeLayoutDsl.<init>|<init>(){}[0]
 }
