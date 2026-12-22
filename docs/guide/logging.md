@@ -1,13 +1,14 @@
 # Logging
 
-SDK logs use the **MaxCMP** tag. Logging is enabled by default for Debug builds and disabled for Release builds.
+Filter by **MaxCMP** in Logcat or the Xcode console. The SDK logs at `Verbose` and above in Debug by default. Release logging is off. To show only warnings and errors in Debug, set these options in `commonMain`.
 
 ```kotlin
 MaxLogger.enabled = true
 MaxLogger.debugEnabled = true
 MaxLogger.releaseEnabled = false
 MaxLogger.minLevel = MaxLogLevel.Warn
-// MaxLogger.enabled = false // Disable all SDK logs, including custom sinks.
 ```
 
-`MaxLogger.buildMode = null` uses the Android app’s debuggable flag or the linked iOS Kotlin/Native binary mode. Set `MaxLogBuildMode.Debug` / `Release` explicitly if the host/framework modes differ. The same gates apply to custom `MaxLogSink` destinations. Native MAX verbose logs are controlled separately by `MaxConfiguration.verboseLogging`.
+- `MaxLogger.enabled = false` disables all MAX CMP logs, including output to a custom `MaxLogSink`.
+- `MaxLogger.buildMode = null` uses the Android app’s debuggable flag or the iOS Kotlin/Native binary mode. To override detection, use `MaxLogBuildMode.Debug` or `MaxLogBuildMode.Release`.
+- Set `MaxConfiguration.verboseLogging` separately for the native MAX SDK.

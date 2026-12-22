@@ -1,6 +1,6 @@
 # Repository conventions
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for source builds, checks and releases. Keep changes focused and review the affected APIs, callers and tests together.
+Use [CONTRIBUTING.md](CONTRIBUTING.md) for builds, checks and releases. Review affected APIs, callers and tests together.
 
 ## Module boundaries
 
@@ -24,7 +24,7 @@ Keep SDK packages and Maven coordinates under `dev.garbage.max.cmp`. Use the Gra
 
 ## Changes and checks
 
-- Add regression coverage for state and lifecycle changes. Follow the relevant checks in the contribution guide, including linkage regeneration and Maven consumer verification for native dependency changes.
-- Keep [English](README.md) and [Chinese](README.zh-CN.md) quick starts and both guide directories aligned. Document current behavior, setup and limitations. Put change history and validation results in the PR. Use `{{ sdkVersion }}` throughout site Markdown and run `npm run docs:build` for documentation changes.
+- Cover state and lifecycle changes with regression tests. For native dependency changes, regenerate the iOS linkage package and verify the Maven consumer.
+- Keep the [English](README.md) and [Chinese](README.zh-CN.md) quick starts and guides in sync. Document current usage and limitations. Keep change history and verification results in the PR. Run `npm run docs:build` after documentation changes.
 - Run one-off experiments in a system temporary directory and remove their files on exit. Keep credentials, real ad and device IDs, signing material, local settings, generated binaries and IDE state out of commits.
 - Leave releases and artifact uploads to the repository owner through the protected release workflow.

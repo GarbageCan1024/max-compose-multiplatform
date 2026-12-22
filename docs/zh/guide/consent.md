@@ -1,67 +1,66 @@
 # 同意管理与 UMP 测试
 
+使用 Google UMP 时，请为 [Android 清单](./android.md)或 [iOS Info.plist](./ios.md) 中声明的 Google 应用 ID 配置隐私消息。[初始化](./initialization.md)时通过 `MaxConsentConfiguration.mode` 选择一种流程。
+
 | 模式 | 行为 |
 | --- | --- |
-| `GatherBeforeInitialize`（默认） | 更新 UMP，按需展示表单，再检查请求许可并决定是否启动 MAX。 |
-| `InitializeIfAlreadyAllowed` | 只更新 UMP、不弹表单，仅在 UMP 允许请求时初始化。 |
-| `AppManaged` | 宿主或配置的 MAX 流程负责同意，跳过 SDK 直接调用 UMP 的流程。 |
+| `GatherBeforeInitialize`（默认） | 更新 UMP，按需展示表单。UMP 允许请求广告后再启动 MAX。 |
+| `InitializeIfAlreadyAllowed` | 只更新 UMP，不展示表单。已有请求许可时才启动 MAX。 |
+| `AppManaged` | 宿主在初始化前自行处理同意，或使用 [MAX 托管流程](#由-max-管理同意流程)。SDK 跳过直接调用 UMP 的检查。 |
 
-使用 UMP 时，请为 [Android 清单](./android.md)或 [iOS Info.plist](./ios.md) 中的 Google 应用 ID 配置隐私消息。观察 `MaxAds.consent` 和 `MaxAds.canRequestAds`。请求许可取决于适用地区和表单选择，`MaxPrivacy` 只传入宿主实际收集的选择。
+`MaxStartupOptions.startFromStoredConsent` 默认为 `false`，会等待本次 UMP 更新。开启后，UMP 更新开始时可使用仍有效的历史许可提前启动 MAX。对于儿童用户，请跳过 MAX 初始化和广告请求。
 
-当 `MaxAds.privacyOptionsAvailable.value` 为 `true` 时，提供隐私设置入口。用户点击后，从前台协程调用 `MaxAds.showPrivacyOptions()`。
-
-全屏广告（含自动开屏）、UMP 表单、MAX 托管隐私界面和 SDK 发起的 ATT 提示互斥。展示冲突时，表单或全屏广告返回 `Busy`，ATT 请求返回当前状态。请在现有界面结束后再发起操作。隐私表单交给原生 SDK 时会暂停广告请求并清空缓存，结束后按最新许可重新加载。
-
-原生表单展示后，取消调用协程无法关闭表单。即使应用长时间停留在后台，SDK 也会等待原生完成回调。若原生始终未回调，本次会话的广告请求和后续展示会保持暂停。请保留展示表单的宿主，并观察 `MaxAds.canRequestAds` 再恢复广告请求。
-
-UMP 超时或缺少前台宿主时，请参阅[初始化与重试](./initialization.md)。保持 `startFromStoredConsent` 关闭可等待本次更新。仅在应用允许使用有效历史许可提前启动时再开启。
-
-对于符合儿童条件的用户，请跳过 MAX 初始化和广告请求。MAX 不提供面向儿童的 SDK 模式。
+通过 `MaxAds.consent` 观察 UMP 状态。当 `MaxAds.privacyOptionsAvailable.value` 为 `true` 时，提供隐私设置入口。用户点击后，在前台协程中调用 `MaxAds.showPrivacyOptions()`。表单关闭前请保持展示宿主可用。打开隐私表单会暂停请求并清空广告缓存，请等 `MaxAds.canRequestAds.value` 恢复为 `true` 后重新加载。
 
 ## 测试 UMP 表单
 
-获取真机测试标识时，在前台协程中调用 `MaxAds.refreshConsent(configuration = MaxConsentConfiguration(), present = false)`。Android 在 Logcat 查找 UMP 的 `addTestDeviceHashedId` 提示，iOS 在 Xcode 控制台查找 `UMPDebugSettings.testDeviceIdentifiers`。将其输出的标识放入本地配置，不要自行对 GAID／IDFA 求哈希。模拟器默认已是 UMP 测试设备。[Google Android 测试说明](https://developers.google.com/admob/android/privacy#testing) · [Google iOS 测试说明](https://developers.google.com/admob/ios/privacy#testing)
-
-宿主向共享代码传入当前平台的哈希 ID 和构建标志，Android 可传入 `BuildConfig.DEBUG`，iOS 可用 Swift `#if DEBUG` 选择布尔值。下例的 `isDebug`、设备标识和 SDK Key 均由应用提供。
+1. 在真机的前台协程中调用 `MaxAds.refreshConsent(present = false)`。从 [Android Logcat](https://developers.google.com/admob/android/privacy#testing) 的 `addTestDeviceHashedId` 或 [Xcode 控制台](https://developers.google.com/admob/ios/privacy#testing) 的 `UMPDebugSettings.testDeviceIdentifiers` 日志中复制 UMP 输出的哈希 ID。
+2. 将 ID 放入 `umpTestDeviceHashedIds: List<String>`，模拟器传空列表即可。由宿主提供 `isDebug`，Android 可使用 `BuildConfig.DEBUG`，iOS 可使用 Swift `#if DEBUG`。
+3. 将下面的 `consent` 传给 `MaxConfiguration`。测试设备可用 `Eea`、`NotEea` 或 `RegulatedUsState` 模拟地区。表单是否展示还取决于后台配置的隐私消息。
 
 ```kotlin
 val consent = MaxConsentConfiguration(
-    mode = MaxConsentMode.GatherBeforeInitialize,
-    testDeviceHashedIds =
-        if (isDebug) listOf(umpTestDeviceHashedId) else emptyList(),
-    debugGeography =
-        if (isDebug) MaxConsentDebugGeography.Eea
-        else MaxConsentDebugGeography.Default,
-)
-val result = MaxAds.initialize(
-    MaxConfiguration(sdkKey = hostSdkKey, consent = consent),
+    expectedGoogleAppId = googleAppId,
+    testDeviceHashedIds = if (isDebug) umpTestDeviceHashedIds else emptyList(),
+    debugGeography = if (isDebug) MaxConsentDebugGeography.Eea
+                     else MaxConsentDebugGeography.Default,
 )
 ```
 
-模拟器可将设备列表替换为 `emptyList()`，多台真机则填入各自 UMP 标识。`Eea`、`NotEea`、`RegulatedUsState` 模拟受支持的测试地区，`Default` 关闭覆盖。地区覆盖只对测试设备生效，不能代替后台消息配置。Release 应使用空测试设备列表与 `Default`；SDK 不会自动移除显式配置。
+要在测试设备上重复查看表单，等当前表单关闭后，在前台协程中执行以下代码。检查 `state.error` 和 `state.canRequestAds`。如需重新测试 MAX 启动流程，请重启应用进程。
 
 ```kotlin
-// Debug only, after the current form closes
 if (isDebug) {
     MaxAds.resetConsentForTesting()
-    val consentState = MaxAds.refreshConsent(configuration = consent, present = true)
+    val state = MaxAds.refreshConsent(configuration = consent, present = true)
 }
 ```
 
-等当前表单关闭后，在前台协程中重置。重新测试 MAX 启动流程时请重启应用进程。`present = true` 只在需要时展示表单，请检查返回状态中的错误。信息更新的超时时间为 20 秒。用户操作表单没有时限，重复请求会返回 `Busy`。
-
 ## 测试 MAX 广告
 
-首次初始化前，通过 `MaxConfiguration.testDeviceAdvertisingIds` 传入 Android GAID 或 iOS IDFA。UMP 使用自己输出的哈希标识。需要限制为测试流量时，传入 `MaxStartupOptions(requireTestMode = true)`。该选项只在 MAX 报告测试模式时放行请求，单独设置它无法开启测试模式。
+准备自己的 MAX SDK Key 和 MAX 广告位 ID。`maxTestDeviceIds: List<String>` 填写 Android GAID 或 iOS IDFA。UMP 哈希 ID 仅用于 UMP 测试。用下面的调用替换[常规初始化](./initialization.md)，其中 `consent` 沿用上面的配置。
+
+```kotlin
+val result = MaxAds.initialize(
+    MaxConfiguration(
+        sdkKey = sdkKey,
+        consent = consent,
+        testDeviceAdvertisingIds = if (isDebug) maxTestDeviceIds else emptyList(),
+    ),
+    MaxStartupOptions(requireTestMode = isDebug),
+)
+```
+
+`requireTestMode = true` 只在 MAX 确认测试模式后放行请求，单独设置它无法开启测试模式。如果初始化返回 `Ready` 但 `testModeEnabled` 为 `false`，请检查设备 ID 和 MAX 测试设置后重启应用。正式环境请将两个设备列表设为空，地区设为 `Default`，并使用 `requireTestMode = false`。
 
 ## 由 MAX 管理同意流程
 
-选择 `AppManaged`，提供 HTTPS 隐私政策地址，并让 MAX 统一管理启动表单。此模式下不要同时调用直接 UMP 刷新或重置接口。
+选择 `AppManaged` 并提供 HTTPS 隐私政策地址。此配置替代直接调用 UMP 的流程，请勿再调用 UMP 刷新和重置接口。
 
 ```kotlin
 MaxAds.initialize(
     MaxConfiguration(
-        sdkKey = hostSdkKey,
+        sdkKey = sdkKey,
         consent = MaxConsentConfiguration(mode = MaxConsentMode.AppManaged),
     ),
     MaxStartupOptions(
@@ -70,12 +69,10 @@ MaxAds.initialize(
 )
 ```
 
-仅在测试构建中使用 `forceGdprForTesting`。关闭该选项时，托管流程使用默认地区。若原生设置写入或启动调用同步失败，SDK 会在重试前恢复之前的同意流程设置。需要重置 MAX 托管的同意流程时，重新安装测试应用。
+仅在测试构建中使用 `forceGdprForTesting`。需要重置 MAX 托管的同意流程时，请重新安装测试应用。
 
 ## iOS 跟踪授权
 
-在 [iOS 宿主中配置用途说明](./ios.md)后，可通过 `MaxAds.trackingAuthorization()` 查询授权状态，并按需调用 `MaxAds.requestTrackingAuthorization()`。直接 UMP 流程不会自动请求 ATT。
+[配置用途说明](./ios.md)后，通过 `MaxAds.trackingAuthorization()` 查询授权状态。如需申请 ATT，请在前台调用 `MaxAds.requestTrackingAuthorization()`。直接调用 UMP 的流程不会自动申请 ATT。
 
-多个调用方共享一次 ATT 请求。等待应用回到前台期间，如果所有调用方都已取消，SDK 会取消尚未交给系统的弹窗请求。
-
-发起 ATT 后，调用方最多等待 60 秒。如果此时仍为 `NotDetermined`，SDK 会保留展示权，直到收到 iOS 回调或确认系统已有明确的授权状态。期间重复请求不会再弹窗。请等展示权释放后再请求全屏广告或隐私表单。
+全屏广告、隐私表单和 ATT 提示同一时间只能展示一个。发生冲突时，表单或广告可能返回 `Busy`，ATT 请求可能返回当前授权状态。请等当前界面关闭后再试。

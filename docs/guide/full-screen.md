@@ -1,82 +1,84 @@
 # Full-screen ads and preloading
 
-After [initialization](./initialization.md), create one controller for each format and ad unit. Run the following steps from coroutines at the corresponding points in the [placement](./placements.md) lifecycle.
+After [initialization](./initialization.md), wait for `MaxAds.canRequestAds` to be true. Open one controller per format and ad unit. Use `load()` to preload, check `availability().isReady` before offering the ad and call `show()` when the user is ready.
+
+For a [Rewarded placement](./placements.md), run this function in the screen’s coroutine scope. The app emits a unique, opaque transaction ID to `watchRequests` each time the user chooses to watch. Use a flow that does not replay previous requests.
 
 ```kotlin
-val rewarded = MaxAds.fullScreen(
-    MaxFormat.Rewarded,
-    reward,
-    MaxPreloadPolicy(attempts = 2, reloadAfterDisplay = true),
-)
-rewarded.load()
+import dev.garbage.max.cmp.*
+import kotlinx.coroutines.flow.Flow
 
-// When the user chooses to watch the ad
-if (rewarded.availability().isReady) {
-    val account = currentAccountId()
-    val transaction = newRewardTransactionId()
-    rewarded.show(MaxFullScreenShowOptions(placement = "reward-screen", customData = transaction)) { reward ->
-        grantRewardOnce(account, transaction, reward)
+suspend fun runRewarded(
+    reward: MaxPlacement,
+    watchRequests: Flow<String>,
+    grantOnce: (String, MaxReward) -> Unit,
+    onUnavailable: (MaxAdError) -> Unit,
+) {
+    val ad = MaxAds.fullScreen(
+        MaxFormat.Rewarded,
+        reward,
+        MaxPreloadPolicy(attempts = 2, reloadAfterDisplay = true),
+    )
+    try {
+        val load = ad.load()
+        if (load is MaxLoadState.Failed) onUnavailable(load.error)
+        if (load !is MaxLoadState.Ready) return
+
+        watchRequests.collect { transaction ->
+            val options = MaxFullScreenShowOptions(customData = transaction)
+            val result = ad.show(options) { earned -> grantOnce(transaction, earned) }
+            if (result is MaxShowResult.Unavailable) onUnavailable(result.error)
+        }
+    } finally {
+        ad.close()
     }
 }
-
-// When the placement owner ends
-rewarded.close()
 ```
 
-The host supplies `currentAccountId`, `newRewardTransactionId` and `grantRewardOnce` in this example. Apps without accounts can use a transaction ID alone and omit the publisher user ID. Capture the account and a unique transaction ID before each show so late rewards go to the original account. Pass only an opaque transaction ID in `customData`. Grant once per transaction. Avoid granting again from `RewardEarned` or the `show()` result. Reconcile valuable rewards with server-side callbacks.
+**Grant each reward once.** Keep `grantOnce` in an app-level service and deduplicate by transaction ID. A reward may arrive after `show()` returns with `Dismissed.reward == null` or the screen closes. Use the callback as the single grant path. If your app has accounts, associate the transaction with the account before showing. Reconcile valuable rewards with server-side callbacks.
 
-Use `MaxFormat.Interstitial` for interstitials and `MaxFormat.AppOpen` for [App Open](./app-open.md). With `MaxFormat.RewardedInterstitial`, supply a dismissible introduction and call `show()` only after the user accepts. The underlying unit is a MAX Rewarded ad.
-
-Call `close()` on a controller or pool in the owner’s `finally` block, even if the coroutine has already been cancelled. Calling `cancelPreload()` discards requests still waiting to run on the main thread. Cancelling one coroutine waiting for a shared load only detaches that waiter.
+For interstitials use `MaxFormat.Interstitial`. For `MaxFormat.RewardedInterstitial`, use a MAX Rewarded unit and show a dismissible introduction. Call `show()` only if the user accepts. For `MaxFormat.AppOpen`, see [App Open](./app-open.md).
 
 ## Rewarded pool
 
-Use a pool when a placement has multiple distinct MAX ad units on each supported platform. Use it in place of the single controller above. Each unit can have only one owner for its format.
+MAX caches one ad per unit. For several ready ads, replace the controller in the example with a pool. Supply distinct IDs on the current platform and reserve those units for this pool.
 
 ```kotlin
 val pool = MaxAds.fullScreenPool(
     format = MaxFormat.Rewarded,
     placement = reward,
     additionalUnits = listOf(MaxAdUnitIds(otherAndroidRewardId, otherIosRewardId)),
+    policy = MaxPreloadPolicy(reloadAfterDisplay = true),
 )
-pool.preload()
-
-// On each user request
-if (pool.availability().isReady) {
-    val account = currentAccountId()
-    val transaction = newRewardTransactionId()
-    pool.show(MaxFullScreenShowOptions(customData = transaction)) { earned ->
-        grantRewardOnce(account, transaction, earned)
+try {
+    pool.preload()
+    watchRequests.collect { transaction ->
+        val options = MaxFullScreenShowOptions(customData = transaction)
+        val result = pool.show(options) { earned -> grantOnce(transaction, earned) }
+        if (result is MaxShowResult.Unavailable) onUnavailable(result.error)
     }
+} finally {
+    pool.close()
 }
-
-// When the owner ends
-pool.close()
 ```
 
-The callback belongs to that call to `show`, even if a different unit shows next or rewards arrive out of order. Keep the grant handler independent of the screen. `Dismissed.reward` can be null when a reward arrives later. A failed presentation releases its driver without starting an automatic refill. See [iOS cancellation limits](./limitations.md) if a unit times out after cancellation.
+`pool.availability().cachedAds` gives the ready count. Each `show` selects a ready unit and keeps its own reward callback, even when rewards arrive out of order.
 
 ## Preload policy
 
-When a load replaces a ready creative with different `networkExtras` or `localExtras`, the old creative immediately becomes unavailable. Wait for `Ready` again and handle `Unavailable(NotReady)` if a show races the replacement. A load received during presentation leaves that presentation intact.
+| Setting | Default | Behavior |
+| --- | --- | --- |
+| `attempts` | 2 | The initial request counts. Only transient failures are retried. No fill ends the load. |
+| `loadTimeout` | 30 seconds | Total time for the load, including retries and delays. |
+| `retryDelay` | 2 seconds | `MaxRetryBackoff` doubles the delay up to 30 seconds. |
+| `lifetime` | Format default | 4 hours for App Open, 1 hour for other formats. MAX can expire an ad earlier. |
+| `reloadAfterDisplay` | `false` | Enable to preload after dismissal. Each presentation still needs a new `show()`. |
+| `rewardCallbackGrace`, `paidCallbackGrace` | 30 seconds each | After dismissal, the longer pending window applies to late rewards and revenue. |
 
-`pool.cancelPreload()` cancels the current batch, including requests still queued for individual units. Use a fresh `pool.preload()` call when you want to resume.
+Use `cancelPreload()` on the controller or pool to clear cached ads and cancel pending loads. During presentation it prevents the next automatic refill. To resume, call `load()` or `pool.preload()`. See [iOS Rewarded limits](./limitations.md).
 
-| Preload setting | Behavior |
-| --- | --- |
-| `attempts = 2` | One initial request and at most one retry for a temporary network error, internal error or timeout. |
-| `reloadAfterDisplay = true` | Preloads after normal dismissal, then waits for another explicit show. Default is false. |
-| Timeout | Default 30 seconds for the whole load sequence, including retries and backoff. |
-| Retry backoff | Default first delay 2 seconds, multiplier 2, cap 30 seconds. No-fill, configuration and consent failures end the sequence. |
-| `lifetime = null` | The default is one hour, or four hours for App Open. MAX may expire the ad sooner. |
-| `cancelPreload()` | Clears cached ads and cancels queued requests. A new load from an `Idle` observer starts independently. During presentation it prevents automatic refill. |
-
-- Set a positive attempt count. With `MaxRetryBackoff`, delays must be positive and finite, the maximum delay must cover the first delay and the multiplier must be at least 1.
-- Use `LoadFailed` for a final failure and [load telemetry](./diagnostics.md) for individual attempts.
-- For Rewarded ads, the SDK associates the creative with its presentation when it calls native `show`. A later expiration or replacement notification cannot redirect a reward or revenue event to the next presentation. Duplicate rewards and duplicate revenue events are each delivered at most once per presentation.
-- The default late reward and revenue window is 30 seconds after dismissal. The longer of the outstanding `rewardCallbackGrace` and `paidCallbackGrace` values sets the deadline. Cancelling a refill, closing the controller or changing the publisher user ID preserves the previous presentation’s callbacks within that window. The SDK ignores events processed after the deadline, even if the main thread was blocked. Reconcile valuable rewards with server-side records.
-- To cache several ads, supply distinct ad units to `MaxAds.fullScreenPool`.
+Changing `networkExtras` or `localExtras` in `MaxFullScreenRequest` replaces the cached ad. Wait for `Ready` again. `LoadFailed` reports the final failure. See [diagnostics](./diagnostics.md) for individual attempts.
 
 ## Presentation timeouts and recovery
 
-A `show(timeout)` timeout ends the caller’s wait. Other full-screen requests return `Busy` while the ad remains active. If no terminal callback arrives within 120 seconds, the SDK checks MAX’s presentation state. Two checks two seconds apart must confirm the ad is no longer showing before the SDK releases the lock and reports `DisplayFailed(Timeout)`. Unknown state keeps the lock. A timeout alone never grants a reward or triggers a refill.
+`show(timeout)` limits how long the caller waits. A running ad still blocks other presentations with `Busy`. Wait for dismissal before showing another ad. A timeout or display failure alone never grants a reward or triggers a refill. After a failure, preload again when appropriate.

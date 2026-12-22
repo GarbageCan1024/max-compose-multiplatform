@@ -10,11 +10,11 @@
 
 ## 原生依赖
 
-MAX CMP {{ sdkVersion }} 使用以下原生 SDK。
+两个模块均会自动引入下列原生库。请选择支持这些版本的[中介适配器](./mediation.md)。
 
 | 平台 | AppLovin MAX | Google UMP | 引入方式 |
 | --- | --- | --- | --- |
 | Android | 13.7.1 | 4.0.0 | `max-cmp-core` 的 Gradle 依赖 |
 | iOS | 13.7.0 | 3.1.0 | `max-cmp-core` 通过 Kotlin SwiftPM Import 引入 |
 
-Kotlin SwiftPM Import 依赖 Gradle 模块元数据，请保留默认解析配置。选择[中介适配器](./mediation.md)时，核对其支持的 MAX 版本范围和系统要求。应用的最低系统版本须同时满足 SDK 和所选网络的要求。
+上表的系统最低版本适用于 SDK。宿主应用还需满足所选广告网络的最低系统版本要求。

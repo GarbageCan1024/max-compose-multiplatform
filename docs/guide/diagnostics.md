@@ -1,8 +1,8 @@
-# Revenue, diagnostics and injection
+# Revenue and diagnostics
 
-## Revenue events
+## Report revenue
 
-Register `MaxAds.addRevenueListener` once from an application coroutine and retain the subscription. The callback runs on the main thread. Have the host’s `enqueueRevenue` queue work quickly and persist and upload it in the background.
+Start `collectRevenue` once in an application coroutine so the listener outlives individual screens. The callback runs on the main thread. Have `enqueueRevenue` queue work for background processing.
 
 ```kotlin
 import dev.garbage.max.cmp.MaxAdEvent
@@ -19,21 +19,25 @@ suspend fun collectRevenue(enqueueRevenue: (MaxAdEvent.Paid) -> Unit) {
 }
 ```
 
-Launch `collectRevenue` once in the reporting service’s scope. Cancellation during registration rolls back the subscription. Closing it from `finally` also works after the owner is cancelled.
+Use `event.value.amountUsd`, `valueMicros` and `precision` for reporting. `event.ad` describes the network response. The SDK skips invalid prices and missing precision. Test traffic may omit revenue.
 
-`Paid` includes the USD amount, micro-units, precision and MAX response information. The SDK skips invalid prices and missing precision. Listeners only receive events while subscribed. Keep the subscription with the app’s reporting service to receive late revenue after navigation.
+Use `MaxAds.events` and controller event streams for diagnostics only. They can drop events. Report revenue through a single listener and grant rewards through the [per-show callback](./full-screen.md).
 
-Use `MaxAds.events` and the controller’s `events` for diagnostics. Events can be lost without a subscriber or during sustained backpressure. Use one revenue reporting path to avoid double counting. For rewards, use the [per-show callback](./full-screen.md).
+## Inspect a request
 
-## Investigate an ad request
+| Goal | API |
+| --- | --- |
+| Check attempts, sources and results | `MaxAds.loadTelemetry` |
+| Find network errors and latency | `MaxAdInfo.waterfall` |
+| Match a late revenue event to its original ad | Record `MaxAdInfo.instanceId` at load or display. It is local to the current process and may be absent. |
+| Identify a creative in MAX Ad Review | Enable Ad Review and read `MaxAdInfo.adReviewCreativeId` when available. |
+| Check SDK, adapters and [consent](./consent.md) | `MaxSdkDiagnosticsPanel` with the same consent configuration used at startup |
+| Inspect events or try a placement in test mode | `MaxDiagnosticsPanel(rememberMaxDiagnosticsRecorder())` or `MaxDiagnosticsLab` |
 
-- Observe `MaxAds.loadTelemetry` for attempt IDs, tags, request sources and outcomes. Check the waterfall for network status, latency, adapter versions and errors.
-- Use `MaxAdInfo.instanceId` to match load, display, click and revenue events for a full-screen, Banner or Native creative. When attributing revenue to a user, save the account associated with the ID at load or display time. A late `Paid` event can arrive after a change of account. Retain this mapping for the callback window and use a bounded cache. IDs are local to the app process. Handle a missing ID as unattributed revenue.
-- On Android and iOS, enable MAX Ad Review to receive `MaxAdInfo.adReviewCreativeId`. The ID arrives asynchronously and appears in subsequent events for that creative.
-- Use `MaxSdkDiagnosticsPanel`, `MaxDiagnosticsPanel(rememberMaxDiagnosticsRecorder())` or `MaxDiagnosticsLab` on debug screens. Supply the same consent configuration used at startup. Keep reset actions out of production UI. If `MaxDiagnosticsLab` reports an invalid full-screen placement, check the ad unit ID for the running platform. If the unit is already in use, close the existing controller before testing it again.
+Keep diagnostic panels in debug builds. If a placement cannot open, check the [platform ID](./placements.md) and close any existing controller for the same unit.
 
-Test traffic may omit revenue and server-side reward callbacks. Check these on a device for each enabled network.
+## Provide a custom manager
 
-## Inject an ad manager
+Supply a `MaxAdManager` through `LocalMaxAdSource`. Compose views and `rememberMaxAdManager()` use it within that subtree. For an ad-free preview, use `CompositionLocalProvider(LocalMaxAdSource provides MaxNoOpAds) { … }`. This disables ad requests.
 
-Provide a `MaxAdManager` through `LocalMaxAdSource`. Compose ad views and `rememberMaxAdManager()` use that manager. `LocalMaxPlacements` supplies placement lookup. Use `MaxNoOpAds` for ad-free UI or `LocalMaxAdRenderer` for custom embedded views. Managers implementing `MaxNativeFeedControls` can control feed sessions, inventory, reuse and memory. Unsupported operations report unavailable.
+Use `LocalMaxPlacements` for placement lookup, `LocalMaxAdRenderer` for embedded views and `MaxNativeFeedControls` for [feed sessions](./native-feeds.md).

@@ -1,40 +1,47 @@
 # Banner
 
-创建 [Banner 广告位](./placements.md)，将页面的可见状态传给 `MaxBanner`。Compose 测量可用宽度并管理原生视图。
+在 `commonMain` 中将[广告位](./placements.md)传给 `MaxBanner`。使用 `MaxBanner(placement = homeBanner, visible = homeIsVisible)` 即可自动刷新。若要自行控制刷新时机，可选择 `Manual`，每次需要新广告时递增 `refreshCount`。
 
 ```kotlin
 import androidx.compose.runtime.Composable
+import dev.garbage.max.cmp.MaxBannerRefresh
 import dev.garbage.max.cmp.MaxBannerSize
 import dev.garbage.max.cmp.MaxPlacement
 import dev.garbage.max.cmp.compose.MaxBanner
 
 @Composable
-fun HomeBanner(homeBanner: MaxPlacement, homeIsVisible: Boolean, manualRefreshCount: Int) {
+fun HomeBanner(placement: MaxPlacement, homeIsVisible: Boolean, refreshCount: Int) {
     MaxBanner(
-        placement = homeBanner,
+        placement = placement,
         size = MaxBannerSize.AnchoredAdaptive,
+        refresh = MaxBannerRefresh.Manual,
         visible = homeIsVisible,
-        refreshKey = manualRefreshCount,
+        refreshKey = refreshCount,
     )
 }
 ```
 
-可选尺寸有 `Standard`、`MediumRectangle`、`AnchoredAdaptive` 和 `InlineAdaptive`。页面切换或遮罩隐藏广告时，将 `visible` 设为 `false`。
+页面切换或遮罩挡住广告时，将 `visible` 设为 `false`。Compose 会测量可用宽度、管理原生视图，并在 Banner 离开组合时释放资源。
+
+| `MaxBannerSize` | 预留空间 |
+| --- | --- |
+| `Standard`（默认） | 320 × 50 dp，可用宽度达到 728 dp 时使用 728 × 90 dp |
+| `MediumRectangle` | 300 × 250 dp |
+| `AnchoredAdaptive` | 占用可用宽度，高度由 MAX 决定 |
+| `InlineAdaptive(maximumHeightDp = 90)` | 占用可用宽度，可配置的高度上限至少为 32 dp |
 
 ## 刷新方式
 
-请为素材预留完整尺寸。以 320 × 50 dp 标准 Banner 为例，宽度完全可见时，至少需要 25 dp 的可见高度才能达到 50% 的阈值。父布局把广告压缩到 8 dp 时不会启动可见刷新。自适应广告在 MAX 返回尺寸后按实际高度计算。
+请为整条广告预留空间。宿主处于 `RESUMED` 状态、`visible` 为 `true` 且 Banner 至少有一半面积可见时，Compose 才会刷新广告。
 
-| 方式 | 用法 |
+| 方式 | 配置 |
 | --- | --- |
-| 自动 | 默认方式。仅在宿主处于恢复状态且 Banner 至少一半可见时刷新。 |
-| 手动 | 递增 `refreshKey`。排队的刷新会等到当前加载结束且 Banner 可见时执行。 |
-| 定时 | 使用带 `refreshInterval` 的重载，间隔为 30～120 秒。 |
+| 自动 | `MaxBannerRefresh.Automatic` 由 MAX 安排刷新时间。 |
+| 手动 | `MaxBannerRefresh.Manual` 会自动加载首条广告。修改 `refreshKey` 请求下一条广告，新广告加载成功前保留当前广告。 |
+| 定时 | 使用带 `refreshInterval` 的重载，间隔为 30～120 秒。例如 `MaxBanner(placement = homeBanner, refreshInterval = 60.seconds)`，需导入 `kotlin.time.Duration.Companion.seconds`。 |
 
-通过 `MaxBannerConfiguration` 设置尝试次数、超时、重试间隔和诊断标签。默认在 30 秒内最多尝试两次。使用 `MaxBannerRefresh.Manual` 时，已有广告会保留到新广告加载成功。
+排队的刷新会等到当前加载结束且 Banner 可见时执行。暂时隐藏广告时，可将 Banner 保留在组合中，重新可见后继续刷新。
 
-如果广告滚出屏幕后加载超时，原生视图会被移除，Compose 仍会测量广告位。保持该广告位在组合中，宿主恢复活动且广告位至少一半可见时，SDK 会自动重建视图。已排队的刷新无需再次修改 `refreshKey`。
+如需自定义加载策略，可传入 `configuration = MaxBannerConfiguration(...)`。默认在 30 秒内最多尝试两次，重试前等待 2 秒。使用 `loadTag` 可在[诊断](./diagnostics.md)中识别请求。
 
-在 KMP 项目中自行管理平台视图时，使用 `openMaxBannerController`，并观察 `views` 获取替换后的视图。`enqueueRefresh()` 会等待宿主和窗口均可见。若请求启动前窗口再次隐藏，刷新会继续排队。仅在确实需要隐藏预加载时使用 `refresh()`。库存变更后，旧控制器及其待处理请求会失效，请在允许请求广告后重新创建控制器。使用结束后关闭控制器。
-
-刷新返回 `Consent` 时，请在 `MaxAds.canRequestAds` 恢复为 `true` 后重新发起刷新。如果库存失效导致控制器进入 `Closed`，请重新创建控制器。Compose 组件会自动管理这一生命周期。
+在 KMP 平台源集中自行管理原生视图时，使用 `openMaxBannerController` 并观察 `views` 获取替换后的视图。宿主可见性变化时调用 `setVisible`。`enqueueRefresh()` 会等待广告可见，`refresh()` 也允许在屏幕外加载。请在 `finally` 中调用 `close()`。如果同意状态或发布商设置变更后控制器进入 `Closed`，请在允许请求广告后重新创建控制器。

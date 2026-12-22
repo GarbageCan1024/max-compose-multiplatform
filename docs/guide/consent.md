@@ -1,67 +1,66 @@
 # Consent and UMP testing
 
+For Google UMP, configure a privacy message for the Google application ID declared in the [Android manifest](./android.md) or [iOS Info.plist](./ios.md). Choose one flow with `MaxConsentConfiguration.mode` at [initialization](./initialization.md).
+
 | Mode | Behavior |
 | --- | --- |
-| `GatherBeforeInitialize` (default) | Updates UMP, presents a form if required, then checks request permission before MAX startup. |
-| `InitializeIfAlreadyAllowed` | Updates UMP without a form; initializes only if UMP permits requests. |
-| `AppManaged` | Host or configured MAX flow owns consent; direct UMP startup gating is skipped. |
+| `GatherBeforeInitialize` (default) | Update UMP, show a form if required and start MAX when UMP allows ad requests. |
+| `InitializeIfAlreadyAllowed` | Update UMP without showing a form. Start MAX only if requests are already allowed. |
+| `AppManaged` | The host handles consent before initialization or uses the [MAX-managed flow](#let-max-manage-consent). The SDK skips its direct UMP check. |
 
-For direct UMP, associate a privacy message with the Google application ID in your [Android manifest](./android.md) or [iOS Info.plist](./ios.md). Observe `MaxAds.consent` and `MaxAds.canRequestAds`. Permission to request ads can depend on the region and the choices made in the form. Only pass choices the host has collected to `MaxPrivacy`.
+Leave `MaxStartupOptions.startFromStoredConsent` at its default `false` to wait for the current update. Enabling it allows startup with valid stored permission once the UMP update begins. Skip MAX initialization and ad requests for children.
 
-When `MaxAds.privacyOptionsAvailable.value` is true, offer a privacy settings action that calls `MaxAds.showPrivacyOptions()` from a foreground coroutine.
-
-Full-screen ads (including automatic App Open), UMP forms, MAX-managed privacy UI and ATT prompts requested through the SDK are mutually exclusive. A conflicting form or full-screen request returns `Busy`. An ATT request returns the current authorization status. Retry after the active UI closes. Handing off a privacy form pauses ad requests and clears inventory. Reload after permission is restored.
-
-Once a native form is on screen, cancelling the calling coroutine cannot dismiss it. The SDK waits for the native completion callback even if the app stays in the background. If the callback never arrives, ad requests and further presentations remain blocked for that session. Keep the presenter alive and observe `MaxAds.canRequestAds` before resuming ads.
-
-Use the [initialization retry guide](./initialization.md) for UMP timeouts and missing presenters. Leave `startFromStoredConsent` off to wait for the current update. Opt in only if the app intends to allow early initialization with valid stored permission.
-
-For users who qualify as children, skip MAX initialization and ad requests. MAX has no child-directed SDK mode.
+Observe `MaxAds.consent` for UMP status. When `MaxAds.privacyOptionsAvailable.value` is true, offer a privacy settings action that calls `MaxAds.showPrivacyOptions()` from a foreground coroutine. Keep the presenter alive until the form closes. Opening a privacy form pauses requests and clears cached ads. Wait for `MaxAds.canRequestAds.value` before reloading.
 
 ## Test the UMP form
 
-To find a physical device’s test ID, call `MaxAds.refreshConsent(configuration = MaxConsentConfiguration(), present = false)` from a foreground coroutine. Find UMP's `addTestDeviceHashedId` message in Android Logcat or `UMPDebugSettings.testDeviceIdentifiers` in the Xcode console. Copy its identifier into local configuration; do not hash GAID/IDFA yourself. Emulators/simulators are already UMP test devices. [Google Android testing](https://developers.google.com/admob/android/privacy#testing) · [Google iOS testing](https://developers.google.com/admob/ios/privacy#testing)
-
-Pass `isDebug`, the UMP device ID and the MAX SDK key from the host. Android can supply `BuildConfig.DEBUG`. On iOS, use Swift `#if DEBUG` to choose the flag.
+1. On a physical device, call `MaxAds.refreshConsent(present = false)` from a foreground coroutine. Copy the hashed ID from the UMP log in [Android Logcat](https://developers.google.com/admob/android/privacy#testing) (`addTestDeviceHashedId`) or the [Xcode console](https://developers.google.com/admob/ios/privacy#testing) (`UMPDebugSettings.testDeviceIdentifiers`).
+2. Pass the IDs as `umpTestDeviceHashedIds: List<String>`. Use an empty list for emulators and simulators. Pass `isDebug` from the host using Android `BuildConfig.DEBUG` or Swift `#if DEBUG`.
+3. Pass the following `consent` to `MaxConfiguration`. Choose `Eea`, `NotEea` or `RegulatedUsState` to simulate a region on test devices. The configured message determines when a form appears.
 
 ```kotlin
 val consent = MaxConsentConfiguration(
-    mode = MaxConsentMode.GatherBeforeInitialize,
-    testDeviceHashedIds =
-        if (isDebug) listOf(umpTestDeviceHashedId) else emptyList(),
-    debugGeography =
-        if (isDebug) MaxConsentDebugGeography.Eea
-        else MaxConsentDebugGeography.Default,
-)
-val result = MaxAds.initialize(
-    MaxConfiguration(sdkKey = hostSdkKey, consent = consent),
+    expectedGoogleAppId = googleAppId,
+    testDeviceHashedIds = if (isDebug) umpTestDeviceHashedIds else emptyList(),
+    debugGeography = if (isDebug) MaxConsentDebugGeography.Eea
+                     else MaxConsentDebugGeography.Default,
 )
 ```
 
-Use `emptyList()` for simulators or list the UMP identifiers of your physical devices. On test devices, choose `Eea`, `NotEea` or `RegulatedUsState` to test a configured message. For Release builds, pass an empty list and `Default` to disable overrides.
+To repeat the form on a test device, wait for any open form to close, then run this in a foreground coroutine. Check `state.error` and `state.canRequestAds`. Restart the app process to repeat MAX startup.
 
 ```kotlin
-// Debug only, after the current form closes
 if (isDebug) {
     MaxAds.resetConsentForTesting()
-    val consentState = MaxAds.refreshConsent(configuration = consent, present = true)
+    val state = MaxAds.refreshConsent(configuration = consent, present = true)
 }
 ```
 
-Reset from a foreground coroutine after any active form closes. Restart the process to test MAX startup again. `present = true` shows a form only when required. Check the returned state for errors. Information updates time out after 20 seconds. Active forms have no deadline, and duplicate requests return `Busy`.
-
 ## Test MAX ad delivery
 
-Pass Android GAIDs or iOS IDFAs in `MaxConfiguration.testDeviceAdvertisingIds` before the first initialization. UMP uses its own hashed identifiers. To block requests until MAX reports test mode, pass `MaxStartupOptions(requireTestMode = true)`. This option alone cannot enable test mode.
+Use your MAX SDK key and MAX ad unit IDs. For `maxTestDeviceIds: List<String>`, supply Android GAIDs or iOS IDFAs. UMP hashed IDs only control UMP tests. Use this call in place of the [standard initialization](./initialization.md) and reuse the `consent` above.
+
+```kotlin
+val result = MaxAds.initialize(
+    MaxConfiguration(
+        sdkKey = sdkKey,
+        consent = consent,
+        testDeviceAdvertisingIds = if (isDebug) maxTestDeviceIds else emptyList(),
+    ),
+    MaxStartupOptions(requireTestMode = isDebug),
+)
+```
+
+`requireTestMode = true` blocks requests unless MAX confirms test mode. It cannot enable test mode on its own. If initialization returns `Ready` but `testModeEnabled` is false, check the device ID and MAX test settings before restarting. For production, use empty device lists, `Default` geography and `requireTestMode = false`.
 
 ## Let MAX manage consent
 
-For a single MAX-managed form flow, choose `AppManaged` and supply an HTTPS privacy policy URL. Keep direct UMP refresh and reset actions disabled.
+Use `AppManaged` with an HTTPS privacy policy URL. This replaces the direct UMP flow, including its refresh and reset calls.
 
 ```kotlin
 MaxAds.initialize(
     MaxConfiguration(
-        sdkKey = hostSdkKey,
+        sdkKey = sdkKey,
         consent = MaxConsentConfiguration(mode = MaxConsentMode.AppManaged),
     ),
     MaxStartupOptions(
@@ -70,12 +69,10 @@ MaxAds.initialize(
 )
 ```
 
-Set `forceGdprForTesting` only in a test build. A managed start with this option off uses the default geography. If native settings or startup are rejected synchronously, the SDK restores the previous consent flow settings before you retry. To reset the MAX-managed consent flow, reinstall the test app.
+Set `forceGdprForTesting` only in test builds. Reinstall the test app to reset MAX-managed consent.
 
 ## iOS tracking authorization
 
-The host can check `MaxAds.trackingAuthorization()` and explicitly call `MaxAds.requestTrackingAuthorization()` after [configuring the usage description](./ios.md). The direct UMP flow does not request ATT automatically.
+[Configure the usage description](./ios.md) and check `MaxAds.trackingAuthorization()`. To request ATT, call `MaxAds.requestTrackingAuthorization()` from the foreground. The direct UMP flow does not automatically request ATT.
 
-Concurrent callers share one ATT request. While waiting for the app to return to the foreground, the SDK cancels the pending prompt if all callers leave.
-
-After presenting ATT, the caller waits up to 60 seconds. If the result is still `NotDetermined`, the SDK keeps the presentation slot until iOS calls back or reports a definitive status. Repeated calls during this interval do not launch another prompt. Defer full-screen ads and privacy forms until the slot is free.
+Present one full-screen ad, privacy form or ATT prompt at a time. If another is active, a form or ad can return `Busy` and an ATT request can return the current status. Wait for the active UI to close before trying again.

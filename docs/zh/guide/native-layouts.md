@@ -1,49 +1,66 @@
 # Native 布局
 
-使用 `MaxNativeAd(placement)` 展示内置卡片。需要自定义布局时，在 `commonMain` 声明素材并将布局传给 `MaxNativeAd`。
+在 MAX 后台为 Native 广告单元配置手动绑定，创建[广告位](./placements.md)。[初始化](./initialization.md)后，调用 `MaxNativeAd(placement)` 即可展示内置卡片。iOS 广告位可能返回 Google 广告时，请在首次预加载前[配置 Google Native 容器](./ios.md#google-中介的-native-广告)。
+
+## 在 commonMain 自定义卡片
+
+每个 `asset(...)` 都为 MAX 提供的素材预留位置。向 `ArticleAd` 传入本地化标识，例如“广告”。下例使用 48 dp 圆形图标、两行标题和圆角操作按钮。Android 和 iOS 的 MAX 原生视图负责素材绑定、点击与曝光。
 
 ```kotlin
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import dev.garbage.max.cmp.MaxPlacement
-import dev.garbage.max.cmp.compose.MaxNativeAd
+import dev.garbage.max.cmp.compose.*
 import dev.garbage.max.cmp.nativead.*
 
-val nativeLayout = maxNativeAdLayout(gapDp = 8) {
-    row(gapDp = 8) {
-        asset(MaxNativeAsset.Icon)
-        column(gapDp = 2) {
-            attribution("Sponsored")
-            asset(MaxNativeAsset.Title,
-                textStyle = MaxNativeTextStyle(sizeSp = 17, bold = true, maxLines = 2))
-            asset(MaxNativeAsset.Advertiser)
-        }
+fun articleAdLayout(adLabel: String) = maxNativeAdLayout(gapDp = 8) {
+    row(gapDp = 8, verticalAlignment = MaxNativeAlignment.Center) {
+        attribution(adLabel, box = MaxNativeBox().wrapContentHeight())
         asset(MaxNativeAsset.PrivacyOptions)
     }
     asset(MaxNativeAsset.Media)
-    asset(MaxNativeAsset.Body)
-    asset(MaxNativeAsset.CallToAction)
+    row(gapDp = 8, verticalAlignment = MaxNativeAlignment.Center) {
+        asset(
+            MaxNativeAsset.Icon,
+            heightDp = 48,
+            box = MaxNativeBox(widthDp = 48, clip = MaxNativeClip.Circle),
+        )
+        asset(
+            MaxNativeAsset.Title,
+            box = MaxNativeBox().wrapContentHeight(),
+            textStyle = MaxNativeTextStyle(
+                sizeSp = 17, color = 0xff172554.toInt(), bold = true, maxLines = 2,
+            ),
+        )
+    }
+    callToAction(MaxNativeButtonStyle(cornerRadiusDp = 12))
 }
 
 @Composable
-fun ArticleAd(articleNative: MaxPlacement) {
-    MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
+fun ArticleAd(placement: MaxPlacement, adLabel: String) {
+    val layout = remember(adLabel) { articleAdLayout(adLabel) }
+    MaxNativeAd(placement, layout)
 }
 ```
 
-使用顶层属性或 `remember` 保持布局实例稳定。布局需包含标题、本地化广告标识与隐私选项槽位，每种素材最多声明一次，隐私点击区域至少预留 32 个逻辑单位。提供有界宽度和足够高度；缺少的可选素材会省略，空间不足的布局不会挂载。不要用 Compose 点击处理或遮罩拦截原生广告交互。MAX Native 广告位需配置为手动绑定。
+同一布局也可用于[信息流或广告池](./native-feeds.md)。使用现成模板时，可选择 `MaxNativeTemplates.compact()`、`medium()` 或 `feedCard()`，传入 `adLabel` 和 `MaxNativePalette`。在可组合函数中使用 `MaxNativeSlotStyle(family = rememberMaxNativeFontFamily(fontFamily))` 可复用 Compose 字体。
 
-| 布局需求 | API |
-| --- | --- |
-| 容器与间距 | `row`、`column`、`box`、`spacer`、分边 `MaxNativeInsets` |
-| 尺寸与位置 | `MaxNativeBox`、`MaxNativeSize`、权重、最小／最大尺寸、比例、宽高比、偏移、主轴／交叉轴对齐 |
-| 外观 | 背景、边框、透明度、圆角、裁剪、层叠与阴影 |
-| 文本与 CTA | `MaxNativeTextStyle`、`MaxNativeSlotStyle`、`MaxNativeButtonStyle`、`callToAction` |
-| 字体 | `rememberMaxNativeFontFamily` 支持 Compose／资源字体，也可使用原生字体名、系统字体或字体字节 |
-| 模板 | `MaxNativeTemplates.compact`、`medium`、`feedCard`，配合 `MaxNativePalette` |
-| 离线预览 | `MaxNativeLayoutPreview(layout)`、`layout.preview`、`validateMaxNativeAdLayout` |
+## 离线预览
 
-文本可使用内容高度（`MaxNativeBox().wrapContentHeight()`）适配辅助功能字号，iOS Dynamic Type 会重新测量已绑定视图。标题、CTA、广告标识与隐私控件需保持可见，请检查偏移和父级样式生效后的最终位置。必要目标越界、被裁剪、被遮挡或叠加后的透明度不高于 0.01 时，布局会被拒绝。请确保隐私按钮清晰可见，并为广告标识、标题和 CTA 设置可见的文字颜色。设置 CTA 内边距后应为文字留出空间，内边距占满内容区域时无法挂载。预览不会请求广告。
+沿用上面的布局与导入。`MaxNativeLayoutPreview` 使用模拟素材，无需初始化 MAX，也不会请求广告。
 
-同一布局可用于广告位、[Native 信息流](./native-feeds.md)、`MaxNativePool` 或 `MaxNativeLease`。Composition 管理自己领取的租约；手动领取的租约和素材池由所有者关闭，包括从未成功附着的租约。
+```kotlin
+@Composable
+fun ArticleAdPreview() {
+    val layout = remember { articleAdLayout("广告") }
+    MaxNativeLayoutPreview(layout, mediaAspectRatio = 16.0 / 9.0)
+}
+```
+
+传入 `assets` 映射可试用长标题或省略图标。使用 `layout.preview(widthDp = 320.0)` 查看测量结果，使用 `validateMaxNativeAdLayout { … }` 检查素材声明。
+
+## 布局要求
+
+- 必须包含标题、广告标识和隐私选项各一个，每种素材最多声明一次。为 `PrivacyOptions` 留出至少 32 × 32 dp 的可用空间。
+- 提供有界宽度和足够高度。可选素材缺失时默认折叠。文本使用 `wrapContentHeight()` 适配大字号，设置按钮内边距时要为文字留出空间。
+- 保持标题、广告标识、隐私控件和操作按钮清晰可见。裁剪或遮挡这些元素可能导致布局无法挂载。关闭按钮等宿主控件应放在广告视图外，避免拦截原生点击。

@@ -1,12 +1,10 @@
 # iOS setup with Swift Package Manager
 
-The SDK pins MAX and UMP in `max-cmp-core`. Kotlin reads those dependencies from Maven metadata and generates a local Swift package for Xcode to link. SwiftPM resolves both libraries without manual package selection in Xcode.
+[Add the SDK](./installation.md) to the shared module. Kotlin SwiftPM Import links [MAX and Google UMP](./compatibility.md) through a local package. Keep Gradle Module Metadata enabled and link each native SDK only once.
 
 ## Link the shared Kotlin framework
 
-Keep an existing direct Xcode integration. If Xcode builds the shared module through the Kotlin CocoaPods plugin, [migrate that module to direct integration](https://kotlinlang.org/docs/multiplatform/multiplatform-cocoapods-spm-migration.html) first. The app can continue using CocoaPods for unrelated native libraries.
-
-Configure the shared module as a static framework.
+Use [direct Xcode integration](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html) with a static framework. If you use the Kotlin CocoaPods plugin for the shared module, [migrate that module](https://kotlinlang.org/docs/multiplatform/multiplatform-cocoapods-spm-migration.html) first. Other native libraries can still use CocoaPods.
 
 ```kotlin
 // shared/build.gradle.kts: inside kotlin { ... }
@@ -18,7 +16,7 @@ listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
 }
 ```
 
-In the app target's **Build Phases**, add a Run Script before **Compile Sources**, with **Based on dependency analysis** unchecked.
+If the app already embeds the framework directly, keep its existing build phase. Otherwise add a **Run Script** before **Compile Sources** in the app target’s **Build Phases**. Uncheck **Based on dependency analysis** and set **User Script Sandboxing** to **No**.
 
 ```sh
 set -eu
@@ -26,27 +24,21 @@ cd "$SRCROOT/.."
 ./gradlew :shared:embedAndSignAppleFrameworkForXcode
 ```
 
-This path assumes the Xcode project is in `iosApp/` next to `shared/`. Adjust it for your layout. Set **User Script Sandboxing** to **No** for this Gradle build phase and make the existing JDK 17 available to Xcode. Do not add a second shared-framework integration if the host already has one. See [Kotlin direct integration](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html).
-
-Use your framework’s `baseName` in place of `Shared` when importing it from Swift.
+This example assumes `iosApp/` and `shared/` are siblings. Adjust the paths and module name to match your project. Make JDK 17 available to Xcode.
 
 ## Generate the linkage package once
 
-Install the iOS platform components for your Xcode on macOS. Add the [Maven dependency](./installation.md) and complete direct integration above. Close Xcode and run this from your KMP project root with your own project path and module name.
+Close Xcode. From the project root, run the following command with your project path.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-Kotlin creates `KotlinMultiplatformLinkedPackage/` next to the `.xcodeproj` and updates the project. Reopen Xcode and check the local package is linked to each app target that uses the SDK. Commit the updated project, the entire generated package and the corresponding `Package.resolved` files. Repeat the command and resolve packages after changing native dependencies.
-
-- Keep Gradle Module Metadata enabled. Both SDK modules inherit the [MAX and UMP versions](./compatibility.md) through [Kotlin SwiftPM Import](https://kotlinlang.org/docs/multiplatform/multiplatform-spm-import.html).
-- Link MAX and UMP only once. Use SwiftPM for MAX adapters and avoid duplicate references through CocoaPods or manual frameworks. UMP stays linked when the app manages consent.
-- Kotlin/Native tests resolve both packages through Gradle. Run `./gradlew :shared:iosSimulatorArm64Test` with the iOS simulator runtime installed. Initial resolution requires access to the package repositories and their binary downloads.
+Reopen Xcode. Confirm that each app target using the SDK links `KotlinMultiplatformLinkedPackage`. Keep the generated package next to the `.xcodeproj` and commit both with the corresponding `Package.resolved` files. Repeat this step after changing native dependencies.
 
 ## Configure the application target
 
-Apply these settings to both Debug and Release, preserving inherited values.
+Apply these settings to Debug and Release.
 
 | Xcode setting | Value |
 | --- | --- |
@@ -55,7 +47,7 @@ Apply these settings to both Debug and Release, preserving inherited values.
 | Always Embed Swift Standard Libraries | `YES` |
 | iOS Deployment Target | Use `15.0` or later and meet the minimum required by your adapters. |
 
-In the app’s `Info.plist`, set `GADApplicationIdentifier` for [Google UMP](https://developers.google.com/admob/ios/privacy). Compose apps also need `CADisableMinimumFrameDurationOnPhone`.
+For the default UMP flow, set your iOS **Google application ID** in `Info.plist`. Compose apps also need the frame duration setting.
 
 ```xml
 <key>GADApplicationIdentifier</key>
@@ -64,15 +56,13 @@ In the app’s `Info.plist`, set `GADApplicationIdentifier` for [Google UMP](htt
 <true/>
 ```
 
-Use the **iOS Google application ID** in the format `ca-app-pub-…~…`. Configure the privacy message for that app in Google's Privacy & messaging console. Pass the same ID as `MaxConsentConfiguration.expectedGoogleAppId` in [initialization](./initialization.md). To serve Google ads, add the Google mediation adapter.
+Pass the same Google app ID to `MaxConsentConfiguration.expectedGoogleAppId` during [initialization in commonMain](./initialization.md). No second MAX initialization is needed in the app delegate.
 
-If the app presents ATT, provide a localized `NSUserTrackingUsageDescription` explaining its use. ATT is an explicit host action through the SDK, not an automatic side effect of adding a package. Add the [SKAdNetwork IDs](https://support.applovin.com/en/max/ios/overview/skadnetwork), supported orientations and other metadata required by the networks you enable. Select your signing Team and Bundle Identifier for device runs.
-
-Initialize through `MaxAds.initialize` once per process. The default UMP flow completes the required form and checks request permission before starting MAX. Do not also initialize MAX or run a second consent flow in AppDelegate. See [UMP testing](./consent.md) for test geography and hashed device IDs.
+For [ATT](./consent.md), add a localized `NSUserTrackingUsageDescription`. Include the [SKAdNetwork IDs](https://support.applovin.com/en/max/ios/overview/skadnetwork) and other metadata required by the networks you enable.
 
 ## Add mediation adapters
 
-For each selected network, add its **AppLovin MAX adapter package** to the same app target, using **Exact Version** and the adapter Product. SPM brings in that adapter's certified network SDK. These example pins have compatible manifest constraints with MAX **13.7.0** and UMP **3.1.0**.
+For each [enabled network](./mediation.md), add its MAX adapter repository in Xcode and link the indicated product to the app target. Choose **Exact Version** and enter the SwiftPM tag in the second column. SwiftPM resolves the network SDK.
 
 | Network / SPM repository | Exact Version (SPM tag) | Adapter version | Network SDK | Product |
 | --- | --- | --- | --- | --- |
@@ -80,15 +70,11 @@ For each selected network, add its **AppLovin MAX adapter package** to the same 
 | [Unity Ads](https://github.com/AppLovin/AppLovin-MAX-Swift-Package-UnityAds.git) | `4220000.0.0` | 4.22.0.0 | Unity Ads 4.22.0 | `AppLovinMediationUnityAdsAdapter` |
 | [Meta Audience Network](https://github.com/AppLovin/AppLovin-MAX-Swift-Package-Meta.git) | `6220100.0.0` | 6.22.1.0 | FBAudienceNetwork 6.22.1 | `AppLovinMediationFacebookAdapter` |
 
-In Xcode, enter the encoded SPM tag from the Exact Version column, such as `13120000.0.0` for Google. The pinned manifests for [Google](https://github.com/AppLovin/AppLovin-MAX-Swift-Package-Google/blob/13120000.0.0/Package.swift), [Unity Ads](https://github.com/AppLovin/AppLovin-MAX-Swift-Package-UnityAds/blob/4220000.0.0/Package.swift) and [Meta](https://github.com/AppLovin/AppLovin-MAX-Swift-Package-Meta/blob/6220100.0.0/Package.swift) each allow MAX `13.0.0..<14.0.0`. Google's network package also allows UMP 3.1.0.
-
-Install only the networks you use. For other networks or versions, consult the [official adapter directory](https://support.applovin.com/en/max/ios/preparing-mediated-networks#swift-package-manager), the adapter's Releases page and its tagged `Package.swift`. Check the MAX version range, certified network SDK, iOS minimum and Xcode requirements before selecting a tag. Pin a release tag.
-
-Enable those networks and configure their credentials and ad units in the MAX dashboard. Complete each network's host settings, including any application IDs, privacy configuration and SKAdNetwork entries. The shared `MaxPlacement` continues to use a **MAX ad unit ID**.
+For other versions, check the [adapter directory](https://support.applovin.com/en/max/ios/preparing-mediated-networks#swift-package-manager) and the tagged `Package.swift` for MAX, network SDK, deployment target and Xcode requirements.
 
 ## Google-mediated Native ads
 
-If a Native placement can serve Google ads, install the Google adapter above and add its resolved `GoogleMobileAds` product to the app target for the Swift import below. Supply a fresh Google `NativeAdView` (Objective-C: `GADNativeAdView`) before the first Native preload, on the main thread. Expose the factory through your shared module so the app does not need the SDK’s APIs exported to Swift.
+If Google can serve a Native placement, link the Google adapter’s `GoogleMobileAds` product to the app target. Register a factory on the main thread before the first Native preload. Use the framework’s `baseName` in place of `Shared`.
 
 ```kotlin
 // shared/src/iosMain/kotlin/GoogleNativeHost.kt
@@ -111,17 +97,13 @@ GoogleNativeHostKt.configureGoogleNativeHost { placementId in
 }
 ```
 
-Replace `feed_native` with your shared `MaxPlacement.id` and cover every placement that may serve Google Native ads. Return `nil` for other placements and create a new view for each request. The SDK binds the layout's assets inside this container. MAX and the adapter retain responsibility for clicks and impression tracking. [MAX Native integration](https://support.applovin.com/en/max/ios/ad-formats/native-ads)
+Replace `feed_native` with each eligible `MaxPlacement.id`. Return a fresh `NativeAdView` for each request and `nil` for other placements. See [MAX Native integration](https://support.applovin.com/en/max/ios/ad-formats/native-ads).
 
 ## Troubleshooting
 
-For a form or full-screen ad, use a single visible key window in a foreground scene. With multiple eligible windows, or while the presenter is being dismissed, the SDK can return `NoHost`. Retry after the intended window is the only active candidate and its transition has finished.
-
-After initialization, use `MaxAds.mediatedNetworks()`, `MaxAds.adapterStartup` and `MaxAds.showMediationDebugger()` to check adapter versions and network configuration. Use your MAX ad units in [test mode](./consent.md).
-
 | Symptom | Check |
 | --- | --- |
-| Undefined AppLovin or UMP symbols in the Xcode app | Rerun `integrateLinkagePackage`, check that the target links `KotlinMultiplatformLinkedPackage` and resolve packages in Xcode. |
-| Undefined native symbols only in Kotlin/Native tests | Check Kotlin compatibility, Gradle Module Metadata, SwiftPM resolution logs and Xcode platform components. |
-| SPM cannot resolve versions | Check the encoded adapter tag and every native SDK constraint; keep MAX/UMP at the pinned versions instead of changing one dependency independently. |
-| UMP reports an app-ID error or no expected form | Check the built app's `GADApplicationIdentifier`, configured privacy message, region and UMP test-device settings. |
+| Missing MAX or UMP symbols | Rerun `integrateLinkagePackage`, check the app target and resolve packages in Xcode. |
+| SwiftPM version conflict | Check the adapter tag against the [native SDK versions](./compatibility.md). |
+| `NoHost` | Wait for a single foreground key window and for any presentation transition to finish. |
+| UMP app ID error or missing form | Check the app’s `GADApplicationIdentifier`, privacy message and [UMP test settings](./consent.md). |

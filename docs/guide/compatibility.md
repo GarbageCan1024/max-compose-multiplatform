@@ -10,11 +10,11 @@
 
 ## Native dependencies
 
-MAX CMP {{ sdkVersion }} uses the following native SDKs.
+Both modules resolve these libraries automatically. Choose [mediation adapters](./mediation.md) that support these versions.
 
 | Platform | AppLovin MAX | Google UMP | Dependency source |
 | --- | --- | --- | --- |
 | Android | 13.7.1 | 4.0.0 | Gradle dependencies of `max-cmp-core` |
 | iOS | 13.7.0 | 3.1.0 | Kotlin SwiftPM Import via `max-cmp-core` |
 
-Keep Gradle Module Metadata enabled for Kotlin SwiftPM Import. When choosing [mediation adapters](./mediation.md), check their MAX version ranges and minimum OS requirements. Use the highest minimum required by the SDK and your selected networks.
+The minimum OS versions above apply to the SDK. Your app must also meet the minimums of the networks you enable.

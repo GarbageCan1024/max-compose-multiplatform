@@ -1,6 +1,6 @@
 # Initialization
 
-Complete the [Android](./android.md) or [iOS](./ios.md) host setup first. Initialize once per process from a foreground coroutine. In Compose, place `AdsRoot` above your navigation host. All screens use the same `MaxAds` session.
+After [Android](./android.md) or [iOS](./ios.md) setup, initialize MAX once per app process. Call this `commonMain` composable above your navigation host when the app is in the foreground. Pass the MAX SDK key and the current platform’s Google application ID. The optional `expectedGoogleAppId` checks the value in the manifest or `Info.plist`.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -8,46 +8,42 @@ import androidx.compose.runtime.LaunchedEffect
 import dev.garbage.max.cmp.*
 
 @Composable
-fun AdsRoot(sdkKey: String, googleAppId: String, content: @Composable () -> Unit) {
-    LaunchedEffect(sdkKey, googleAppId) {
-        MaxAds.initialize(
+fun AdsRoot(
+    sdkKey: String,
+    googleAppId: String,
+    onFailure: (MaxAdError) -> Unit,
+    retryKey: Int = 0,
+    content: @Composable () -> Unit,
+) {
+    LaunchedEffect(sdkKey, googleAppId, retryKey) {
+        val result = MaxAds.initialize(
             MaxConfiguration(
                 sdkKey = sdkKey,
-                consent = MaxConsentConfiguration(
-                    mode = MaxConsentMode.GatherBeforeInitialize,
-                    expectedGoogleAppId = googleAppId,
-                ),
+                consent = MaxConsentConfiguration(expectedGoogleAppId = googleAppId),
             ),
         )
+        if (result is MaxInitializationState.Failed) onFailure(result.error)
     }
     content()
 }
 ```
 
-Pass the MAX SDK key and the current platform’s Google application ID. `expectedGoogleAppId` checks the ID declared in the Android manifest or iOS `Info.plist`. Keep these values stable throughout the session.
+The rest of your app can render while MAX CMP updates UMP, presents a form if required and checks whether ads are allowed. The default flow starts MAX only when UMP permits requests. See [consent modes and test devices](./consent.md) for alternatives.
 
 ## When to request ads
 
-The default [UMP flow](./consent.md) updates consent information, shows a form when required and checks permission to request ads before starting MAX. The rest of the app can render while this runs.
-
-Concurrent callers with the same configuration share one initialization. If all callers cancel before UMP presents its form, a late information update cannot open the form or start MAX on their behalf. Once a form is on screen, keep its presenter alive. Once MAX accepts the request, cancelling a caller cannot cancel native startup.
-
-If the user opens privacy options after an earlier successful refresh, default initialization waits for the current choice. The SDK checks permission again after startup hooks finish. When permission is withdrawn, wait for a new valid choice before retrying initialization.
-
-- For manual loads, observe `MaxAds.state` and `MaxAds.canRequestAds`. Wait for `MaxAds.state.value is MaxInitializationState.Ready` and `MaxAds.canRequestAds.value`.
-- [Banner](./banner.md) and [Native](./native-layouts.md) composables observe request permission. Start [full-screen preloading](./full-screen.md) explicitly for the placements you need.
-- `MaxStartupOptions.startFromStoredConsent` defaults to `false`. When enabled, a valid stored permission can allow startup after the current UMP update begins. If permission is withdrawn, the SDK blocks loads and clears cached ads.
+[Banner](./banner.md) and [Native](./native-layouts.md) composables observe request permission. For manual loads and [full-screen preloading](./full-screen.md), wait for both `MaxAds.state.value is MaxInitializationState.Ready` and `MaxAds.canRequestAds.value`. Permission can change after startup, for example when the user opens privacy settings.
 
 ## Initialization failures and retries
 
-With default UMP startup, a 20-second consent information timeout returns `Failed(Timeout)`. If the foreground presenter is unavailable for two seconds, the operation returns `Failed(NoHost)`. Neither case starts MAX using cached permission. Restore the network or presenter and retry. A timeout **after** MAX accepts startup has a different recovery path described below.
+Use `onFailure` to inspect `error.kind` and `error.message`. After resolving the issue, increment `retryKey` to retry. Outside Compose, call `MaxAds.initialize` again from a foreground coroutine.
 
-With MAX-managed consent, the SDK checks for a foreground presenter both before startup hooks and again after `BeforeSdk`. If the app leaves the foreground during a hook and the presenter is unavailable for two seconds, initialization returns `Failed(NoHost)`. Retry when an Activity or scene is active again.
+| Error | What to do |
+| --- | --- |
+| `NoHost` | The SDK waited up to 2 seconds for a presenter. Retry with a resumed Activity or a single active iOS window. |
+| `Busy` | Wait for the current ad or privacy prompt to close. |
+| `Consent` | Check `MaxAds.consent.value`. Wait for permission before retrying. |
+| `Timeout` | UMP information updates time out after 20 seconds. Check connectivity. If MAX has already started, retry with the same configuration and options to continue waiting for its callback. Noninteractive MAX startup waits up to 40 seconds per call. |
+| `Configuration` | Check the SDK key, platform IDs and [publisher settings](./mediation.md). Once MAX accepts startup, keep the configuration and options unchanged for the process. |
 
-If the native startup call fails synchronously with `Configuration`, correct the configuration and call `MaxAds.initialize` again. Keep the configuration fixed once the native SDK accepts startup.
-
-When setting privacy flags explicitly, follow the [privacy recovery instructions](./mediation.md) if a failure names `hasUserConsent` or `doNotSell`. Never guess a value to resume loading.
-
-Noninteractive MAX initialization waits up to 40 seconds for the native callback. Retry with the same configuration and startup options to await the original initialization. Interactive forms have no such deadline. Keep a foreground Activity or scene available.
-
-To supply a custom manager to Compose, see [dependency injection](./diagnostics.md).
+Interactive forms have no timeout. Keep the presenter available until the form closes.

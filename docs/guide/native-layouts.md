@@ -1,49 +1,66 @@
 # Native layouts
 
-Use `MaxNativeAd(placement)` for a built-in card. For a custom layout, define the assets in `commonMain` and pass the layout to `MaxNativeAd`.
+Configure the MAX Native ad unit for manual binding and create a [placement](./placements.md). After [initialization](./initialization.md), call `MaxNativeAd(placement)` for the built-in card. If the iOS placement can serve Google ads, [configure the Google Native container](./ios.md#google-mediated-native-ads) before the first preload.
+
+## Custom card in commonMain
+
+Each `asset(...)` reserves space for content supplied by MAX. Pass a localized label such as “Ad” to `ArticleAd`. This layout uses a 48 dp circular icon, a two-line title and a rounded action button. MAX binds the assets and handles taps and impressions on Android and iOS.
 
 ```kotlin
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import dev.garbage.max.cmp.MaxPlacement
-import dev.garbage.max.cmp.compose.MaxNativeAd
+import dev.garbage.max.cmp.compose.*
 import dev.garbage.max.cmp.nativead.*
 
-val nativeLayout = maxNativeAdLayout(gapDp = 8) {
-    row(gapDp = 8) {
-        asset(MaxNativeAsset.Icon)
-        column(gapDp = 2) {
-            attribution("Sponsored")
-            asset(MaxNativeAsset.Title,
-                textStyle = MaxNativeTextStyle(sizeSp = 17, bold = true, maxLines = 2))
-            asset(MaxNativeAsset.Advertiser)
-        }
+fun articleAdLayout(adLabel: String) = maxNativeAdLayout(gapDp = 8) {
+    row(gapDp = 8, verticalAlignment = MaxNativeAlignment.Center) {
+        attribution(adLabel, box = MaxNativeBox().wrapContentHeight())
         asset(MaxNativeAsset.PrivacyOptions)
     }
     asset(MaxNativeAsset.Media)
-    asset(MaxNativeAsset.Body)
-    asset(MaxNativeAsset.CallToAction)
+    row(gapDp = 8, verticalAlignment = MaxNativeAlignment.Center) {
+        asset(
+            MaxNativeAsset.Icon,
+            heightDp = 48,
+            box = MaxNativeBox(widthDp = 48, clip = MaxNativeClip.Circle),
+        )
+        asset(
+            MaxNativeAsset.Title,
+            box = MaxNativeBox().wrapContentHeight(),
+            textStyle = MaxNativeTextStyle(
+                sizeSp = 17, color = 0xff172554.toInt(), bold = true, maxLines = 2,
+            ),
+        )
+    }
+    callToAction(MaxNativeButtonStyle(cornerRadiusDp = 12))
 }
 
 @Composable
-fun ArticleAd(articleNative: MaxPlacement) {
-    MaxNativeAd(articleNative, nativeLayout, Modifier.fillMaxWidth())
+fun ArticleAd(placement: MaxPlacement, adLabel: String) {
+    val layout = remember(adLabel) { articleAdLayout(adLabel) }
+    MaxNativeAd(placement, layout)
 }
 ```
 
-Keep a stable layout instance using a top-level value or `remember`. Include a title, localized ad attribution and privacy-options slot. Each asset may occur only once. The privacy target reserves at least 32 logical units. Give the composable bounded width and enough height. Optional missing assets are omitted and a layout that cannot fit stays unmounted. Do not intercept native ad taps with Compose click handlers or overlays. Configure the MAX Native unit for manual binding.
+Use the same layout in a [feed or pool](./native-feeds.md). For a ready-made alternative, choose `MaxNativeTemplates.compact()`, `medium()` or `feedCard()` and pass `adLabel` and a `MaxNativePalette`. Use `MaxNativeSlotStyle(family = rememberMaxNativeFontFamily(fontFamily))` in a composable to reuse a Compose font.
 
-| Layout need | API |
-| --- | --- |
-| Containers and spacing | `row`, `column`, `box`, `spacer`, per-side `MaxNativeInsets` |
-| Size and placement | `MaxNativeBox`, `MaxNativeSize`, weights, min/max dimensions, fractions, aspect ratios, offsets, main/cross-axis alignment |
-| Appearance | Background, border, opacity, corner radius, clipping, stacking and shadow |
-| Text and CTA | `MaxNativeTextStyle`, `MaxNativeSlotStyle`, `MaxNativeButtonStyle`, `callToAction` |
-| Fonts | `rememberMaxNativeFontFamily` for Compose/resource fonts; native font names, system families or bundled bytes |
-| Templates | `MaxNativeTemplates.compact`, `medium`, `feedCard`, with `MaxNativePalette` |
-| Offline preview | `MaxNativeLayoutPreview(layout)`, `layout.preview`, `validateMaxNativeAdLayout` |
+## Offline preview
 
-Use content-sized text (`MaxNativeBox().wrapContentHeight()`) to accommodate accessibility font sizes. iOS Dynamic Type remeasures the bound view. Keep title, CTA, attribution and privacy controls visible. Check the final bounds after offsets and parent modifiers. The layout is rejected if a protected target is outside the ad, clipped, covered, or has an effective opacity of 0.01 or less. Keep the privacy control clearly visible. Choose visible text colors for attribution, title and CTA. Leave space for the CTA label after padding. A button whose padding consumes its entire content area cannot be mounted. Preview does not request an ad.
+Use the layout and imports above. `MaxNativeLayoutPreview` uses mock assets and works without MAX initialization or an ad request.
 
-The same layout works with a placement, [Native feed](./native-feeds.md), `MaxNativePool` or `MaxNativeLease`. Composition owns leases it acquires. Close any pool and lease you acquire manually, even when its view never attaches.
+```kotlin
+@Composable
+fun ArticleAdPreview() {
+    val layout = remember { articleAdLayout("Ad") }
+    MaxNativeLayoutPreview(layout, mediaAspectRatio = 16.0 / 9.0)
+}
+```
+
+Pass an `assets` map to try long titles or omit the icon. Use `layout.preview(widthDp = 320.0)` to inspect the measured bounds and `validateMaxNativeAdLayout { … }` to check asset declarations.
+
+## Layout requirements
+
+- Include one title, one attribution and one privacy slot. Declare each asset at most once. Reserve at least 32 × 32 dp of clear space for `PrivacyOptions`.
+- Provide a bounded width and enough height. Missing optional assets collapse by default. Use `wrapContentHeight()` for scalable text and leave room for the button label after padding.
+- Keep the title, attribution, privacy control and action button legible and unobstructed. A layout that clips or covers these elements may fail to mount. Place host controls such as a close button outside the ad view to keep native taps intact.

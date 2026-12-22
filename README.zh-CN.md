@@ -21,24 +21,22 @@ kotlin {
 
 `max-cmp-compose` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `dev.garbage.max.cmp:max-cmp-core:1.0.0`。
 
-**Android R8 混淆**　两个 AAR 均保留原始类名并自带消费规则，Maven 同时提供配套的 Kotlin 源码。宿主开启 R8 时，Gradle 会自动合并规则，无需为 MAX CMP 额外配置。
+Android 端自带 R8 消费规则，宿主无需为 MAX CMP 额外配置混淆规则。
 
 ## 2. 配置宿主
 
-准备 MAX SDK Key，并为各平台使用的每种广告格式创建 MAX 广告位。默认同意流程还需要各平台的 Google 应用 ID，以及在 Google「隐私权和消息」中配置的隐私消息。
+SDK 自动引入 MAX 和 Google UMP。按需添加[中介适配器](docs/zh/guide/mediation.md)。使用默认 UMP 流程时，请为各平台的 Google 应用配置隐私消息。
 
-- **[Android](docs/zh/guide/android.md)** 在 `Application.onCreate()` 中通过共享模块调用 `installMaxAndroid`。使用 UMP 时，在清单中设置 `com.google.android.gms.ads.APPLICATION_ID`。
-- **[iOS](docs/zh/guide/ios.md)** 使用静态 Framework 与 Xcode 直接集成。使用 UMP 时，在应用的 `Info.plist` 中设置 `GADApplicationIdentifier`。首次构建前关闭 Xcode，将下方工程路径和模块名替换为自己的配置，在项目根目录运行以下命令。
+- [Android](docs/zh/guide/android.md) 在 `Application.onCreate()` 中调用 `installMaxAndroid`，在清单的 `com.google.android.gms.ads.APPLICATION_ID` 中填写 Google 应用 ID。
+- [iOS](docs/zh/guide/ios.md) 将共享模块以静态 Framework 直接集成到 Xcode，在 `Info.plist` 中设置 `GADApplicationIdentifier`。首次构建前关闭 Xcode，按实际路径和模块名运行下方命令。
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-SDK 统一管理 MAX 和 Google UMP 的版本。宿主按启用的广告网络添加[中介适配器](docs/zh/guide/mediation.md)。
-
 ## 3. 在 commonMain 展示 Banner
 
-在应用进入前台后，从根组件调用 `AppRoot`。传入 MAX SDK Key、当前平台的 Google 应用 ID 和 `MaxAdUnitIds(android = androidBannerId, ios = iosBannerId)`。只在一个平台投放时，填写对应平台的 ID 即可。
+在应用前台的根组件调用 `AppRoot`。传入 MAX SDK Key、当前平台的 Google 应用 ID 和 [MAX 广告位 ID](docs/zh/guide/placements.md)。双端可用 `MaxAdUnitIds(androidBannerId, iosBannerId)`，单端可用 `MaxAdUnitIds(android = androidBannerId)` 或 `MaxAdUnitIds(ios = iosBannerId)`。
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -61,9 +59,9 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 }
 ```
 
-每个进程只需初始化一次。默认流程会先更新 UMP 同意信息，按需展示表单，待流程完成并允许请求广告后才启动 MAX。表单关闭前请保持前台宿主可用。`MaxBanner` 会等待请求许可和广告位可见。手动加载的条件见[初始化](docs/zh/guide/initialization.md)，广告位 ID 的选择见[广告位配置](docs/zh/guide/placements.md)。
+每个进程[初始化](docs/zh/guide/initialization.md)一次。默认先完成 UMP 流程，允许请求广告后启动 MAX。Banner 等待请求许可和广告位可见后加载。
 
-初始化返回 `Failed(Timeout)` 或 `Failed(NoHost)` 时，按[重试指南](docs/zh/guide/initialization.md)在前台重试。[发布商用户标识](docs/zh/guide/mediation.md)可选，默认为 `null`。使用该标识时，请等待 `MaxAds.updatePublisherId(id)` 返回后再预加载，传入 `null` 即可清除。
+尚未取得 MAX SDK Key 时，可[离线预览 Native 布局](docs/zh/guide/native-layouts.md)。加载[测试广告](docs/zh/guide/consent.md)需要有效的 SDK Key 和广告位 ID。
 
 ## 广告格式与配置
 
@@ -75,8 +73,6 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 | [带引导页的激励广告](docs/zh/guide/full-screen.md) | `MaxFormat.RewardedInterstitial` 搭配宿主引导页和 MAX 激励广告位 |
 | [开屏](docs/zh/guide/app-open.md) | `MaxAppOpenCoordinator` |
 | [Native 自定义布局](docs/zh/guide/native-layouts.md)与[信息流](docs/zh/guide/native-feeds.md) | `MaxNativeAd` 和 `rememberMaxNativeFeed` |
-
-激励广告每次调用 `show` 前请记录账号与唯一业务流水号，在本次展示的奖励回调中幂等发奖。收入通过 `MaxAds.addRevenueListener` 在应用级订阅一次，负责上报的协程结束时在 `finally` 中关闭订阅。
 
 [隐私同意、UMP 测试与 ATT](docs/zh/guide/consent.md) · [中介与发布商配置](docs/zh/guide/mediation.md) · [收入与诊断](docs/zh/guide/diagnostics.md) · [日志](docs/zh/guide/logging.md) · [MAX 能力限制](docs/zh/guide/limitations.md)
 

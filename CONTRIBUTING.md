@@ -1,21 +1,21 @@
 # Contributing
 
-For SDK integration in another KMP project, use the [English README](README.md) or [中文接入说明](README.zh-CN.md). This guide covers working on the SDK and its host apps.
+To use the SDK in your own app, start with the [English README](README.md) or [中文接入说明](README.zh-CN.md). For SDK changes, see the [module boundaries and conventions](AGENTS.md).
 
-## Build and run from source
+## Run the project
 
-Use the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to the same JDK 17 installation. Use Python 3 for the version checks.
+Use the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to JDK 17. The version checks require Python 3.
 
-| Target | Requirements | Run |
+| Host | Requirements | Run |
 | --- | --- | --- |
 | Android | Android SDK Platform 37 and Build Tools 37.0.0 | Sync Gradle in Android Studio and run `androidApp`. |
-| iOS | macOS with Xcode, iOS platform support and a device or Apple Silicon simulator running iOS 27.3 or later | Open `iosApp/MaxCmpApp.xcodeproj` and select the `MaxCmp` scheme. |
+| iOS | macOS, Xcode and an iOS 27.3 or later device or Apple Silicon simulator | Open `iosApp/MaxCmpApp.xcodeproj` and run the `MaxCmp` scheme. |
 
-The host apps share the Compose UI in `shared`. Follow [Run the included apps](docs/guide/run-apps.md) or [运行仓库内应用](docs/zh/guide/run-apps.md) for ad units, test devices and UMP settings. Native layout preview works without credentials.
+For test devices, ad units and UMP settings, see [Run the included apps](docs/guide/run-apps.md) or [运行仓库内应用](docs/zh/guide/run-apps.md).
 
 ## Check a change
 
-Run the checks for the affected modules. The [verification workflow](.github/workflows/verify.yml) defines the CI jobs.
+Run the relevant checks from [CI](.github/workflows/verify.yml).
 
 ### Android
 
@@ -38,25 +38,25 @@ Run the checks for the affected modules. The [verification workflow](.github/wor
 
 For intentional API changes, run `updateKotlinAbi` on each affected module, review the baseline diff and describe compatibility impact in the PR.
 
-### Native dependencies and Maven integration
+### Native dependencies and packaging
 
-Manage MAX and UMP versions in the [version catalog](gradle/libs.versions.toml). After changing iOS dependencies, close Xcode and regenerate the app’s linkage package.
+- Maintain MAX and UMP versions in the [version catalog](gradle/libs.versions.toml). Keep the compatibility tables in both READMEs and guides in sync.
+- Ship unobfuscated AARs with each module’s `consumer-rules.pro`. The Android host applies R8.
+- After changing iOS dependencies, close Xcode and regenerate the linkage package.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/MaxCmpApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-Resolve packages in Xcode and build the app. Include changes to the Xcode project, `iosApp/KotlinMultiplatformLinkedPackage/`, the Xcode workspace’s `Package.resolved` and `.swiftpm-locks/default/swiftImport/Package.resolved`.
+Resolve packages in Xcode. Include the updated project, `iosApp/KotlinMultiplatformLinkedPackage/`, the workspace’s `Package.resolved` and `.swiftpm-locks/default/swiftImport/Package.resolved` in the PR.
 
-After dependency or publishing changes, run `./scripts/verify-published.sh --maven-local` on macOS. It directs `publishLocalM2` into a temporary repository and builds an independent KMP app. The check covers source archives, AAR consumer rules, Android Debug and R8 Release, Kotlin/Native tests, Xcode simulator and unsigned device builds including Release. Omit the flag to test the file-based verification repository.
+After dependency or packaging changes, run `./scripts/verify-published.sh --maven-local` on macOS. It checks the artifacts and builds an independent Android and iOS app using a temporary Maven repository.
 
-Keep both SDK AARs unobfuscated. The host applies R8 to the final app. Maintain targeted rules in each module’s `consumer-rules.pro` and verify them without host-specific keep rules.
+### Use a local SDK build in another app
 
-### Closed testing with Maven Local
+Run `./gradlew publishLocalM2` or select **Tasks → closed publish → publishLocalM2** in Android Studio. This writes both SDK modules to the local Maven repository, normally `~/.m2/repository`.
 
-After syncing Gradle in Android Studio, double-click **Gradle → MaxCMP (root) → Tasks → closed publish → publishLocalM2** or run `./gradlew publishLocalM2`. This task runs `publishToMavenLocal` for both SDK modules and writes their artifacts to the local Maven repository (by default `~/.m2/repository`).
-
-In the consuming app, place the following block before `mavenCentral()` in `dependencyResolutionManagement.repositories`.
+In the consuming app’s `settings.gradle.kts`, add this repository before `mavenCentral()` in `dependencyResolutionManagement.repositories`.
 
 ```kotlin
 mavenLocal {
@@ -64,18 +64,18 @@ mavenLocal {
 }
 ```
 
-Follow the [installation guide](docs/guide/installation.md) using the version from `gradle.properties`. After SDK changes, rerun `publishLocalM2` and rebuild the app. Remove this local repository when switching back to Maven Central.
+Follow the [installation guide](docs/guide/installation.md) with the version in `gradle.properties`. Rerun `publishLocalM2` after changing the SDK. Remove the local repository when switching to Maven Central.
 
 ### Documentation
 
-Keep both READMEs focused on setup and a first ad. Update matching pages in `docs/guide` and `docs/zh/guide`. Use `{{ sdkVersion }}` in site Markdown, including dependency examples. Use Node.js 24, npm and Python 3.
+Use Node.js 24 and Python 3. Keep the quick starts and matching guides in `docs/guide` and `docs/zh/guide` aligned. Use `{{ sdkVersion }}` in site Markdown.
 
 ```sh
 npm ci --ignore-scripts
 npm run docs:dev
 ```
 
-Run the following checks before submitting changes to the guides or version references.
+Before submitting documentation or version changes, run both checks.
 
 ```sh
 npm run docs:build
@@ -84,16 +84,11 @@ python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
 
 ## Submit a pull request
 
-- Keep each PR focused. Describe the behavior and how to reproduce a bug or exercise a new API.
-- Add regression tests for affected behavior and update examples in both languages.
-- List the checks you ran and any scenarios that require a device or live ad network.
-- Follow the [repository conventions](AGENTS.md). Use placeholders for credentials and device identifiers.
+Keep the PR focused. Describe the behavior, how to exercise it, which checks passed and what still requires a device or a live ad network. Include regression tests and update the relevant examples in both languages.
 
 ## Maintainers
 
-### SDK version
-
-Edit `VERSION_NAME` in the root [gradle.properties](gradle.properties). Both Maven modules and Android `versionName` read it directly. Synchronize the READMEs and `iosApp/Version.xcconfig`, then commit those changes with `gradle.properties`.
+Edit `VERSION_NAME` in [gradle.properties](gradle.properties). Run the following commands and commit the synchronized READMEs and `iosApp/Version.xcconfig` with the version change.
 
 ```sh
 ./gradlew syncVersion
@@ -101,9 +96,7 @@ Edit `VERSION_NAME` in the root [gradle.properties](gradle.properties). Both Mav
 npm run docs:build
 ```
 
-Maintain Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` independently.
+Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` are independent build numbers.
 
-### Documentation and releases
-
-- **GitHub Pages** uses the [Documentation workflow](.github/workflows/docs.yml). Set the Pages source to **GitHub Actions**. Changes matching its path filters on `master` deploy automatically. Pull requests only build and check the site.
-- **Maven Central** requires manual action by the repository owner. Keep Central credentials and signing keys in the protected `release` environment. After the SDK, device and Maven integration checks pass, run [Stage Maven Central release](.github/workflows/release.yml) on the default branch. Review and publish the staged deployment in Central Portal, then create the GitHub tag and release once the artifacts resolve.
+- **GitHub Pages** uses the [Documentation workflow](.github/workflows/docs.yml). Select **GitHub Actions** as the Pages source. Matching changes on `master` deploy automatically.
+- **Maven Central** is owner-only. Keep credentials and signing keys in the protected `release` environment. Manually run [Stage Maven Central release](.github/workflows/release.yml) on the default branch and approve the deployment in Central Portal. Create the tag and GitHub release after the artifacts resolve.

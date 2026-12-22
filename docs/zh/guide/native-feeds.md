@@ -1,6 +1,8 @@
 # Native 信息流与手动预加载
 
-为每个广告项分配稳定的槽位 ID，并传入 [Native 布局](./native-layouts.md)。下例中文章索引为 0，广告索引为 1。占位组件为尚未加载的广告预留高度，使槽位能够进入可见区域。
+信息流会话会预加载 `LazyColumn` 或 `LazyRow` 中临近的广告。单张卡片可直接使用 [Native 布局](./native-layouts.md)。如需控制加载时机，请使用[广告池](#手动预加载)。
+
+把广告项的当前索引映射到稳定的槽位 ID，列表项的 `key` 和 `MaxNativeFeedSlot` 使用同一 ID。下例中广告紧跟文章，索引为 1。占位组件为加载中的广告预留高度。
 
 ```kotlin
 import androidx.compose.foundation.layout.Spacer
@@ -41,44 +43,38 @@ fun ArticleFeed(
 }
 ```
 
-动态列表应将当前索引映射到数据模型中的槽位 ID，并在列表项的 `key` 和 `MaxNativeFeedSlot` 中使用同一个 ID。`rememberMaxNativeFeedWindow` 会跟踪 `LazyColumn` 或 `LazyRow` 中可见和相邻的广告槽位。
-
 ## 会话生命周期
 
-- 导航切换时若页面仍保留在组合中，通过 `enabled` 传入页面可见性。
-- 省略 `sessionKey` 时，组件离开组合后会话自动关闭。
-- `Parked` 会话释放广告并保留句柄。页面恢复时可接替已停用会话的名额。如果所有名额都在使用中，会话会等待容量释放。取消获取会话的协程会释放本次申请。手动管理绑定时，宿主离开后请调用 `binding.close()`。
-- 需要跨宿主重建保留会话时，使用稳定的键。永久移除该页面时，从协程调用 `MaxAds.nativeFeeds.closeSession("home-feed")`。
-- 同一个 `sessionKey` 对应一套广告位和库存策略。旧宿主解绑后，新配置会替换已停用的会话。仍有宿主绑定或会话处于活动状态时，Compose 会通过 `LoadFailed(Configuration)` 报告冲突。直接调用 `session()` 会收到 `IllegalArgumentException`。两个页面同时使用不同配置时，请分配不同的键。
-- 新宿主在 `attachHost()` 成功后接管会话。取消交接时，当前宿主及其事件监听器继续生效。原生视图完成有效挂载后，槽位才进入 `Mounted`。挂载前离开不会消耗槽位。
-- 关闭绑定时，管理器会释放该宿主的事件监听器。再次获取会话时请传入新的监听器。即使 `maxInactiveSessions = 0`，等待恢复的活动会话也能接替释放的名额。
-- 同一槽位使用等价布局时，可以重新挂载保留的视图，包括重新创建的同款内置模板。改变布局或更换 Android 宿主上下文后，需要重新加载素材并创建视图。
-- 停放会话因容量限制被淘汰后，页面再次启用并回到前台时，Compose 会尝试重新申请。主动关闭的会话不会自行重开，旧页面也不会抢占新宿主已接管的键。
-- 已挂载的素材达到本地有效期时可以完成当前展示。离开视口再回到保留槽位时会补载。宿主销毁后会释放其保留视图。
+- 列表项移动时更新索引映射。导航切换后页面仍保留在组合中时，传入 `enabled = false` 暂停隐藏页面的会话。
+- 省略 `sessionKey` 时，页面离开组合后会话自动关闭。使用稳定的键可以在返回页面时复用会话。不同页面同时展示时请分别设键。要修改同一个键对应的广告位或策略，请先解绑旧宿主。
+- 永久移除具名页面时，在协程中调用 `MaxAds.nativeFeeds.closeSession("home-feed")`。如果自行调用了 `attachHost()`，宿主离开时请调用 `binding.close()`。
 
 ## 信息流默认配置
 
-| 默认策略 | 值 |
-| --- | --- |
-| 进程占用／推测性库存 | 6／4，包含在途预留 |
-| Native 并发请求／会话容量 | 全局 2 个／每会话 3 条 |
-| 前方预取／后方保留 | 沿滚动方向最近 1／1 个广告槽位 |
-| 素材有效期 | 1 小时，或 MAX 更早过期 |
-| 停用保留 | 一个合格锚点，默认保留同槽位已挂载视图 |
-| 停用 TTL／数量 | 30 分钟／32 个会话 |
-| 活动／停放句柄上限 | 64／64 |
-| 跨会话未展示素材复用 | 默认关闭，通过 `MaxAds.nativeFeeds.setReuseUnshownAds(true)` 开启 |
-| 开启后的复用缓存 | 每广告位最多 2 条，计入预算，原始加载年龄低于有效期的 ¾ |
+默认管理器在多个信息流之间共享 6 条广告的容量，最多同时加载 2 条。每个会话最多持有 3 条，沿滚动方向向前预取 1 个槽位、向后保留 1 个。可通过 `MaxNativeFeedManager`、`MaxNativePoolPolicy` 和 `rememberMaxNativeFeedWindow` 调整，使用 `MaxNativeRetentionPolicy` 控制页面停用后保留的广告。
 
-通过 `MaxNativePoolPolicy`、`MaxNativeFeedLimits` 和 `MaxNativeRetentionPolicy` 调整限制。多个信息流需要共用容量时，共享同一个 `MaxNativeFeedManager`。暂停并释放广告的会话可在容量允许时恢复原窗口。只有从未附着且未展示的广告可以跨槽位复用，已挂载的视图只在原槽位保留。
+布局相同且宿主兼容时，保留的视图可以回到原槽位。跨槽位复用默认关闭。在协程中调用 `MaxAds.nativeFeeds.setReuseUnshownAds(true)` 后，可复用从未挂载且未展示过的合格素材。
 
 ## 手动预加载
 
-创建 `MaxNativePool(placement)`，容量须为正整数。调用 `preload()` 预加载，按加载顺序用 `take()` 领取广告。没有就绪广告时返回 `null`。手动领取的每个租约都需在用完后关闭，结束时还要关闭广告池。
+Compose 中的 `rememberMaxNativePool` 在启用且宿主恢复到前台时预加载，离开组合时自动关闭广告池。将页面可见性同时传给两个组件，便可在隐藏广告时暂停预加载。
 
-默认每条广告在 30 秒内最多尝试两次，仅对暂时性错误重试。调用 `clear()` 可取消待完成的加载与重试等待，之后按需再次调用 `preload()`。
+```kotlin
+import androidx.compose.runtime.Composable
+import dev.garbage.max.cmp.MaxPlacement
+import dev.garbage.max.cmp.compose.MaxNativeAd
+import dev.garbage.max.cmp.compose.rememberMaxNativePool
 
-通过 `readyCount` 观察可用库存。素材过期、发布商用户 ID 变化或请求许可失效时，SDK 会清理无效缓存。入池前被丢弃的素材不会发出 `Loaded`。标识变更后可直接发起新预加载，无需等待旧请求超时。通过 `take()` 领取的租约由调用方负责关闭。
+@Composable
+fun ArticleCard(placement: MaxPlacement, visible: Boolean) {
+    val pool = rememberMaxNativePool(placement, preloadCount = 2, enabled = visible)
+    MaxNativeAd(pool = pool, visible = visible)
+}
+```
 
+首次遇到空池时，`MaxNativeAd(pool = …)` 会请求一条广告。无填充或渲染失败后，组件会等待新素材。在协程中调用 `pool.preload()` 可补充库存，通过 `pool.readyCount` 可观察可用数量。
 
-`MaxNativeAd(pool = ...)` 首次遇到空池时会请求一条广告。无填充或渲染失败后，组件会等待补载成功，可稍后调用 `pool.preload()`，无需重建组件。素材过期或被销毁时，组件会释放旧素材，并在广告位可见且宿主已恢复时领取可用的替代素材。手动管理时，请在 `finally` 中关闭租约、广告池和具名会话。广告池的 `clear()` 也会取消尚未进入主线程的请求。
+要自行管理广告池，可创建 `MaxNativePool(placement)`，在[初始化完成且允许请求](./initialization.md)后调用 `preload()`。素材默认有效期为 1 小时，MAX 可能使其提前过期。发布商用户 ID 或请求许可变化后，请在允许请求时重新预加载。
+
+- `pool.take()` 按顺序返回下一个 `MaxNativeLease`，没有可用广告时返回 `null`。每个租约仅供一个 `MaxNativeAd(lease)` 使用。用完后在 `finally` 中调用 `lease.close()`，即使视图从未挂载。
+- `pool.clear()` 取消待完成的加载并释放缓存。自行创建的广告池应在宿主离开时调用 `pool.close()` 关闭。已领取的租约仍需单独关闭。

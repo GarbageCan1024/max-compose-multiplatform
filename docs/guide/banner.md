@@ -1,40 +1,47 @@
 # Banner
 
-Create a [Banner placement](./placements.md) and pass the screen’s visibility to `MaxBanner`. Compose measures the available width and manages the native view.
+Pass a [placement](./placements.md) to `MaxBanner` in `commonMain`. For automatic refresh, use `MaxBanner(placement = homeBanner, visible = homeIsVisible)`. To control refreshes yourself, use `Manual` and increment `refreshCount` each time you want a new ad.
 
 ```kotlin
 import androidx.compose.runtime.Composable
+import dev.garbage.max.cmp.MaxBannerRefresh
 import dev.garbage.max.cmp.MaxBannerSize
 import dev.garbage.max.cmp.MaxPlacement
 import dev.garbage.max.cmp.compose.MaxBanner
 
 @Composable
-fun HomeBanner(homeBanner: MaxPlacement, homeIsVisible: Boolean, manualRefreshCount: Int) {
+fun HomeBanner(placement: MaxPlacement, homeIsVisible: Boolean, refreshCount: Int) {
     MaxBanner(
-        placement = homeBanner,
+        placement = placement,
         size = MaxBannerSize.AnchoredAdaptive,
+        refresh = MaxBannerRefresh.Manual,
         visible = homeIsVisible,
-        refreshKey = manualRefreshCount,
+        refreshKey = refreshCount,
     )
 }
 ```
 
-Choose `Standard`, `MediumRectangle`, `AnchoredAdaptive` or `InlineAdaptive`. Set `visible = false` when navigation or an overlay hides the ad.
+Set `visible = false` when navigation or an overlay hides the ad. Compose measures the available width, manages the native view and releases it when the Banner leaves composition.
+
+| `MaxBannerSize` | Space to reserve |
+| --- | --- |
+| `Standard` (default) | 320 × 50 dp, or 728 × 90 dp when at least 728 dp wide |
+| `MediumRectangle` | 300 × 250 dp |
+| `AnchoredAdaptive` | Available width and a height determined by MAX |
+| `InlineAdaptive(maximumHeightDp = 90)` | Available width with a configurable height limit of at least 32 dp |
 
 ## Refresh
 
-Reserve the full creative size. A standard 320 × 50 dp Banner needs at least 25 dp of visible height at full width to meet the 50% threshold. A parent that compresses the Banner to 8 dp cannot start a visible refresh. Adaptive banners use the height reported by MAX once available.
+Leave enough space for the full ad. Compose refreshes while the host is resumed, `visible` is true and at least half the Banner area is visible.
 
-| Mode | How to use it |
+| Mode | Configuration |
 | --- | --- |
-| Automatic | The default refresh runs while the host is resumed and at least half the Banner is visible. |
-| Manual | Increment `refreshKey`. A queued refresh waits for any active load to finish and the Banner to become visible. |
-| Timed | Use the `refreshInterval` overload with an interval of 30 to 120 seconds. |
+| Automatic | `MaxBannerRefresh.Automatic` lets MAX manage the refresh schedule. |
+| Manual | `MaxBannerRefresh.Manual` loads the first ad automatically. Change `refreshKey` to request a replacement. The current ad stays visible until the new one loads. |
+| Timed | Use the `refreshInterval` overload with 30–120 seconds, for example `MaxBanner(placement = homeBanner, refreshInterval = 60.seconds)`. Import `kotlin.time.Duration.Companion.seconds`. |
 
-Use `MaxBannerConfiguration` to set attempts, timeout, retry delays and a diagnostics tag. By default, a load allows two attempts within 30 seconds. With `MaxBannerRefresh.Manual`, the displayed ad stays visible until a replacement succeeds.
+A pending refresh waits for the current load to finish and the Banner to become visible. Keep the Banner in composition to resume when it returns to view.
 
-If an offscreen request times out, Compose keeps the slot measurable while the native view is absent. Keep the slot in composition to resume automatically when the host is active and at least half of the slot is visible. A queued refresh can then run without another change to `refreshKey`.
+For a custom load policy, pass `configuration = MaxBannerConfiguration(...)`. The defaults allow two attempts within 30 seconds, with a 2-second delay before retrying. Use `loadTag` to identify requests in [diagnostics](./diagnostics.md).
 
-When managing platform views in KMP, use `openMaxBannerController` and observe `views` for replacements. Use `enqueueRefresh()` for a refresh that requires both a visible host and a visible window. If the window hides again before loading starts, the queued refresh waits. Use `refresh()` only when you intend to preload even while hidden. A change of inventory invalidates the old controller and its pending requests. Open a new controller after permission returns. Close the controller when its owner ends.
-
-If a refresh returns `Consent`, retry after `MaxAds.canRequestAds` becomes true. If the inventory was invalidated and the controller reports `Closed`, open a new controller. Compose handles this lifecycle automatically.
+If you manage the native view in a KMP platform source set, use `openMaxBannerController` and observe `views` for replacements. Call `setVisible` when the host visibility changes. `enqueueRefresh()` waits for visibility, while `refresh()` also allows offscreen loading. Call `close()` in `finally`. If the controller enters `Closed` after a consent or publisher change, open a new one once requests are allowed.

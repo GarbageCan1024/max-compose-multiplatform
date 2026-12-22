@@ -1,6 +1,6 @@
 # 广告位
 
-按平台和广告格式分别创建 MAX 广告位，给每个逻辑广告位设置稳定的 ID。
+为各平台使用的广告格式分别创建 MAX 广告位。在共享代码中，用稳定的业务标识 `id`（如 `"reward"`）引用广告位。根据投放平台选择一种写法。
 
 ```kotlin
 val reward = MaxPlacement("reward", MaxAdUnitIds(androidRewardId, iosRewardId))
@@ -8,8 +8,6 @@ val androidOnly = MaxPlacement("reward", MaxAdUnitIds(android = androidRewardId)
 val iosOnly = MaxPlacement("reward", MaxAdUnitIds(ios = iosRewardId))
 ```
 
-同一广告位按需选择上面的一种写法。SDK 在发起原生请求前校验当前平台的 ID。仅填写另一平台的 ID 时，请求会失败。
+只需填写当前平台的广告位 ID。SDK 在加载前去除首尾空白，缺失或空白的 ID 无效。[全屏广告池](./full-screen.md)中的各广告位需使用不同的 ID。
 
-SDK 会去除当前平台广告位 ID 的首尾空白。空白 ID 无效。只有首尾空白不同的两个 ID 会被视为同一个广告位，不能同时加入同一广告池。
-
-`id` 是应用内稳定的逻辑标识，`placement` 是可选的 MAX 报表名称，`customData` 用于传递给 MAX 的附加数据。
+可用 `placement` 设置 MAX 报表名称，用 `customData` 传递附加数据。各网络的专用设置见[适配器参数](./mediation.md)。
