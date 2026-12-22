@@ -14,10 +14,22 @@ repo="$verification/repository"
 consumer="$verification/consumer"
 mkdir -p "$repo"
 export MAX_CMP_VERIFY_MAVEN="$repo"
-
-"$root/gradlew" -p "$root" --console=plain "-PverificationRepository=$repo" \
-    :max-cmp-core:publishAllPublicationsToVerificationRepository \
-    :max-cmp-compose:publishAllPublicationsToVerificationRepository
+skip_xcode=false
+maven_local=false
+for option in "$@"; do
+    case "$option" in
+        --skip-xcode) skip_xcode=true ;;
+        --maven-local) maven_local=true ;;
+        *) echo "Unknown option: $option" >&2; exit 2 ;;
+    esac
+done
+if $maven_local; then
+    "$root/gradlew" -p "$root" --console=plain "-Dmaven.repo.local=$repo" publishLocalM2
+else
+    "$root/gradlew" -p "$root" --console=plain "-PverificationRepository=$repo" \
+        :max-cmp-core:publishAllPublicationsToVerificationRepository \
+        :max-cmp-compose:publishAllPublicationsToVerificationRepository
+fi
 
 namespace_path="$(printf '%s' "$group" | tr . /)"
 require_file() {
@@ -34,6 +46,58 @@ done
 
 metadata="$repo/$namespace_path/max-cmp-core/$version/max-cmp-core-$version-swiftpm-metadata.json"
 require_file "$metadata"
+
+python3 - "$root" "$repo/$namespace_path" "$version" <<'PY'
+import io, json, pathlib, sys, zipfile
+import xml.etree.ElementTree as ET
+
+root, repo, version = sys.argv[1:]
+pom = ET.parse(pathlib.Path(repo, "max-cmp-compose", version, f"max-cmp-compose-{version}.pom"))
+compile_deps = {
+    (dep.findtext("{*}groupId"), dep.findtext("{*}artifactId"))
+    for dep in pom.findall(".//{*}dependency") if dep.findtext("{*}scope", "compile") == "compile"
+}
+for name in ("runtime", "ui", "foundation"):
+    if (f"org.jetbrains.compose.{name}", name) not in compile_deps:
+        raise SystemExit(f"Missing compile dependency for Compose {name} in the root POM")
+
+for module in ("max-cmp-core", "max-cmp-compose"):
+    artifact = module + "-android"
+    folder = pathlib.Path(repo, artifact, version)
+    aar = folder / f"{artifact}-{version}.aar"
+    project = pathlib.Path(root, module)
+    sources = folder / f"{artifact}-{version}-sources.jar"
+    metadata = json.loads((folder / f"{artifact}-{version}.module").read_text())
+    if not any(f["name"] == sources.name for v in metadata["variants"] for f in v.get("files", [])):
+        raise SystemExit(f"Missing source variant for {artifact}")
+    with zipfile.ZipFile(sources) as archive:
+        for source_set in ("commonMain", "androidMain"):
+            base = project / "src" / source_set / "kotlin"
+            for source in base.rglob("*.kt"):
+                entry = f"{source_set}/{source.relative_to(base)}"
+                if archive.read(entry) != source.read_bytes():
+                    raise SystemExit(f"Source mismatch for {entry} in {sources.name}")
+    with zipfile.ZipFile(aar) as archive:
+        rules = archive.read("proguard.txt").decode()
+        expected = (project / "consumer-rules.pro").read_text().splitlines()
+        if not any(line.startswith("-keep,") for line in expected) or any(
+            line not in rules for line in expected if line.startswith("-")
+        ):
+            raise SystemExit(f"Missing consumer rules in {aar.name}")
+        with zipfile.ZipFile(io.BytesIO(archive.read("classes.jar"))) as classes:
+            entries = set(classes.namelist())
+            if not any(e.endswith(".kotlin_module") for e in entries):
+                raise SystemExit(f"Missing Kotlin metadata in {aar.name}")
+            implementation = "MaxEngine" if module == "max-cmp-core" else "compose/AndroidViewBinding"
+            if f"dev/garbage/max/cmp/{implementation}.class" not in entries:
+                raise SystemExit(f"Expected original implementation class names in {aar.name}")
+            for line in (project / "api/android" / f"{module}.api").read_text().splitlines():
+                if line.startswith("public ") and line.endswith(" {"):
+                    name = line.split(" class ", 1)[1].split()[0]
+                    if f"{name}.class" not in entries:
+                        raise SystemExit(f"Missing public type {name} in {aar.name}")
+    print(f"Verified {aar.name}, source archive and consumer rules")
+PY
 
 # Start with the application sources, without generated packages or local settings.
 mkdir -p "$consumer/gradle"
@@ -84,7 +148,10 @@ plugins {
 dependencyResolutionManagement {
     repositories {
         exclusiveContent {
-            forRepository { maven(checkNotNull(System.getenv("MAX_CMP_VERIFY_MAVEN"))) }
+            forRepository {
+                if (providers.gradleProperty("verifyMavenLocal").orNull == "true") mavenLocal()
+                else maven(checkNotNull(System.getenv("MAX_CMP_VERIFY_MAVEN")))
+            }
             filter { includeGroupAndSubgroups("dev.garbage.max.cmp") }
         }
         google {
@@ -123,9 +190,18 @@ VERSION_NAME=$version
 maxCmpAppCoordinates=$group:max-cmp-compose:$version
 EOF_PROPERTIES
 consumer_gradle=("$consumer/gradlew" -p "$consumer" --console=plain)
-"${consumer_gradle[@]}" :androidApp:assembleDebug :shared:iosSimulatorArm64Test :shared:linkDebugTestIosArm64
+if $maven_local; then
+    # Apply to Xcode's nested Gradle invocation as well.
+    printf 'verifyMavenLocal=true\nsystemProp.maven.repo.local=%s\n' "$repo" >> "$consumer/gradle.properties"
+fi
+"${consumer_gradle[@]}" :androidApp:assembleDebug :androidApp:assembleRelease :shared:iosSimulatorArm64Test :shared:linkDebugTestIosArm64
+require_file "$consumer/build/androidApp/outputs/apk/release/*.apk"
+test -s "$consumer/build/androidApp/outputs/mapping/release/mapping.txt"
+for type in MaxAdEvent MaxLoadState; do
+    grep -Fq "dev.garbage.max.cmp.$type" "$consumer/build/androidApp/outputs/mapping/release/configuration.txt"
+done
 
-if [[ "${1:-}" != --skip-xcode ]]; then
+if ! $skip_xcode; then
     app="$consumer/iosApp"
     project="$app/MaxCmpApp.xcodeproj"
     mkdir -p "$project"
@@ -185,7 +261,9 @@ for directory in (app, root / "iosApp"):
 print(f"Verified transitive SwiftPM products {published}")
 PY
 
-    for platform in Simulator Device; do
+    for platform in Simulator Device DeviceRelease; do
+        configuration=Debug
+        if [[ "$platform" == DeviceRelease ]]; then configuration=Release; fi
         if [[ "$platform" == Simulator ]]; then
             sdk=iphonesimulator
             destination="${MAX_CMP_SIMULATOR_DESTINATION:-generic/platform=iOS Simulator}"
@@ -193,10 +271,11 @@ PY
             sdk=iphoneos
             destination="${MAX_CMP_DEVICE_DESTINATION:-generic/platform=iOS}"
         fi
-        xcodebuild -project "$project" -scheme MaxCmp -configuration Debug \
+        echo "Building $configuration for $sdk"
+        xcodebuild -project "$project" -scheme MaxCmp -configuration "$configuration" \
             -destination "$destination" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$consumer/xcode-$sdk" -clonedSourcePackagesDirPath "$consumer/swift-packages" -quiet build
-        product="$consumer/xcode-$sdk/Build/Products/Debug-$sdk/MaxCmp.app"
+        product="$consumer/xcode-$sdk/Build/Products/$configuration-$sdk/MaxCmp.app"
         require_file "$product/Frameworks/AppLovinSDK.framework/AppLovinSDK"
         binary="$product/MaxCmp"
         if [[ -f "$product/MaxCmp.debug.dylib" ]]; then
