@@ -36,14 +36,18 @@ class VersionManagementTest(unittest.TestCase):
         path = self.root / "gradle.properties"
         path.write_text(versioning.VERSION_LINE.sub("VERSION_NAME=" + self.next, path.read_text(), count=1))
 
-    def test_kotlin_and_compose_compatibility_matches_version_catalog(self):
+    def test_compatibility_tables_match_version_catalog(self):
         catalog = (ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8")
-        versions = dict(re.findall(r'^(kotlin|compose)\s*=\s*"([^"]+)"', catalog, re.MULTILINE))
+        versions = dict(re.findall(r'^([\w-]+)\s*=\s*"([^"]+)"', catalog, re.MULTILINE))
         for name in ("README.md", "README.zh-CN.md", "docs/guide/compatibility.md", "docs/zh/guide/compatibility.md"):
             with self.subTest(page=name):
                 sdk = "{{ sdkVersion }}" if name.startswith("docs/") else self.current
                 row = f"| {sdk} | {versions['kotlin']} | {versions['compose']} |"
-                self.assertIn(row, (ROOT / name).read_text(encoding="utf-8"))
+                contents = (ROOT / name).read_text(encoding="utf-8")
+                self.assertIn(row, contents)
+                for platform in ("Android", "iOS"):
+                    suffix = platform.lower()
+                    self.assertIn(f"| {platform} | {versions['max-' + suffix]} | {versions['ump-' + suffix]} |", contents)
 
     def test_upgrade_updates_both_readmes_and_ios_without_touching_build_numbers_or_tools(self):
         independent = ["settings.gradle.kts", "androidApp/build.gradle.kts", "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"]
@@ -107,15 +111,16 @@ class VersionManagementTest(unittest.TestCase):
     def test_historical_compatibility_rows_and_third_party_versions_are_preserved(self):
         path = self.root / "README.md"
         historical = "| 0.9.0 | 2.3.20 | 1.11.1 | API 26 | 15.0 |"
+        native_rows = [line for line in path.read_text().splitlines() if line.startswith(("| Android |", "| iOS |"))]
+        self.assertEqual(2, len(native_rows))
         path.write_text(path.read_text().replace("<!-- sdk-version-current:end -->",
                                                 "<!-- sdk-version-current:end -->\n" + historical))
         self.bump()
         versioning.synchronize(self.root, write=True)
         text = path.read_text()
         self.assertIn(historical, text)
-        self.assertIn("13.6.4", text)
-        self.assertIn("13.7.0", text)
-        self.assertIn("3.1.0", text)
+        for row in native_rows:
+            self.assertIn(row, text)
 
     def test_ios_project_cannot_override_the_generated_marketing_version(self):
         path = self.root / "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"

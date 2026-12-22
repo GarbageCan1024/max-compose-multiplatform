@@ -10,6 +10,12 @@ For direct UMP, associate a privacy message with the Google application ID in yo
 
 When `MaxAds.privacyOptionsAvailable.value` is true, offer a privacy settings action that calls `MaxAds.showPrivacyOptions()` from a foreground coroutine.
 
+Full-screen ads (including automatic App Open), UMP forms, MAX-managed privacy UI and ATT prompts requested through the SDK are mutually exclusive. A conflicting form or full-screen request returns `Busy`. An ATT request returns the current authorization status. Retry after the active UI closes. Handing off a privacy form pauses ad requests and clears inventory. Reload after permission is restored.
+
+Once a native form is on screen, cancelling the calling coroutine cannot dismiss it. The SDK waits for the native completion callback even if the app stays in the background. If the callback never arrives, ad requests and further presentations remain blocked for that session. Keep the presenter alive and observe `MaxAds.canRequestAds` before resuming ads.
+
+Use the [initialization retry guide](./initialization.md) for UMP timeouts and missing presenters. Leave `startFromStoredConsent` off to wait for the current update. Opt in only if the app intends to allow early initialization with valid stored permission.
+
 For users who qualify as children, skip MAX initialization and ad requests. MAX has no child-directed SDK mode.
 
 ## Test the UMP form
@@ -64,8 +70,12 @@ MaxAds.initialize(
 )
 ```
 
-To reset the MAX-managed consent flow, reinstall the test app.
+Set `forceGdprForTesting` only in a test build. A managed start with this option off uses the default geography. If native settings or startup are rejected synchronously, the SDK restores the previous consent flow settings before you retry. To reset the MAX-managed consent flow, reinstall the test app.
 
 ## iOS tracking authorization
 
 The host can check `MaxAds.trackingAuthorization()` and explicitly call `MaxAds.requestTrackingAuthorization()` after [configuring the usage description](./ios.md). The direct UMP flow does not request ATT automatically.
+
+Concurrent callers share one ATT request. While waiting for the app to return to the foreground, the SDK cancels the pending prompt if all callers leave.
+
+After presenting ATT, the caller waits up to 60 seconds. If the result is still `NotDetermined`, the SDK keeps the presentation slot until iOS calls back or reports a definitive status. Repeated calls during this interval do not launch another prompt. Defer full-screen ads and privacy forms until the slot is free.

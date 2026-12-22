@@ -44,6 +44,6 @@ Keep a stable layout instance using a top-level value or `remember`. Include a t
 | Templates | `MaxNativeTemplates.compact`, `medium`, `feedCard`, with `MaxNativePalette` |
 | Offline preview | `MaxNativeLayoutPreview(layout)`, `layout.preview`, `validateMaxNativeAdLayout` |
 
-Use content-sized text (`MaxNativeBox().wrapContentHeight()`) to accommodate accessibility font sizes. iOS Dynamic Type remeasures the bound view. Keep title, CTA, attribution and privacy controls visible. Layouts that obscure required targets are rejected. Preview does not request an ad.
+Use content-sized text (`MaxNativeBox().wrapContentHeight()`) to accommodate accessibility font sizes. iOS Dynamic Type remeasures the bound view. Keep title, CTA, attribution and privacy controls visible. Check the final bounds after offsets and parent modifiers. The layout is rejected if a protected target is outside the ad, clipped, covered, or has an effective opacity of 0.01 or less. Keep the privacy control clearly visible. Choose visible text colors for attribution, title and CTA. Leave space for the CTA label after padding. A button whose padding consumes its entire content area cannot be mounted. Preview does not request an ad.
 
 The same layout works with a placement, [Native feed](./native-feeds.md), `MaxNativePool` or `MaxNativeLease`. Composition owns leases it acquires. Close any pool and lease you acquire manually, even when its view never attaches.

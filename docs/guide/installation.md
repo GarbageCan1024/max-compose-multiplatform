@@ -31,6 +31,8 @@ kotlin {
 
 `max-cmp-compose` includes `max-cmp-core`. For KMP without Compose, use only `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}` in `commonMain`.
 
+**Android obfuscation** — The SDK bundles its R8 consumer rules. Host apps need no additional ProGuard or R8 rules for MAX CMP.
+
 ## Connect the host apps
 
 - **[Android](./android.md)** — Call `installMaxAndroid` from `Application.onCreate()` through your shared module. Set `com.google.android.gms.ads.APPLICATION_ID` in the manifest for UMP.

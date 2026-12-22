@@ -44,6 +44,6 @@ fun ArticleAd(articleNative: MaxPlacement) {
 | 模板 | `MaxNativeTemplates.compact`、`medium`、`feedCard`，配合 `MaxNativePalette` |
 | 离线预览 | `MaxNativeLayoutPreview(layout)`、`layout.preview`、`validateMaxNativeAdLayout` |
 
-文本可使用内容高度（`MaxNativeBox().wrapContentHeight()`）适配辅助功能字号，iOS Dynamic Type 会重新测量已绑定视图。标题、CTA、广告标识与隐私控件需保持可见，遮挡必要目标的布局会被拒绝。预览不会请求广告。
+文本可使用内容高度（`MaxNativeBox().wrapContentHeight()`）适配辅助功能字号，iOS Dynamic Type 会重新测量已绑定视图。标题、CTA、广告标识与隐私控件需保持可见，请检查偏移和父级样式生效后的最终位置。必要目标越界、被裁剪、被遮挡或叠加后的透明度不高于 0.01 时，布局会被拒绝。请确保隐私按钮清晰可见，并为广告标识、标题和 CTA 设置可见的文字颜色。设置 CTA 内边距后应为文字留出空间，内边距占满内容区域时无法挂载。预览不会请求广告。
 
 同一布局可用于广告位、[Native 信息流](./native-feeds.md)、`MaxNativePool` 或 `MaxNativeLease`。Composition 管理自己领取的租约；手动领取的租约和素材池由所有者关闭，包括从未成功附着的租约。

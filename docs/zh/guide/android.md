@@ -2,6 +2,12 @@
 
 在 `shared` 模块[引入 SDK](./installation.md) 后，确认 Android 应用已通过 `implementation(project(":shared"))` 依赖该模块。Gradle 会自动引入 MAX 和 Google UMP。
 
+## R8 混淆
+
+`max-cmp-core` 和 `max-cmp-compose` 的 Android AAR 保留原始类名，并自带 R8 消费规则。宿主应用开启 R8 时，Android Gradle 插件会自动合并这些规则。无需为 MAX CMP 添加 `-keep`、`-dontwarn` 或复制规则文件。Maven 同时提供 `-sources.jar`，可在 Android Studio 中跳转到 Kotlin 源码。
+
+宿主自行决定是否混淆应用代码。额外引入的中介适配器按各广告网络的要求配置。
+
 ## 设置 JVM 目标版本
 
 使用 JDK 17，将 Android 应用的 Java 和 Kotlin 编译目标都设为 17。
@@ -54,6 +60,8 @@ class AdsApplication : Application() {
     }
 }
 ```
+
+在多窗口模式下，MAX CMP 优先使用最近恢复且可用的 Activity。该 Activity 暂停或销毁后，仍处于恢复状态的其他 Activity 可以接替展示。没有可用 Activity 时，请等待应用回到前台再请求表单或全屏广告。
 
 ## 配置应用清单
 

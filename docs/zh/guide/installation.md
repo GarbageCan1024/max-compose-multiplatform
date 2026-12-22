@@ -31,6 +31,8 @@ kotlin {
 
 `max-cmp-compose` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `dev.garbage.max.cmp:max-cmp-core:{{ sdkVersion }}`。
 
+**Android 混淆**　SDK 已自带 R8 混淆规则，宿主应用无需为 MAX CMP 额外配置 ProGuard 或 R8 规则。
+
 ## 配置宿主应用
 
 - **[Android](./android.md)** 在 `Application.onCreate()` 中通过共享模块调用 `installMaxAndroid`。使用 UMP 时，在清单中设置 `com.google.android.gms.ads.APPLICATION_ID`。

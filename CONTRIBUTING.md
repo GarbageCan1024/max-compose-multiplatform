@@ -20,7 +20,8 @@ Run the checks for the affected modules. The [verification workflow](.github/wor
 ### Android
 
 ```sh
-./gradlew :androidApp:assembleDebug :max-cmp-core:testAndroidHostTest :max-cmp-compose:testAndroidHostTest :shared:testAndroidHostTest
+./gradlew :androidApp:assembleDebug :androidApp:assembleRelease :androidApp:lintRelease \
+  :max-cmp-core:testAndroidHostTest :max-cmp-compose:testAndroidHostTest :shared:testAndroidHostTest
 ```
 
 ### iOS
@@ -47,7 +48,9 @@ XCODEPROJ_PATH="$PWD/iosApp/MaxCmpApp.xcodeproj" ./gradlew :shared:integrateLink
 
 Resolve packages in Xcode and build the app. Include changes to the Xcode project, `iosApp/KotlinMultiplatformLinkedPackage/`, the Xcode workspace’s `Package.resolved` and `.swiftpm-locks/default/swiftImport/Package.resolved`.
 
-After dependency or publishing changes, run `./scripts/verify-published.sh` on macOS. It builds an independent KMP app against a local Maven repository and checks Android, Kotlin/Native and Xcode integration.
+After dependency or publishing changes, run `./scripts/verify-published.sh --maven-local` on macOS. It directs `publishLocalM2` into a temporary repository and builds an independent KMP app. The check covers source archives, AAR consumer rules, Android Debug and R8 Release, Kotlin/Native tests, Xcode simulator and unsigned device builds including Release. Omit the flag to test the file-based verification repository.
+
+Keep both SDK AARs unobfuscated. The host applies R8 to the final app. Maintain targeted rules in each module’s `consumer-rules.pro` and verify them without host-specific keep rules.
 
 ### Closed testing with Maven Local
 

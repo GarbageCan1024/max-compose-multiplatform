@@ -115,6 +115,8 @@ GoogleNativeHostKt.configureGoogleNativeHost { placementId in
 
 ## 常见问题
 
+表单和全屏广告需要唯一可用的前台主窗口。多个窗口同时符合条件或展示控制器正在关闭时，SDK 可能返回 `NoHost`。请等到目标窗口成为唯一可用的前台主窗口且转场完成后重试。
+
 初始化后，通过 `MaxAds.mediatedNetworks()`、`MaxAds.adapterStartup` 和 `MaxAds.showMediationDebugger()` 检查适配器版本与网络配置。使用自己的 MAX 广告位在[测试模式](./consent.md)下调试。
 
 | 现象 | 检查项 |

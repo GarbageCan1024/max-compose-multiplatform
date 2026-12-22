@@ -11,7 +11,7 @@ After initialization, check `MaxAds.mediatedNetworks()`, `MaxAds.adapterStartup`
 
 ## Publisher settings
 
-Pass the user identifier and segments in your existing [initialization](./initialization.md) call. Update the identifier or mute setting from a coroutine after startup.
+The SDK works without a sign-in system. `MaxPublisherInfo.userIdentifier` defaults to `null`. If your app needs to associate events with a user, supply an opaque ID without personal details. You can set the ID and segments during [initialization](./initialization.md) and update the ID or mute setting from a coroutine after startup.
 
 ```kotlin
 val publisherConfiguration = MaxConfiguration(
@@ -29,4 +29,14 @@ MaxAds.updateRequestSettings(
 )
 ```
 
-Changing privacy settings or the publisher ID invalidates cached ads. Use `MaxPlacement.networkExtras` and `localExtras` for adapter parameters. Set placement and custom data per impression with `MaxFullScreenShowOptions`. For server-side rewards, configure the endpoint in MAX and supply the corresponding user ID or custom data. For Google content mapping, use `placement.withGoogleContentMapping(contentUrl, neighboringContentUrls)`.
+### Updating the optional ID and restoring privacy settings
+
+Wait for `MaxAds.updatePublisherId(newId)` or a successful `MaxAds.updateRequestSettings(...)` before issuing new requests. Use `MaxPublisherIdUpdate(null)` to clear the ID on sign-out. Changing the ID or privacy choices invalidates cached ads and queued preloads. A presentation already in progress keeps its original reward and revenue callbacks. Rebuild account-specific adapter parameters before the next load.
+
+The SDK serializes ID and privacy updates. After a successful ID change, observers of `MaxAds.adInventoryRevision` can read the new ID from `MaxAds.publisherInfo.value.userIdentifier` and request fresh inventory. If an error reports that the publisher ID could not be restored, submit the current ID again, even if `publisherInfo` still shows it. Use `null` if the user has signed out.
+
+If a native write or startup fails, the SDK tries to restore the prior settings. MAX can report an unset privacy flag but cannot clear a written flag back to unset. When a value cannot be restored, the SDK pauses ad requests in the current process. Use the current user’s actual choices for the fields named in the error. Before startup, pass them in `MaxConfiguration.privacy` and retry initialization. After startup, resend them with `MaxAds.updateRequestSettings(MaxRequestSettings(privacy = choices))`. Check for `MaxRequestSettingsResult.Applied` and wait for `MaxAds.canRequestAds` before loading.
+
+### Adapter parameters
+
+Use `MaxPlacement.networkExtras` and `localExtras` for adapter parameters. Set placement and custom data per impression with `MaxFullScreenShowOptions`. For server-side rewards, configure the endpoint in MAX and supply the corresponding user ID or custom data. For Google content mapping, use `placement.withGoogleContentMapping(contentUrl, neighboringContentUrls)`.

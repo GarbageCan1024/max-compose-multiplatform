@@ -2,6 +2,12 @@
 
 After [adding the SDK](./installation.md) to `shared`, make sure the Android app depends on that module with `implementation(project(":shared"))`. Gradle resolves MAX and Google UMP automatically.
 
+## R8 obfuscation
+
+The Android AARs for `max-cmp-core` and `max-cmp-compose` preserve the original class names and include R8 consumer rules. When the host enables R8, the Android Gradle plugin merges them automatically. No extra `-keep`, `-dontwarn` or copied rules files are required for MAX CMP. Maven also provides `-sources.jar` archives so you can navigate to the Kotlin source in Android Studio.
+
+The host controls optimization of its own code. Follow each ad network’s instructions for any additional mediation adapters.
+
 ## Set the JVM target
 
 Use JDK 17 and align the Java and Kotlin targets in the Android app.
@@ -54,6 +60,8 @@ class AdsApplication : Application() {
     }
 }
 ```
+
+In multi-window mode MAX CMP uses the most recently resumed, usable Activity. If it pauses or is destroyed, another resumed Activity can present. With no eligible Activity, wait for the app to resume before requesting a form or full-screen ad.
 
 ## Configure the manifest
 

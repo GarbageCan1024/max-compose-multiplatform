@@ -115,6 +115,8 @@ Replace `feed_native` with your shared `MaxPlacement.id` and cover every placeme
 
 ## Troubleshooting
 
+For a form or full-screen ad, use a single visible key window in a foreground scene. With multiple eligible windows, or while the presenter is being dismissed, the SDK can return `NoHost`. Retry after the intended window is the only active candidate and its transition has finished.
+
 After initialization, use `MaxAds.mediatedNetworks()`, `MaxAds.adapterStartup` and `MaxAds.showMediationDebugger()` to check adapter versions and network configuration. Use your MAX ad units in [test mode](./consent.md).
 
 | Symptom | Check |

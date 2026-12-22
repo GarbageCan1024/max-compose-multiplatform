@@ -10,6 +10,12 @@
 
 当 `MaxAds.privacyOptionsAvailable.value` 为 `true` 时，提供隐私设置入口。用户点击后，从前台协程调用 `MaxAds.showPrivacyOptions()`。
 
+全屏广告（含自动开屏）、UMP 表单、MAX 托管隐私界面和 SDK 发起的 ATT 提示互斥。展示冲突时，表单或全屏广告返回 `Busy`，ATT 请求返回当前状态。请在现有界面结束后再发起操作。隐私表单交给原生 SDK 时会暂停广告请求并清空缓存，结束后按最新许可重新加载。
+
+原生表单展示后，取消调用协程无法关闭表单。即使应用长时间停留在后台，SDK 也会等待原生完成回调。若原生始终未回调，本次会话的广告请求和后续展示会保持暂停。请保留展示表单的宿主，并观察 `MaxAds.canRequestAds` 再恢复广告请求。
+
+UMP 超时或缺少前台宿主时，请参阅[初始化与重试](./initialization.md)。保持 `startFromStoredConsent` 关闭可等待本次更新。仅在应用允许使用有效历史许可提前启动时再开启。
+
 对于符合儿童条件的用户，请跳过 MAX 初始化和广告请求。MAX 不提供面向儿童的 SDK 模式。
 
 ## 测试 UMP 表单
@@ -64,8 +70,12 @@ MaxAds.initialize(
 )
 ```
 
-需要重置 MAX 托管的同意流程时，重新安装测试应用。
+仅在测试构建中使用 `forceGdprForTesting`。关闭该选项时，托管流程使用默认地区。若原生设置写入或启动调用同步失败，SDK 会在重试前恢复之前的同意流程设置。需要重置 MAX 托管的同意流程时，重新安装测试应用。
 
 ## iOS 跟踪授权
 
 在 [iOS 宿主中配置用途说明](./ios.md)后，可通过 `MaxAds.trackingAuthorization()` 查询授权状态，并按需调用 `MaxAds.requestTrackingAuthorization()`。直接 UMP 流程不会自动请求 ATT。
+
+多个调用方共享一次 ATT 请求。等待应用回到前台期间，如果所有调用方都已取消，SDK 会取消尚未交给系统的弹窗请求。
+
+发起 ATT 后，调用方最多等待 60 秒。如果此时仍为 `NotDetermined`，SDK 会保留展示权，直到收到 iOS 回调或确认系统已有明确的授权状态。期间重复请求不会再弹窗。请等展示权释放后再请求全屏广告或隐私表单。
