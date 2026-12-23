@@ -5,7 +5,7 @@
 | {{ sdkVersion }} | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
 - Use the Kotlin version above for the Kotlin and Compose Compiler Gradle plugins. The SDK uses kotlinx.coroutines `1.11.0`. Compose Multiplatform is required for `max-cmp`.
-- **[Android](./android.md)** requires JDK 17 with Java and Kotlin targets set to 17.
+- The **[Android](./android.md)** modules in this repository build with JDK 21 and target JVM 17 for both Java and Kotlin.
 - **[iOS](./ios.md)** supports `iosArm64` and `iosSimulatorArm64`. Choose Xcode using the [Kotlin compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) and install its iOS platform components.
 
 ## Native dependencies

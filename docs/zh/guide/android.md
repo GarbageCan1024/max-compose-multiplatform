@@ -4,7 +4,7 @@
 
 ## 设置 JVM 目标版本
 
-使用 JDK 17，将 Android 应用的 Java 和 Kotlin 编译目标都设为 17。
+本仓库使用 JDK 21 运行 Gradle。请将 Android 应用的 Java 和 Kotlin 编译目标都设为 17。
 
 ```kotlin
 // androidApp/build.gradle.kts

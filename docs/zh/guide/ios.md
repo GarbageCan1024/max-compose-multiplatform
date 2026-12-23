@@ -24,7 +24,7 @@ cd "$SRCROOT/.."
 ./gradlew :shared:embedAndSignAppleFrameworkForXcode
 ```
 
-示例假设 `iosApp/` 与 `shared/` 同级。请按项目实际情况调整路径和模块名，并确保 Xcode 可使用 JDK 17。
+示例假设 `iosApp/` 与 `shared/` 同级。请按项目实际情况调整路径和模块名，并确保 Xcode 启动的 Gradle 构建可使用 JDK 21。
 
 ## 首次生成链接包
 

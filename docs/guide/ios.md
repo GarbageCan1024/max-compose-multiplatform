@@ -24,7 +24,7 @@ cd "$SRCROOT/.."
 ./gradlew :shared:embedAndSignAppleFrameworkForXcode
 ```
 
-This example assumes `iosApp/` and `shared/` are siblings. Adjust the paths and module name to match your project. Make JDK 17 available to Xcode.
+This example assumes `iosApp/` and `shared/` are siblings. Adjust the paths and module name to match your project. Make JDK 21 available to the Gradle build launched by Xcode.
 
 ## Generate the linkage package once
 

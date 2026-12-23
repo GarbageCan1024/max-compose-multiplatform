@@ -4,7 +4,7 @@ After [adding the SDK](./installation.md) to `shared`, make sure the Android app
 
 ## Set the JVM target
 
-Use JDK 17 and align the Java and Kotlin targets in the Android app.
+This repository runs Gradle on JDK 21. Set both Java and Kotlin compilation targets to 17 in the Android app.
 
 ```kotlin
 // androidApp/build.gradle.kts

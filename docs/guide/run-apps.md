@@ -4,7 +4,7 @@ These settings apply only to the repository apps. For your own KMP project, see 
 
 ## Android
 
-Use JDK 17. Keep `sdk.dir` in the root `local.properties` and add unquoted values for the ads you want to load. Sync Gradle and run `androidApp` in Android Studio.
+Run Gradle with JDK 21. Keep `sdk.dir` in the root `local.properties` and add unquoted values for the ads you want to load. Sync Gradle and run `androidApp` in Android Studio.
 
 ```properties
 MAX_APP_SDK_KEY=YOUR_MAX_SDK_KEY

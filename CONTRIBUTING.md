@@ -4,7 +4,7 @@ To use the SDK in your own app, start with the [English README](README.md) or [ä
 
 ## Run the project
 
-Use the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to JDK 17. The version checks require Python 3.
+Use the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to JDK 21. The Android modules target JVM 17. The version checks require Python 3.
 
 | Host | Requirements | Run |
 | --- | --- | --- |

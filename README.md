@@ -86,7 +86,7 @@ You can [preview Native layouts offline](docs/guide/native-layouts.md) without a
 
 <!-- sdk-version-current:end -->
 
-Use JDK 17 and JVM target 17 for Android. The iOS targets are `iosArm64` and `iosSimulatorArm64`. Check [toolchain and adapter requirements](docs/guide/compatibility.md) before adding networks.
+This repository runs Gradle on JDK 21. Android modules target JVM 17. The iOS targets are `iosArm64` and `iosSimulatorArm64`. Check [toolchain and adapter requirements](docs/guide/compatibility.md) before adding networks.
 
 MAX CMP 1.0.0 uses the following native SDKs.
 

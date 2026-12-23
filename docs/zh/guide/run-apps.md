@@ -4,7 +4,7 @@
 
 ## Android
 
-使用 JDK 17。在根目录 `local.properties` 中保留 `sdk.dir`，按需添加以下配置，值无需引号。在 Android Studio 中同步 Gradle 并运行 `androidApp`。
+使用 JDK 21 运行 Gradle。在根目录 `local.properties` 中保留 `sdk.dir`，按需添加以下配置，值无需引号。在 Android Studio 中同步 Gradle 并运行 `androidApp`。
 
 ```properties
 MAX_APP_SDK_KEY=YOUR_MAX_SDK_KEY

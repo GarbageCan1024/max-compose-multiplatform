@@ -86,7 +86,7 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 
 <!-- sdk-version-current:end -->
 
-Android 使用 JDK 17，JVM 目标版本设为 17。iOS 支持 `iosArm64` 和 `iosSimulatorArm64`。添加广告网络前请核对[工具链与适配器要求](docs/zh/guide/compatibility.md)。
+本仓库使用 JDK 21 运行 Gradle，Android 模块的 JVM 编译目标为 17。iOS 支持 `iosArm64` 和 `iosSimulatorArm64`。添加广告网络前请核对[工具链与适配器要求](docs/zh/guide/compatibility.md)。
 
 MAX CMP 1.0.0 使用以下原生 SDK。
 
