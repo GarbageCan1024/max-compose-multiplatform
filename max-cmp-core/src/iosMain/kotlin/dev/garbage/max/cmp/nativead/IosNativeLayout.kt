@@ -2,8 +2,8 @@
 
 package dev.garbage.max.cmp.nativead
 
-import swiftPMImport.dev.garbage.max.cmp.max.cmp.core.MANativeAdView
-import swiftPMImport.dev.garbage.max.cmp.max.cmp.core.MANativeAdViewBinder
+import swiftPMImport.io.github.garbagecan1024.max.cmp.core.MANativeAdView
+import swiftPMImport.io.github.garbagecan1024.max.cmp.core.MANativeAdViewBinder
 import kotlinx.cinterop.CValue
 import platform.CoreGraphics.CGPoint
 import platform.UIKit.UIEvent

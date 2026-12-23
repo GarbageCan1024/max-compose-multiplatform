@@ -8,8 +8,8 @@ import platform.Foundation.NSPointerFunctionsObjectPointerPersonality
 import platform.Foundation.NSPointerFunctionsStrongMemory
 import platform.Foundation.NSPointerFunctionsWeakMemory
 import platform.darwin.NSObject
-import swiftPMImport.dev.garbage.max.cmp.max.cmp.core.MAAd
-import swiftPMImport.dev.garbage.max.cmp.max.cmp.core.MAAdReviewDelegateProtocol
+import swiftPMImport.io.github.garbagecan1024.max.cmp.core.MAAd
+import swiftPMImport.io.github.garbagecan1024.max.cmp.core.MAAdReviewDelegateProtocol
 
 // MAX holds its delegates weakly. The table keeps only weak native creative identities.
 internal val iosAdReviewIds = IosAdReviewIds()

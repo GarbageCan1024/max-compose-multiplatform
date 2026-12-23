@@ -65,6 +65,13 @@ kotlin {
     }
 }
 
+// Kotlin 2.5 derives the SwiftPM .def package from the group and project path
+// without tracking them as inputs. Regenerate bindings after a coordinate change.
+val swiftImportModule = "${project.group}${project.path}"
+tasks.matching { it.name.startsWith("convertSyntheticImportProjectIntoDefFile") }.configureEach {
+    inputs.property("swiftImportModule", swiftImportModule)
+}
+
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     useJUnit()
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")

@@ -65,6 +65,16 @@ for name in ("runtime", "ui", "foundation"):
     if (f"org.jetbrains.compose.{name}", name) not in compile_deps:
         raise SystemExit(f"Missing compile dependency for Compose {name} in the root POM")
 
+# An incremental build can otherwise publish cached bindings from a previous Maven group.
+for target in ("iosarm64", "iossimulatorarm64"):
+    artifact = f"max-cmp-core-{target}"
+    klib = pathlib.Path(repo, artifact, version, f"{artifact}-{version}-cinterop-swiftPMImport.klib")
+    with zipfile.ZipFile(klib) as archive:
+        manifest = archive.read("default/manifest").decode().splitlines()
+    if f"package=swiftPMImport.{repo_group}.max.cmp.core" not in manifest:
+        raise SystemExit(f"SwiftPM bindings in {klib.name} do not match Maven group {repo_group}")
+    print(f"Verified SwiftPM namespace in {klib.name}")
+
 for module in ("max-cmp-core", "max-cmp-compose"):
     artifact = "max-cmp-core-android" if module == "max-cmp-core" else "max-cmp-android"
     folder = pathlib.Path(repo, artifact, version)
