@@ -97,6 +97,8 @@ Keep the PR focused. Use the [PR template](.github/pull_request_template.md) to 
 
 ## Maintainers
 
+Maven Central releases are managed exclusively by the repository owner.
+
 ### Versions and documentation
 
 Edit `VERSION_NAME` in [gradle.properties](gradle.properties). Run the following commands and commit the synchronized READMEs and `iosApp/Version.xcconfig` with the version change.
@@ -110,28 +112,3 @@ npm run docs:build
 Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` are independent build numbers.
 
 GitHub Pages uses the [Documentation workflow](.github/workflows/docs.yml). Select **GitHub Actions** as the Pages source. Matching changes on `master` deploy automatically.
-
-### Publish to Maven Central
-
-Only the repository owner publishes releases, manually from macOS. Pushes, tags and GitHub releases do not publish Maven artifacts.
-
-1. Start with a clean checkout of the reviewed commit on `master`. Confirm that `VERSION_NAME` is an unpublished release version. Run the version checks above and the [Android, iOS and ABI checks](#check-a-change). Verify the packaged SDK in a separate app with `./scripts/verify-published.sh --maven-local`.
-2. Give the release process access to the following environment variables from a local secret manager. Use a Central Portal user token with access to `io.github.garbagecan1024`. Keep credentials and signing material out of the repository, command history and build logs.
-
-   | Environment variable | Value |
-   | --- | --- |
-   | `ORG_GRADLE_PROJECT_mavenCentralUsername` | Central token username |
-   | `ORG_GRADLE_PROJECT_mavenCentralPassword` | Central token password |
-   | `ORG_GRADLE_PROJECT_signingInMemoryKey` | ASCII-armored PGP private key |
-   | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` | Passphrase for the encrypted key |
-
-3. Run the following command from the repository root to sign and upload both modules for validation.
-
-   ```sh
-   ./gradlew -PcentralRelease=true \
-     :max-cmp-core:publishToMavenCentral \
-     :max-cmp-compose:publishToMavenCentral
-   ```
-
-4. Both modules set `automaticRelease = false`. In [Central Portal](https://central.sonatype.com/publishing/deployments), check the version, `max-cmp-core`, `max-cmp` and their platform artifacts. Select **Publish** only after validation succeeds.
-5. Confirm the release resolves in a clean KMP app using `mavenCentral()` with no local Maven repository. Tag the reviewed commit as `v<version>` and create the GitHub release.
