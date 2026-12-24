@@ -99,6 +99,11 @@ MAX CMP 1.0.0 uses the following native SDKs.
 
 [Run the included apps](docs/guide/run-apps.md) · [Build and submit a pull request](CONTRIBUTING.md) · [Coding conventions](AGENTS.md)
 
+## Acknowledgments
+
+Special thanks to [Meet Miyani](https://github.com/Meet-Miyani) for creating and open-sourcing [AdMob CMP](https://github.com/Meet-Miyani/admob-compose-multiplatform).
+Its design inspired us to expose a shared Kotlin API for loading and showing ads in `commonMain` while delegating platform-specific behavior to the native MAX SDKs on Android and iOS.
+
 ## License
 
 MAX Compose Multiplatform is licensed under the [Apache License 2.0](LICENSE).

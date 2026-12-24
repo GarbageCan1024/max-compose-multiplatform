@@ -99,6 +99,11 @@ MAX CMP 1.0.0 使用以下原生 SDK。
 
 [运行仓库内应用](docs/zh/guide/run-apps.md) · [源码构建与提交 PR](CONTRIBUTING.md) · [代码规范](AGENTS.md)
 
+## 特别致谢
+
+特别感谢 [Meet Miyani](https://github.com/Meet-Miyani) 创建并开源 [AdMob CMP](https://github.com/Meet-Miyani/admob-compose-multiplatform)。
+受该项目的设计启发，我们在 `commonMain` 中提供统一的 Kotlin API 来加载和展示广告，将平台相关的操作交给 Android 和 iOS 各自的 MAX 原生 SDK 处理。
+
 ## 许可证
 
 MAX Compose Multiplatform 使用 [Apache License 2.0](LICENSE)。
