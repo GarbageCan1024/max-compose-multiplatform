@@ -31,13 +31,13 @@ public fun MaxSdkDiagnosticsPanel(
         scope.launch {
             try { result = action() }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { result = failure.message ?: "The operation failed." }
+            catch (_: Exception) { result = "The operation failed." }
             finally { busy = false }
         }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(if (manager === MaxNoOpAds) "No ad manager provided. Supply LocalMaxAdSource to connect your SDK." else "MAX SDK")
-        BasicText("State: $state · Can request ads: $allowed")
+        BasicText("State: ${state.diagnosticDetail()} · Can request ads: $allowed")
         val diagnostics = manager.diagnostics
         if (diagnostics != null) {
             val startup by diagnostics.adapterStartup.collectAsState()
@@ -50,9 +50,9 @@ public fun MaxSdkDiagnosticsPanel(
                     networks = diagnostics.mediatedNetworks()
                     diagnosticError = null
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) { diagnosticError = failure.message ?: "Diagnostics unavailable." }
+                catch (_: Exception) { diagnosticError = "Diagnostics unavailable." }
             }
-            BasicText("SDK version: ${version ?: "—"} · Adapter startup: $startup")
+            BasicText("SDK version: ${version ?: "—"} · Adapter startup: ${startup.diagnosticDetail()}")
             if (networks.isEmpty()) BasicText("No mediated networks reported.")
             networks.forEach { BasicText(it.diagnosticDetail()) }
             diagnosticError?.let { BasicText(it) }
@@ -68,18 +68,17 @@ public fun MaxSdkDiagnosticsPanel(
             } }
         } else BasicText("SDK diagnostics are unavailable for this manager.")
 
-        BasicText("Consent: ${consent.status} · Privacy options: ${consent.privacyOptions}")
-        consent.error?.let { BasicText("Consent error: ${it.message}") }
+        BasicText(consent.diagnosticDetail())
         manager.consentControls?.let { controls ->
             val privacyAvailable by controls.privacyOptionsAvailable.collectAsState()
             var tracking by remember(controls) { mutableStateOf(MaxTrackingAuthorization.Unavailable) }
             LaunchedEffect(controls, state) {
                 try { tracking = controls.trackingAuthorization() }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) { result = failure.message }
+                catch (_: Exception) { result = "Tracking authorization status unavailable." }
             }
-            DiagnosticAction("Refresh consent", !busy) { act { controls.refreshConsent(consentConfiguration, present = true).toString() } }
-            DiagnosticAction("Privacy options", !busy && privacyAvailable) { act { controls.showPrivacyOptions().toString() } }
+            DiagnosticAction("Refresh consent", !busy) { act { controls.refreshConsent(consentConfiguration, present = true).diagnosticDetail() } }
+            DiagnosticAction("Privacy options", !busy && privacyAvailable) { act { controls.showPrivacyOptions().diagnosticDetail() } }
             DiagnosticAction("Reset consent for testing", !busy) { act {
                 controls.resetConsentForTesting()
                 "Consent reset. Restart the process before testing SDK initialization again."
@@ -92,8 +91,7 @@ public fun MaxSdkDiagnosticsPanel(
         }
         manager.publisherControls?.let { controls ->
             val publisher by controls.publisherInfo.collectAsState()
-            BasicText("Publisher identifier: ${publisher.userIdentifier ?: "—"}")
-            BasicText("Segments: ${publisher.segments}")
+            BasicText(publisher.diagnosticDetail())
         }
         manager.nativeFeeds?.let { feeds ->
             val inventory by feeds.state.collectAsState()
@@ -115,6 +113,31 @@ private fun DiagnosticAction(label: String, enabled: Boolean, action: () -> Unit
     BasicText(label, Modifier.clickable(enabled = enabled, onClick = action).padding(vertical = 8.dp))
 }
 
+internal fun MaxPublisherInfo.diagnosticDetail(): String =
+    "Publisher identifier: ${if (userIdentifier.isNullOrBlank()) "unset" else "set"} · Segments: ${segments.size}"
+
+internal fun MaxAdError.diagnosticDetail(): String = listOfNotNull(
+    kind.name, platformCode?.let { "code $it" }, mediatedNetworkCode?.let { "network code $it" },
+).joinToString(" · ")
+
+internal fun MaxInitializationState.diagnosticDetail(): String = when (this) {
+    is MaxInitializationState.Failed -> "Failed · ${error.diagnosticDetail()}"
+    is MaxInitializationState.Ready -> "Ready · Test mode: $testModeEnabled"
+    MaxInitializationState.Idle -> "Idle"
+    MaxInitializationState.GatheringConsent -> "Gathering consent"
+    MaxInitializationState.Initializing -> "Initializing"
+}
+
+internal fun MaxConsentState.diagnosticDetail(): String = listOfNotNull(
+    "Consent: $status", "Privacy options: $privacyOptions", error?.diagnosticDetail(),
+).joinToString(" · ")
+
+private fun MaxAdapterStartup.diagnosticDetail(): String = when (this) {
+    MaxAdapterStartup.Idle -> "Idle"
+    is MaxAdapterStartup.Waiting -> "Waiting"
+    is MaxAdapterStartup.Finished -> if (timedOut) "Timed out" else "Finished"
+}
+
 internal fun MaxMediatedNetwork.diagnosticDetail(): String = listOfNotNull(
     name ?: adapterClassName ?: "Unknown network", initializationStatus.name,
     adapterVersion?.let { "adapter $it" }, sdkVersion?.let { "SDK $it" }, adapterClassName,
@@ -122,5 +145,5 @@ internal fun MaxMediatedNetwork.diagnosticDetail(): String = listOfNotNull(
 
 internal fun MaxNetworkResponse.diagnosticDetail(): String = listOfNotNull(
     network?.diagnosticDetail() ?: "Unknown network", state.name, "${latencyMillis} ms",
-    if (bidding) "bidding" else "waterfall", errorCode?.let { "code $it" }, errorMessage,
+    if (bidding) "bidding" else "waterfall", errorCode?.let { "code $it" },
 ).joinToString(" · ")

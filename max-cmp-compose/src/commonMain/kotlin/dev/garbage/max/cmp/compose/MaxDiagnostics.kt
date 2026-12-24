@@ -267,11 +267,11 @@ private fun MaxDiagnosticEntry.label(): String = when (this) {
     }
 }
 
-/** Details already reported by the SDK, without discarding reward or impression correlation. */
+/** Preserves reward and impression correlation. Failures include categories and codes only. */
 public fun MaxAdEvent.diagnosticDetail(): String = when (this) {
     is MaxAdEvent.Loaded -> listOfNotNull(ad.networkName, ad.waterfall?.name, ad.instanceId?.let { "inst $it" }).joinToString(" · ")
-    is MaxAdEvent.LoadFailed -> listOfNotNull(error.platformCode?.let { "code $it" }, error.message).joinToString(" · ")
-    is MaxAdEvent.DisplayFailed -> listOfNotNull(error.platformCode?.let { "code $it" }, error.message).joinToString(" · ")
+    is MaxAdEvent.LoadFailed -> error.diagnosticDetail()
+    is MaxAdEvent.DisplayFailed -> error.diagnosticDetail()
     is MaxAdEvent.Paid -> "${value.amountUsd} ${value.currencyCode} · ${value.precision.name}" + (ad.instanceId?.let { " · inst $it" } ?: "")
     is MaxAdEvent.RewardEarned -> "${reward.amount} ${reward.label}"
     is MaxAdEvent.Displayed -> ad.instanceId?.let { "inst $it" } ?: "displayed"
@@ -318,9 +318,8 @@ private fun MaxDiagnosticEntry.response(): DiagnosticResponse? {
 private fun MaxDiagnosticResponse(response: DiagnosticResponse) {
     Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         response.ad?.let { ad ->
-            BasicText(listOfNotNull(ad.adUnitId, ad.networkName, ad.creativeId, ad.instanceId?.let { "inst $it" }).joinToString(" · "))
-            BasicText(listOfNotNull(ad.placement, ad.networkPlacement, ad.dspName, ad.dspId,
-                ad.adReviewCreativeId, ad.requestLatencyMillis?.let { "$it ms" }).joinToString(" · "))
+            BasicText(listOfNotNull(ad.networkName, ad.dspName, ad.instanceId?.let { "inst $it" },
+                ad.requestLatencyMillis?.let { "$it ms" }).joinToString(" · "))
         }
         response.waterfall?.let { waterfall ->
             BasicText(listOfNotNull(waterfall.name, waterfall.testName, "${waterfall.latencyMillis} ms").joinToString(" · "))

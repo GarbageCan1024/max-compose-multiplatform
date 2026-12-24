@@ -482,7 +482,7 @@ internal class MaxEngine(
         MaxLogger.d("Ad event: ${event::class.simpleName}.")
         emitDiagnostic(adEvents, event)
         if (event is MaxAdEvent.Paid) revenueListeners.values.toList().forEach { listener ->
-            runCatching { listener(event) }.onFailure { MaxLogger.w("Revenue listener failed.", it) }
+            runMaxSafely("Revenue listener failed.") { listener(event) }
         }
     }
 
@@ -1056,10 +1056,10 @@ private object MaxInitializationHookContext :
 private suspend fun MaxStartupOptions.notify(phase: MaxInitializationPhase, configuration: MaxConfiguration) {
     withContext(MaxInitializationHookContext) {
         initializationHooks.forEach { hook ->
-            runCatching { hook.onPhase(phase) }.onFailure { MaxLogger.w("Initialization hook failed during $phase.", it) }
+            runMaxSafely("Initialization hook failed during $phase.") { hook.onPhase(phase) }
         }
         suspendingInitializationHooks.forEach { hook ->
-            runCatching { hook.onPhase(phase, configuration) }.onFailure { MaxLogger.w("Initialization hook failed during $phase.", it) }
+            runMaxSafely("Initialization hook failed during $phase.") { hook.onPhase(phase, configuration) }
         }
     }
 }

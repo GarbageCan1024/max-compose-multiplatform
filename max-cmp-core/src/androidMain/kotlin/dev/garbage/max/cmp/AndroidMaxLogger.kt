@@ -4,7 +4,7 @@ import android.util.Log
 import android.content.pm.ApplicationInfo
 import kotlin.concurrent.Volatile
 
-internal actual fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: String, throwable: Throwable?) {
+internal actual fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: String) {
     val priority = when (level) {
         MaxLogLevel.Verbose -> Log.VERBOSE
         MaxLogLevel.Debug -> Log.DEBUG
@@ -12,7 +12,7 @@ internal actual fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: S
         MaxLogLevel.Warn -> Log.WARN
         MaxLogLevel.Error -> Log.ERROR
     }
-    Log.println(priority, tag, message + (throwable?.let { "\n" + Log.getStackTraceString(it) } ?: ""))
+    Log.println(priority, tag, message)
 }
 
 // Copy only the host build flag; logging never retains the Application or initializes MAX.

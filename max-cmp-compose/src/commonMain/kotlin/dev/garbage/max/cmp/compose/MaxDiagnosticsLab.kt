@@ -71,11 +71,11 @@ internal suspend fun MaxAdManager.openDiagnosticFullScreen(
     openFullScreen(placement.format, placement.placement)
 } catch (cancelled: CancellationException) {
     throw cancelled
-} catch (failure: IllegalArgumentException) {
-    onError(failure.message ?: "Invalid full-screen placement.")
+} catch (_: IllegalArgumentException) {
+    onError("Invalid full-screen placement. Check the format and platform ad unit ID.")
     null
-} catch (failure: IllegalStateException) {
-    onError(failure.message ?: "Could not open the full-screen placement.")
+} catch (_: IllegalStateException) {
+    onError("Could not open the full-screen placement. Check whether another controller owns it.")
     null
 }
 

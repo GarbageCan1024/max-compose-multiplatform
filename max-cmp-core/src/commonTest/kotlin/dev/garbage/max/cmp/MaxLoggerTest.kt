@@ -11,7 +11,7 @@ class MaxLoggerTest {
     @Test fun filtersBeforeCallingEitherDestinationAndReplacesPlatformLogging() {
         val platform = mutableListOf<Record>()
         val custom = mutableListOf<Record>()
-        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { level, tag, text, error -> platform += Record(level, tag, text, error) }
+        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { level, tag, text -> platform += Record(level, tag, text, null) }
         logger.minLevel = MaxLogLevel.Warn
         logger.sink = MaxLogSink { level, tag, text, error -> custom += Record(level, tag, text, error) }
         logger.log(MaxLogLevel.Info, "filtered")
@@ -23,18 +23,43 @@ class MaxLoggerTest {
         assertEquals(listOf(Record(MaxLogLevel.Error, "MaxCMP", "platform", null)), platform)
     }
 
-    @Test fun failingSinkFallsBackWithoutRecursionAndPreservesOriginalDiagnostic() {
-        val platform = mutableListOf<Record>()
-        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { level, tag, text, error -> platform += Record(level, tag, text, error) }
-        val sinkFailure = IllegalStateException("sink")
-        val original = IllegalArgumentException("original")
-        var calls = 0
-        logger.sink = MaxLogSink { _, _, _, _ -> calls++; throw sinkFailure }
-        logger.log(MaxLogLevel.Warn, "diagnostic", original)
-        assertEquals(1, calls)
-        assertEquals(2, platform.size)
-        assertSame(sinkFailure, platform.first().error)
-        assertEquals(Record(MaxLogLevel.Warn, "MaxCMP", "diagnostic", original), platform.last())
+    @Test fun failingSinkNeverLeaksOriginalMessageOrEitherExceptionToPlatform() {
+        val platform = mutableListOf<String>()
+        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, text -> platform += text }
+        val custom = mutableListOf<Record>()
+        val original = IllegalArgumentException("private host context")
+        logger.sink = MaxLogSink { level, tag, message, error ->
+            custom += Record(level, tag, message, error)
+            throw IllegalStateException("private sink context")
+        }
+        logger.log(MaxLogLevel.Warn, "userIdentifier=private", original)
+        assertEquals("userIdentifier=private", custom.single().message)
+        assertSame(original, custom.single().error)
+        assertTrue(platform.isEmpty())
+    }
+
+    @Test fun platformSuppressesSensitiveMessagesAndOmitsExceptionDetailsInBothModes() {
+        val inputs = listOf(
+            "MaxConfiguration(sdkKey=example, muted=false)",
+            """{"userIdentifier": "private"}""",
+            "segments={1=[10, 20]}",
+            "ad_unit_id = private",
+            "Authorization: Bearer private",
+            "testDeviceHashedIds=[one, two]",
+            "ca-app-pub-placeholder",
+            "00000000-0000-0000-0000-000000000000",
+            "0123456789abcdef",
+            "one\nprivate",
+        )
+        for (mode in MaxLogBuildMode.entries) {
+            val platform = mutableListOf<String>()
+            val logger = MaxLogDispatcher({ mode }) { _, _, text -> platform += text }
+            logger.releaseEnabled = true
+            inputs.forEach { logger.log(MaxLogLevel.Info, it) }
+            assertEquals(List(inputs.size) { "[redacted]" }, platform)
+            logger.log(MaxLogLevel.Warn, "Callback failed.", IllegalStateException("private"))
+            assertEquals("Callback failed.", platform.last())
+        }
     }
 
     @Test fun modeSwitchesAndMasterSwitchGateBothDestinationsForEveryLevel() {
@@ -44,7 +69,7 @@ class MaxLoggerTest {
                     for (release in listOf(false, true)) {
                         val platform = mutableListOf<Record>()
                         val custom = mutableListOf<Record>()
-                        val logger = MaxLogDispatcher({ mode }) { level, tag, text, error -> platform += Record(level, tag, text, error) }
+                        val logger = MaxLogDispatcher({ mode }) { level, tag, text -> platform += Record(level, tag, text, null) }
                         logger.enabled = enabled
                         logger.debugEnabled = debug
                         logger.releaseEnabled = release
@@ -64,7 +89,7 @@ class MaxLoggerTest {
     @Test fun defaultsEnableDebugAndDisableReleaseAndOverrideCanReturnToAutomatic() {
         var detected = MaxLogBuildMode.Debug
         val output = mutableListOf<String>()
-        val logger = MaxLogDispatcher({ detected }) { _, _, text, _ -> output += text }
+        val logger = MaxLogDispatcher({ detected }) { _, _, text -> output += text }
         logger.log(MaxLogLevel.Info, "debug")
         detected = MaxLogBuildMode.Release
         logger.log(MaxLogLevel.Error, "release suppressed")
@@ -83,10 +108,10 @@ class MaxLoggerTest {
         assertEquals(listOf("debug", "forced debug", "release opted in", "enabled again"), output)
     }
 
-    @Test fun disabledLoggingNeverCallsAFailingSinkOrItsFallback() {
+    @Test fun disabledLoggingNeverCallsAFailingSink() {
         var sinkCalls = 0
         var platformCalls = 0
-        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, _, _ -> platformCalls++ }
+        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, _ -> platformCalls++ }
         logger.sink = MaxLogSink { _, _, _, _ -> sinkCalls++; error("sink") }
         logger.enabled = false
         logger.log(MaxLogLevel.Error, "master off")
@@ -100,7 +125,7 @@ class MaxLoggerTest {
         logger.releaseEnabled = true
         logger.log(MaxLogLevel.Error, "enabled")
         assertEquals(1, sinkCalls)
-        assertEquals(2, platformCalls)
+        assertEquals(0, platformCalls)
     }
 
     private fun withLogSink(test: (List<Record>) -> Unit) {
@@ -159,18 +184,16 @@ class MaxLoggerTest {
         var continued = false
         runMaxSafely(message) { continued = true }
         assertTrue(continued)
-        assertEquals(Record(MaxLogLevel.Warn, "MaxCMP", message, failure), output.single())
+        assertEquals(Record(MaxLogLevel.Warn, "MaxCMP", message, null), output.single())
     }
 
     @Test fun unavailablePlatformLoggingCannotBreakSdkCleanup() {
         val attempts = mutableListOf<String>()
-        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, message, _ ->
+        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, message ->
             attempts += message
             error("platform logging unavailable")
         }
-        logger.sink = MaxLogSink { _, _, _, _ -> error("sink unavailable") }
         logger.log(MaxLogLevel.Error, "cleanup continues")
-        assertEquals(2, attempts.size)
-        assertEquals("cleanup continues", attempts.last())
+        assertEquals(listOf("cleanup continues"), attempts)
     }
 }

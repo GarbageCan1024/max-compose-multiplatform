@@ -4,8 +4,8 @@ package dev.garbage.max.cmp
 
 import platform.Foundation.NSLog
 
-internal actual fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: String, throwable: Throwable?) {
-    val rendered = "$tag [$level] $message" + (throwable?.let { "\n" + it.stackTraceToString() } ?: "")
+internal actual fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: String) {
+    val rendered = "$tag [$level] $message"
     // Kotlin strings cannot be passed as Objective-C object arguments through C varargs.
     // Escape the format introducer and use only the typed NSString format parameter.
     NSLog(rendered.replace("%", "%%"))

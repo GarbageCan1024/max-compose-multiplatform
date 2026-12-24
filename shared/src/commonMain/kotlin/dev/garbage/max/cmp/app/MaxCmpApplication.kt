@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.garbage.max.cmp.MaxAdError
 import dev.garbage.max.cmp.MaxAdEvent
 import dev.garbage.max.cmp.MaxAdUnitIds
 import dev.garbage.max.cmp.MaxAds
@@ -119,8 +120,8 @@ fun MaxCmpApplication(ids: AppAdIds) {
             MaxAds.events.collect { event ->
                 val line = when (event) {
                     is MaxAdEvent.Loaded -> "Loaded ${event.ad.networkName.orEmpty()}"
-                    is MaxAdEvent.LoadFailed -> "Load failed · ${event.error.message}"
-                    is MaxAdEvent.DisplayFailed -> "Display failed · ${event.error.message}"
+                    is MaxAdEvent.LoadFailed -> "Load failed · ${event.error.summary()}"
+                    is MaxAdEvent.DisplayFailed -> "Display failed · ${event.error.summary()}"
                     is MaxAdEvent.Paid -> "Paid ${event.value.valueMicros} µ${event.value.currencyCode} · ${event.value.precision}"
                     is MaxAdEvent.RewardEarned -> "Rewarded ${event.reward.amount} ${event.reward.label}"
                     is MaxAdEvent.Clicked -> "Clicked"
@@ -153,7 +154,7 @@ fun MaxCmpApplication(ids: AppAdIds) {
                     Text("Configure a MAX SDK key and test device IDs to load ads.")
                 } else if (initialization !is MaxInitializationState.Ready) {
                     val failure = initialization as? MaxInitializationState.Failed
-                    Text(failure?.error?.message ?: "Connect to AppLovin MAX")
+                    Text(failure?.let { "Initialization failed · ${it.error.summary()}" } ?: "Connect to AppLovin MAX")
                     Button(
                         enabled = initialization == MaxInitializationState.Idle || failure != null,
                         onClick = {
@@ -299,9 +300,11 @@ private fun FormatControls(label: String, format: MaxFormat, id: String, showInt
     }
 }
 
+internal fun MaxAdError.summary(): String = platformCode?.let { "$kind · code $it" } ?: kind.name
+
 private fun MaxShowResult.description(): String = when (this) {
     is MaxShowResult.Dismissed -> reward?.let { "Earned ${it.amount} ${it.label}." } ?: "Ad dismissed."
-    is MaxShowResult.Unavailable -> error.message
+    is MaxShowResult.Unavailable -> "Ad unavailable · ${error.summary()}"
 }
 
 private fun String.placementOrNull(id: String): MaxPlacement? =

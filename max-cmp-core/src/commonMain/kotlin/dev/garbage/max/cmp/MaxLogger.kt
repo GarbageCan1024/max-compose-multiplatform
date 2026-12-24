@@ -11,7 +11,7 @@ public enum class MaxLogBuildMode { Debug, Release }
 
 /** Receives enabled wrapper diagnostics at or above the minimum level instead of the platform log. */
 public fun interface MaxLogSink {
-    /** Runs on the logging thread. Avoid blocking or logging sensitive data. */
+    /** Runs on the logging thread. Redact host-supplied messages and exceptions before exporting them. */
     public fun log(level: MaxLogLevel, tag: String, message: String, throwable: Throwable?)
 }
 
@@ -20,12 +20,13 @@ public fun interface MaxLogSink {
  * events. Debug output is enabled by default and release output is disabled. Settings
  * are thread-safe. Each call uses a snapshot of the settings at the time of logging.
  *
- * This configuration captures warnings and errors in both build modes.
+ * The built-in platform logger omits exceptions and suppresses messages with recognizable
+ * sensitive fields. Never include credentials or personal data in a message.
  *
  * ```kotlin
  * MaxLogger.enabled = true
  * MaxLogger.debugEnabled = true
- * MaxLogger.releaseEnabled = true
+ * MaxLogger.releaseEnabled = false
  * MaxLogger.minLevel = MaxLogLevel.Warn
  * ```
  */
@@ -33,7 +34,7 @@ public object MaxLogger {
     public const val TAG: String = "MaxCMP"
     private val dispatcher = MaxLogDispatcher(platform = ::logToMaxPlatform)
 
-    /** Master switch for platform output, custom sinks and their fallback logging. Default true. */
+    /** Master switch for platform output and custom sinks. Default true. */
     public var enabled: Boolean
         get() = dispatcher.enabled
         set(value) { dispatcher.enabled = value }
@@ -56,7 +57,10 @@ public object MaxLogger {
     public var minLevel: MaxLogLevel
         get() = dispatcher.minLevel
         set(value) { dispatcher.minLevel = value }
-    /** Replaces the platform destination. A throwing sink falls back to the platform log. */
+    /**
+     * Replaces the platform logger. The sink receives messages and exceptions explicitly supplied
+     * by the host unchanged. If it throws, the entry is dropped without forwarding it elsewhere.
+     */
     public var sink: MaxLogSink?
         get() = dispatcher.sink
         set(value) { dispatcher.sink = value }
@@ -70,16 +74,16 @@ public object MaxLogger {
     public fun e(message: String, throwable: Throwable?): Unit = dispatcher.log(MaxLogLevel.Error, message, throwable)
 }
 
-internal expect fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: String, throwable: Throwable?)
+internal expect fun logToMaxPlatform(level: MaxLogLevel, tag: String, message: String)
 
 internal expect fun maxLogBuildMode(): MaxLogBuildMode
 
-// A synchronous listener or cleanup failure must not interrupt the remaining lifecycle work.
+// Callback exceptions can contain host data. Report only an SDK-defined description.
 internal inline fun runMaxSafely(message: String, block: () -> Unit) {
     try {
         block()
-    } catch (failure: Throwable) {
-        MaxLogger.w(message, failure)
+    } catch (_: Throwable) {
+        MaxLogger.w(message)
     }
 }
 
@@ -94,7 +98,7 @@ private data class MaxLogSettings(
 
 internal class MaxLogDispatcher(
     private val detectBuildMode: () -> MaxLogBuildMode = ::maxLogBuildMode,
-    private val platform: (MaxLogLevel, String, String, Throwable?) -> Unit,
+    private val platform: (MaxLogLevel, String, String) -> Unit,
 ) {
     private val settings = MutableStateFlow(MaxLogSettings())
     var enabled: Boolean
@@ -123,23 +127,25 @@ internal class MaxLogDispatcher(
         if (mode == MaxLogBuildMode.Debug && !current.debugEnabled ||
             mode == MaxLogBuildMode.Release && !current.releaseEnabled) return
         val destination = current.sink
-        if (destination != null) {
-            try {
-                destination.log(level, MaxLogger.TAG, message, throwable)
-                return
-            } catch (failure: Throwable) {
-                // Do not dispatch through the failing sink recursively.
-                writePlatform(MaxLogLevel.Error, "Log sink failed; using the platform log.", failure)
-            }
-        }
-        writePlatform(level, message, throwable)
-    }
-
-    private fun writePlatform(level: MaxLogLevel, message: String, throwable: Throwable?) {
         try {
-            platform(level, MaxLogger.TAG, message, throwable)
+            if (destination != null) {
+                destination.log(level, MaxLogger.TAG, message, throwable)
+            } else {
+                platform(level, MaxLogger.TAG, message.forPlatformLog())
+            }
         } catch (_: Throwable) {
-            // The platform log is the last fallback. Logging its failure could recurse.
+            // Never bypass the host's redaction policy or recurse through a failing destination.
         }
     }
 }
+
+// Suppress the whole message so quoted, nested and multi-value fields cannot leak partially.
+private val sensitiveLogContent = Regex(
+    """(?:sdk[-_ ]?key|ad[-_ ]?unit[-_ ]?ids?|user[-_ ]?id(?:entifier)?|segments|custom[-_ ]?data|""" +
+        """testDevice(?:Advertising|Hashed)Ids|advertising[-_ ]?id|idfa|gaid|password|token|authorization)["']?\s*[:=]""" +
+        """|ca-app-pub-|\b[0-9a-f]{16,}\b|\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b""",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun String.forPlatformLog(): String =
+    if (contains('\n') || contains('\r') || sensitiveLogContent.containsMatchIn(this)) "[redacted]" else this

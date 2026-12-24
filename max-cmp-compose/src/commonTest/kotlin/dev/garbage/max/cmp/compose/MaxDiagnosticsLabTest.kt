@@ -41,6 +41,12 @@ class MaxDiagnosticsLabTest {
         }
         val opened = assertNotNull(manager.openDiagnosticFullScreen(slot("valid")) { errors += it })
         opened.close()
-        assertEquals(listOf("Missing Android ID", "Already open"), errors)
+        assertEquals(
+            listOf(
+                "Invalid full-screen placement. Check the format and platform ad unit ID.",
+                "Could not open the full-screen placement. Check whether another controller owns it.",
+            ),
+            errors,
+        )
     }
 }
