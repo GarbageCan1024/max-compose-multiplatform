@@ -28,6 +28,9 @@ kotlin {
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.compilerOptions {
+            freeCompilerArgs.add("-Xklib-relative-path-base=${rootProject.projectDir.absolutePath}")
+        }
         val sdkMin = libs.versions.ios.sdk.get()
         val testMin = libs.versions.ios.compose.test.get()
         target.binaries.all {

@@ -46,6 +46,7 @@ done
 
 metadata="$repo/$namespace_path/max-cmp-core/$version/max-cmp-core-$version-swiftpm-metadata.json"
 require_file "$metadata"
+python3 -B "$root/scripts/check_klib.py" "$repo/$namespace_path" "$version" "$group"
 
 python3 - "$root" "$repo/$namespace_path" "$version" <<'PY'
 import io, json, pathlib, sys, zipfile
@@ -102,16 +103,6 @@ if (repo_group, "max-cmp-core") not in compile_deps:
 for name in ("runtime", "ui", "foundation"):
     if (f"org.jetbrains.compose.{name}", name) not in compile_deps:
         raise SystemExit(f"Missing compile dependency for Compose {name} in the root POM")
-
-# An incremental build can otherwise publish cached bindings from a previous Maven group.
-for target in ("iosarm64", "iossimulatorarm64"):
-    artifact = f"max-cmp-core-{target}"
-    klib = pathlib.Path(repo, artifact, version, f"{artifact}-{version}-cinterop-swiftPMImport.klib")
-    with zipfile.ZipFile(klib) as archive:
-        manifest = archive.read("default/manifest").decode().splitlines()
-    if f"package=swiftPMImport.{repo_group}.max.cmp.core" not in manifest:
-        raise SystemExit(f"SwiftPM bindings in {klib.name} do not match Maven group {repo_group}")
-    print(f"Verified SwiftPM namespace in {klib.name}")
 
 for module in ("max-cmp-core", "max-cmp-compose"):
     artifact = "max-cmp-core-android" if module == "max-cmp-core" else "max-cmp-android"
@@ -341,7 +332,24 @@ PY
             binary="$product/MaxCmp.debug.dylib"
         fi
         xcrun otool -L "$binary" | grep 'AppLovinSDK.framework/AppLovinSDK'
-        xcrun nm -g "$binary" | grep 'OBJC_CLASS_\$_UMPConsentForm$'
+        symbols="$binary"
+        if [[ "$configuration" == Release ]]; then
+            # Release keeps debug symbols in a separate dSYM. Check the class in the shipped binary.
+            symbols="$product.dSYM/Contents/Resources/DWARF/MaxCmp"
+            require_file "$symbols"
+            xcrun otool -v -s __TEXT __objc_classname "$binary" | grep -E '[[:space:]]UMPConsentForm$'
+            python3 - "$binary" "$root" "$verification" <<'PY'
+from pathlib import Path
+import sys
+
+binary = Path(sys.argv[1]).read_bytes()
+for directory in (Path.home(), Path(sys.argv[2]), Path(sys.argv[3])):
+    if directory.parent != directory and (str(directory) + "/").encode() in binary:
+        raise SystemExit("Local build path in the iOS Release executable")
+print("Verified iOS Release executable has no local build paths")
+PY
+        fi
+        xcrun nm -g "$symbols" | grep 'OBJC_CLASS_\$_UMPConsentForm$'
     done
 fi
 

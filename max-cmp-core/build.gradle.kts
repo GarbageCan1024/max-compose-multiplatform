@@ -43,6 +43,9 @@ kotlin {
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.compilerOptions {
+            freeCompilerArgs.add("-Xklib-relative-path-base=${rootProject.projectDir.absolutePath}")
+        }
         val sdkMin = libs.versions.ios.sdk.get()
         target.binaries.all {
             if (this !is TestExecutable) {
@@ -71,6 +74,16 @@ kotlin {
 val swiftImportModule = "${project.group}${project.path}"
 tasks.matching { it.name.startsWith("convertSyntheticImportProjectIntoDefFile") }.configureEach {
     inputs.property("swiftImportModule", swiftImportModule)
+}
+
+// SwiftPM puts machine-local header and module-map paths in compilerOpts.
+// CInterop needs them during compilation, but consumers only need the compiled bindings.
+tasks.withType<Zip>().matching { it.name.endsWith("Cinterop-swiftPMImportKlib") }.configureEach {
+    // Gradle does not track content filters when deciding whether to reuse a ZIP.
+    inputs.property("excludedManifestKey", "compilerOpts")
+    filesMatching("default/manifest") {
+        filter { line: String -> line.takeUnless { it.startsWith("compilerOpts=") } }
+    }
 }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {

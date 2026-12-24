@@ -128,6 +128,8 @@
                 ALWAYS_SEARCH_USER_PATHS = NO;
                 CODE_SIGN_STYLE = Automatic;
                 CURRENT_PROJECT_VERSION = 1;
+                DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+                DEPLOYMENT_POSTPROCESSING = YES;
                 ENABLE_USER_SCRIPT_SANDBOXING = NO;
                 GENERATE_INFOPLIST_FILE = YES;
                 INFOPLIST_FILE = App/Info.plist;
@@ -137,6 +139,7 @@
                 OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-framework", "JavaScriptCore");
                 PRODUCT_BUNDLE_IDENTIFIER = dev.garbage.max.cmp.app;
                 PRODUCT_NAME = "$(TARGET_NAME)";
+                STRIP_INSTALLED_PRODUCT = YES;
                 SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
                 SWIFT_VERSION = 5.0;
                 TARGETED_DEVICE_FAMILY = "1,2";
