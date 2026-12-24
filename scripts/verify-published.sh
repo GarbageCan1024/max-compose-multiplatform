@@ -51,6 +51,24 @@ python3 -B "$root/scripts/check_klib.py" "$repo/$namespace_path" "$version" "$gr
 python3 - "$root" "$repo/$namespace_path" "$version" <<'PY'
 import io, json, pathlib, sys, zipfile
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+
+
+class ApiIndex(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.links = set()
+        self.text = []
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.links.add(dict(attrs).get("href"))
+
+    def handle_data(self, text):
+        self.text.append(text)
+
 
 root, repo, version = sys.argv[1:]
 notices = {name: pathlib.Path(root, name).read_bytes() for name in ("LICENSE", "NOTICE")}
@@ -76,20 +94,36 @@ for path in pathlib.Path(repo).glob(f"max-cmp*/{version}/*.pom"):
                 if archive.namelist().count(entry) != 1 or archive.read(entry) != contents:
                     raise SystemExit(f"Missing, duplicate or stale {entry} in {artifact.name}")
 
+    artifact_id = path.parent.parent.name
+    module_id = "max-cmp-core" if artifact_id.startswith("max-cmp-core") else "max-cmp"
     javadoc = path.with_name(f"{path.stem}-javadoc.jar")
     with zipfile.ZipFile(javadoc) as archive:
-        api_pages = (
-            ("-max-ads/initialize.html", "-max-native-ad-layout/index.html", "install-max-android.html",
-             "set-max-ios-google-native-container-factory.html")
-            if path.name.startswith("max-cmp-core-")
-            else ("-max-banner.html", "-max-native-ad.html", "-max-native-feed-slot.html")
-        )
-        if not archive.read("index.html").strip():
-            raise SystemExit(f"Empty Dokka index in {javadoc.name}")
-        for page in api_pages:
-            if not any(n.endswith("/" + page) and archive.read(n).strip() for n in archive.namelist()):
-                raise SystemExit(f"Missing Dokka page {page} in {javadoc.name}")
-    print(f"Verified POM, API documentation and notices for {path.stem}")
+        entries = [n for n in archive.namelist() if not n.startswith("META-INF/")]
+        if entries != ["index.html"] or javadoc.stat().st_size > 32 * 1024:
+            raise SystemExit(f"Expected a lightweight API index in {javadoc.name}")
+        index = ApiIndex(archive.read("index.html").decode())
+        url = f"https://garbagecan1024.github.io/max-compose-multiplatform/api/{module_id}/index.html"
+        if url not in index.links or f"io.github.garbagecan1024:{module_id}:{version}" not in "".join(index.text):
+            raise SystemExit(f"Incorrect API link or coordinates in {javadoc.name}")
+
+    sources = path.with_name(f"{path.stem}-sources.jar")
+    metadata = json.loads(path.with_suffix(".module").read_text())
+    # Gradle's logical file name can retain the project name. Consumers fetch the published URL.
+    if not any(f["url"] == sources.name for v in metadata["variants"]
+               if v.get("attributes", {}).get("org.gradle.docstype") == "sources"
+               for f in v.get("files", [])):
+        raise SystemExit(f"Missing source variant for {artifact_id}")
+    project = pathlib.Path(root, "max-cmp-compose" if module_id == "max-cmp" else module_id)
+    # The KMP metadata publication also includes the shared iOS source set.
+    platform = "androidMain" if artifact_id.endswith("-android") else "iosMain"
+    with zipfile.ZipFile(sources) as archive:
+        for source_set in ("commonMain", platform):
+            base = project / "src" / source_set / "kotlin"
+            for source in base.rglob("*.kt"):
+                entry = f"{source_set}/{source.relative_to(base)}"
+                if archive.namelist().count(entry) != 1 or archive.read(entry) != source.read_bytes():
+                    raise SystemExit(f"Missing, duplicate or stale {entry} in {sources.name}")
+    print(f"Verified POM, API index, sources and notices for {path.stem}")
 
 pom = ET.parse(pathlib.Path(repo, "max-cmp", version, f"max-cmp-{version}.pom"))
 compile_deps = {
@@ -109,20 +143,6 @@ for module in ("max-cmp-core", "max-cmp-compose"):
     folder = pathlib.Path(repo, artifact, version)
     aar = folder / f"{artifact}-{version}.aar"
     project = pathlib.Path(root, module)
-    sources = folder / f"{artifact}-{version}-sources.jar"
-    metadata = json.loads((folder / f"{artifact}-{version}.module").read_text())
-    # Gradle's logical file name can retain the project name. Consumers fetch the published URL.
-    if not any(f["url"] == sources.name for v in metadata["variants"]
-               if v.get("attributes", {}).get("org.gradle.docstype") == "sources"
-               for f in v.get("files", [])):
-        raise SystemExit(f"Missing source variant for {artifact}")
-    with zipfile.ZipFile(sources) as archive:
-        for source_set in ("commonMain", "androidMain"):
-            base = project / "src" / source_set / "kotlin"
-            for source in base.rglob("*.kt"):
-                entry = f"{source_set}/{source.relative_to(base)}"
-                if archive.read(entry) != source.read_bytes():
-                    raise SystemExit(f"Source mismatch for {entry} in {sources.name}")
     with zipfile.ZipFile(aar) as archive:
         rules = archive.read("proguard.txt").decode()
         expected = (project / "consumer-rules.pro").read_text().splitlines()
@@ -142,7 +162,7 @@ for module in ("max-cmp-core", "max-cmp-compose"):
                     name = line.split(" class ", 1)[1].split()[0]
                     if f"{name}.class" not in entries:
                         raise SystemExit(f"Missing public type {name} in {aar.name}")
-    print(f"Verified {aar.name}, source archive and consumer rules")
+    print(f"Verified {aar.name} and consumer rules")
 PY
 
 # Start with the application sources, without generated packages or local settings.

@@ -1,3 +1,4 @@
+import com.vanniktech.maven.publish.JavadocJar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 
@@ -92,8 +93,9 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
 }
 apply(from = "../gradle/publish-library.gradle.kts")
 
-if (providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(false)) {
-    mavenPublishing {
+mavenPublishing {
+    configureBasedOnAppliedPlugins(javadocJar = JavadocJar.Empty())
+    if (providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(false)) {
         publishToMavenCentral(automaticRelease = false)
         signAllPublications()
     }

@@ -2,6 +2,13 @@ val publishToCentral = providers.gradleProperty("centralRelease").map(String::to
 val repositoryUrl = providers.gradleProperty("POM_URL").get().trimEnd('/').removeSuffix(".git")
 
 val notices = rootProject.files("LICENSE", "NOTICE")
+val artifactId = project.findProperty("POM_ARTIFACT_ID")?.toString() ?: project.name
+val documentation = mapOf(
+    "coordinates" to "${project.group}:$artifactId:${project.version}",
+    "site" to providers.gradleProperty("DOCS_URL").get().trimEnd('/'),
+    "module" to artifactId,
+    "source" to "$repositoryUrl/tree/v${project.version}/${project.name}/src",
+)
 tasks.withType<Zip>().configureEach {
     // Keep KLIB resources inside the default component and AAR notices outside classes.jar.
     val destination = when {
@@ -10,6 +17,11 @@ tasks.withType<Zip>().configureEach {
         else -> return@configureEach
     }
     from(notices) { into(destination) }
+    // Each publication signs its own JAR. The full Dokka site is built once for Pages.
+    if (archiveClassifier.orNull == "javadoc") {
+        inputs.properties(documentation)
+        from(rootProject.file("gradle/javadoc/index.html")) { expand(documentation) }
+    }
 }
 
 val checkPublicationVersion = tasks.register<Exec>("checkPublicationVersion") {
