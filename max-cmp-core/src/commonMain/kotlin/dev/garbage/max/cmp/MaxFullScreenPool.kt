@@ -12,6 +12,7 @@ import kotlin.concurrent.Volatile
  * Use this only when your MAX setup already provides multiple units for the format.
  */
 public class MaxFullScreenPool internal constructor(private val controllers: List<MaxFullScreenAd>) {
+    /** Number of distinct ad units in this pool, including the primary placement. */
     public val capacity: Int get() = controllers.size
     // The primary placement and all additional units share a single engine.
     private val inventoryRevision = controllers.first().inventoryRevision
@@ -20,6 +21,7 @@ public class MaxFullScreenPool internal constructor(private val controllers: Lis
     // immediately before handing off to its own cancellation mechanism.
     @Volatile private var loadBatch = Any()
 
+    /** Preloads all units concurrently. Results follow the input order, primary unit first. */
     public suspend fun preload(request: MaxFullScreenRequest = MaxFullScreenRequest()): List<MaxLoadState> = coroutineScope {
         val batch = loadBatch
         // Every unit belongs to the same SDK session. Take one inventory snapshot
@@ -34,6 +36,7 @@ public class MaxFullScreenPool internal constructor(private val controllers: Lis
         }.awaitAll()
     }
 
+    /** Counts fresh ads across units and reports the earliest known expiration. */
     public suspend fun availability(): MaxFullScreenAvailability {
         val revision = inventoryRevision.value
         val batch = loadBatch
@@ -42,6 +45,7 @@ public class MaxFullScreenPool internal constructor(private val controllers: Lis
         return MaxFullScreenAvailability(cached.size, cached.mapNotNull { it.remainingLifetime }.minOrNull())
     }
 
+    /** Presents the first ready unit in pool order. Use the callback overload for rewards. */
     public suspend fun show(options: MaxFullScreenShowOptions = MaxFullScreenShowOptions()): MaxShowResult =
         show(options) {}
 
@@ -62,17 +66,24 @@ public class MaxFullScreenPool internal constructor(private val controllers: Lis
         return MaxShowResult.Unavailable(MaxAdError(MaxAdErrorKind.NotReady, "No ready ad is available in this pool."))
     }
 
+    /** Cancels pending loads and discards cached ads across the pool. */
     public suspend fun cancelPreload(): Unit = withContext(NonCancellable) {
         loadBatch = Any()
         controllers.forEach { it.cancelPreload() }
     }
 
+    /** Releases every controller owned by the pool. */
     public suspend fun close(): Unit = withContext(NonCancellable) {
         loadBatch = Any()
         controllers.forEach { it.close() }
     }
 }
 
+/**
+ * Opens one controller for [placement] and one for each of [additionalUnits]. IDs must be
+ * distinct on the current platform. Use the same format for every unit and close the pool
+ * when its owner ends. The pool loads only when [MaxFullScreenPool.preload] is called.
+ */
 public suspend fun MaxAds.fullScreenPool(
     format: MaxFormat,
     placement: MaxPlacement,

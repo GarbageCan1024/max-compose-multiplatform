@@ -12,7 +12,7 @@ class IosMaxLoggerTest {
 
     @Test fun platformLogTreatsHostTextAndExceptionsAsLiteralStrings() {
         // Exercises the real Foundation call: malformed varargs crash the process rather than throw.
-        MaxPlatformLogger.log(MaxLogLevel.Info, "MaxCMP-test", "100% %@ %s %n 中文", null)
-        MaxPlatformLogger.log(MaxLogLevel.Warn, "MaxCMP-test", "callback", IllegalStateException("50% %@"))
+        logToMaxPlatform(MaxLogLevel.Info, "MaxCMP-test", "100% %@ %s %n 中文", null)
+        logToMaxPlatform(MaxLogLevel.Warn, "MaxCMP-test", "callback", IllegalStateException("50% %@"))
     }
 }

@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.merge
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+/** An ad event or load measurement stamped with the recorder's local sequence and receipt time. */
 public sealed interface MaxDiagnosticEntry {
     public val sequence: Long
     public val receivedAt: Instant?
@@ -45,10 +46,16 @@ public sealed interface MaxDiagnosticEntry {
     public data class Load(public val telemetry: MaxLoadTelemetry, override val sequence: Long = 0, override val receivedAt: Instant? = null) : MaxDiagnosticEntry
 }
 
+/** Event categories available in [MaxDiagnosticFilter]. */
 public enum class MaxDiagnosticGroup { Load, Revenue, Interaction, Lifecycle, Reward }
 
+/** Severity used to filter recorded diagnostics independently of the SDK logging level. */
 public enum class MaxDiagnosticSeverity { Info, Warning, Error }
 
+/**
+ * Applies all supplied criteria together. Text fields match case-insensitive substrings.
+ * Empty sets allow any value. [loadsOnly] restricts the result to load telemetry.
+ */
 public data class MaxDiagnosticFilter(
     public val severity: MaxDiagnosticSeverity? = null,
     public val placement: String = "",
@@ -71,6 +78,7 @@ public data class MaxDiagnosticFilter(
     }
 }
 
+/** Groups load telemetry and ad events by the operation they describe. */
 public val MaxDiagnosticEntry.group: MaxDiagnosticGroup
     get() = when (this) {
         is MaxDiagnosticEntry.Load -> MaxDiagnosticGroup.Load
@@ -83,6 +91,7 @@ public val MaxDiagnosticEntry.group: MaxDiagnosticGroup
         }
     }
 
+/** Host-supplied tag on load start and finish records. Other entries return null. */
 public val MaxDiagnosticEntry.loadTag: String?
     get() = when (this) {
         is MaxDiagnosticEntry.AdEvent -> null
@@ -93,6 +102,7 @@ public val MaxDiagnosticEntry.loadTag: String?
         }
     }
 
+/** Maps the event or load result to the severity displayed in diagnostics. */
 public val MaxDiagnosticEntry.severity: MaxDiagnosticSeverity
     get() = when (this) {
         is MaxDiagnosticEntry.AdEvent -> when (event) {
@@ -137,7 +147,10 @@ private val MaxDiagnosticEntry.type: String
         }
     }
 
-/** A bounded diagnostic history for a consuming app's development tools. */
+/**
+ * Keeps the latest [capacity] events and load measurements in memory, newest first.
+ * Use one recording coroutine per instance. Cancelling it stops collection and preserves history.
+ */
 public class MaxDiagnosticsRecorder(public val capacity: Int = 40, private val clock: () -> Instant = { Clock.System.now() }) {
     init { require(capacity > 0) }
 
@@ -149,6 +162,7 @@ public class MaxDiagnosticsRecorder(public val capacity: Int = 40, private val c
     /** Collects until the caller cancels. Start one collector per recorder. */
     public suspend fun record(): Unit = record(MaxAds)
 
+    /** Collects from [source] until cancelled. A second simultaneous collector throws [IllegalStateException]. */
     public suspend fun record(source: MaxAdSource) {
         check(recording.compareAndSet(false, true)) { "This recorder already has a collector." }
         try {
@@ -169,10 +183,12 @@ public class MaxDiagnosticsRecorder(public val capacity: Int = 40, private val c
         }
     }
 
+    /** Clears history without stopping the collector or resetting its sequence. */
     public fun clear() { history.value = emptyList() }
 
 }
 
+/** Collects [LocalMaxAdSource] for the lifetime of this composition. Changing the source or capacity resets history. */
 @Composable
 public fun rememberMaxDiagnosticsRecorder(capacity: Int = 40): MaxDiagnosticsRecorder {
     val source = LocalMaxAdSource.current

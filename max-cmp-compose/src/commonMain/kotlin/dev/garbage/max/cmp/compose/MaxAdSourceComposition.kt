@@ -13,7 +13,10 @@ import dev.garbage.max.cmp.MaxBannerControl
 import dev.garbage.max.cmp.MaxNativeFeedControl
 import dev.garbage.max.cmp.MaxNoOpAds
 
-/** Provide an alternate admission and diagnostic source for this part of the composition. */
+/**
+ * Supplies request permission, inventory changes and diagnostics to this subtree.
+ * Defaults to [MaxAds]. Supply a [MaxAdManager] to also handle banner and feed requests.
+ */
 public val LocalMaxAdSource: ProvidableCompositionLocal<MaxAdSource> = staticCompositionLocalOf { MaxAds }
 
 @Composable
@@ -21,7 +24,7 @@ internal fun maxAdsAllowed(): Boolean {
     return LocalMaxAdSource.current.canRequestAds.collectAsState().value
 }
 
-/** Resolves active placement configuration by a stable app-defined ID. */
+/** Looks up placements by stable app-defined IDs. IDs must be unique within the list. */
 public class MaxPlacements(placements: List<MaxPlacement>) {
     private val byId = placements.associateBy { it.id }
     init { require(byId.size == placements.size) }
@@ -29,12 +32,15 @@ public class MaxPlacements(placements: List<MaxPlacement>) {
     public operator fun get(id: String): MaxPlacement? = byId[id]
 }
 
+/** Placement lookup for this subtree. Empty until provided by the host. */
 public val LocalMaxPlacements: ProvidableCompositionLocal<MaxPlacements> =
     staticCompositionLocalOf { MaxPlacements(emptyList()) }
 
+/** Returns the current manager or [MaxNoOpAds] when the source only supplies diagnostics and permission. */
 @Composable
 public fun rememberMaxAdManager(): MaxAdManager = LocalMaxAdSource.current as? MaxAdManager ?: MaxNoOpAds
 
+/** Returns the current placement or null when [id] is absent from [LocalMaxPlacements]. */
 @Composable
 public fun maxPlacement(id: String): MaxPlacement? = LocalMaxPlacements.current[id]
 
@@ -48,4 +54,5 @@ public interface MaxAdRenderer {
     public fun NativeSlot(session: MaxNativeFeedControl, slotId: String, modifier: Modifier)
 }
 
+/** Renderer for injected banner and feed controls. Leave unset to use MAX platform views. */
 public val LocalMaxAdRenderer: ProvidableCompositionLocal<MaxAdRenderer?> = staticCompositionLocalOf { null }

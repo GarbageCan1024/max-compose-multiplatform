@@ -101,4 +101,5 @@ MAX CMP 1.0.0 uses the following native SDKs.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+MAX Compose Multiplatform is licensed under the [Apache License 2.0](LICENSE).
+AppLovin MAX, Google UMP and optional mediation SDKs have their own terms. See [NOTICE](NOTICE).

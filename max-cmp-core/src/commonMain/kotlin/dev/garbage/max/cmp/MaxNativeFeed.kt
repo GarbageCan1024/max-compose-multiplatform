@@ -24,7 +24,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/** Keep visible IDs first. Prefetch IDs are ordered from nearest to furthest. */
+/**
+ * Demand for one feed. Use stable, nonblank slot IDs, unique across all three lists.
+ *
+ * @property visible Slots eligible to mount. These take priority over speculative loads.
+ * @property prefetch Slots to load ahead, nearest first.
+ * @property retained Slots to keep if already loaded. These do not initiate new loads.
+ * @property placements Per-slot overrides of the session's default placement.
+ */
 public data class MaxNativeFeedWindow(
     public val visible: List<String>,
     public val prefetch: List<String> = emptyList(),
@@ -39,18 +46,25 @@ public data class MaxNativeFeedWindow(
     }
 }
 
+/**
+ * State of a single feed slot. A ready ad can be reserved by one renderer. The platform
+ * confirms attachment before the slot becomes mounted. Use MAX ad events for impressions.
+ */
 public sealed interface MaxNativeSlotState {
     public data object Waiting : MaxNativeSlotState
     public data object Loading : MaxNativeSlotState
     public data class Retained(public val info: MaxNativeInfo) : MaxNativeSlotState
     public data class Prefetched(public val info: MaxNativeInfo) : MaxNativeSlotState
     public data class Ready(public val info: MaxNativeInfo) : MaxNativeSlotState
+    /** A renderer owns the reservation while native binding is pending. */
     public data class Reserved(public val info: MaxNativeInfo) : MaxNativeSlotState
+    /** The platform confirmed attachment for a visible slot. */
     public data class Mounted(public val info: MaxNativeInfo) : MaxNativeSlotState
     public data object Consumed : MaxNativeSlotState
     public data class Failed(public val error: MaxAdError?) : MaxNativeSlotState
 }
 
+/** Manager-wide inventory. [sessions] includes inactive sessions and excludes parked handles. */
 public data class MaxNativeFeedInventoryState(
     public val sessions: Int,
     public val readyOrMounted: Int,
@@ -59,8 +73,14 @@ public data class MaxNativeFeedInventoryState(
     public val parkedSessions: Int = 0,
 )
 
+/** Moderate limits speculative loads. Critical pauses scheduling and trims all but visible mounted ads. */
 public enum class MaxNativeMemoryPressure { Normal, Moderate, Critical }
 
+/**
+ * [inactiveAds] caps the ads kept while a feed is paused and must fit the session's capacity.
+ * [retainMountedAds] permits the same slot to reattach its native view with a matching layout
+ * and compatible host. A destroyed host or memory pressure may force earlier release.
+ */
 public data class MaxNativeRetentionPolicy(
     public val inactiveAds: Int = 1,
     public val retainMountedAds: Boolean = true,
@@ -68,7 +88,14 @@ public data class MaxNativeRetentionPolicy(
     init { require(inactiveAds >= 0) }
 }
 
-/** Process budget for speculative inventory, inactive keyed sessions and unshown reuse. */
+/**
+ * Bounds speculative loads, inactive sessions and reuse within one feed manager.
+ *
+ * [speculativeAds] limits occupied capacity when starting prefetches. Leave it null for the
+ * manager's default. Inactive sessions can be parked when [maxInactiveSessions] is exceeded,
+ * [inactiveTtl] expires or a new session needs capacity. A parked handle holds no inventory.
+ * [reusableAds], [reusableAdsPerPlacement] and [reuseLifetime] cap the optional reuse cache.
+ */
 public data class MaxNativeFeedLimits(
     public val speculativeAds: Int? = null,
     public val maxInactiveSessions: Int = 32,
@@ -87,8 +114,10 @@ public data class MaxNativeFeedLimits(
     }
 }
 
+/** Inactive feeds can retain inventory. Parked feeds need capacity to resume. Closed feeds cannot reopen. */
 public enum class MaxNativeFeedStatus { Active, Inactive, Parked, Closed }
 
+/** All session slots are occupied by active feeds. Wait for [MaxNativeFeedControls.awaitCapacity] before retrying. */
 public class MaxNativeFeedCapacityException internal constructor() :
     IllegalStateException("The native feed manager has reached its session limit.")
 
@@ -100,27 +129,50 @@ public interface MaxNativeFeedControls {
     public val state: StateFlow<MaxNativeFeedInventoryState>
     public val memoryPressure: StateFlow<MaxNativeMemoryPressure>
     public val reuseUnshownAds: StateFlow<Boolean>
+    /** Enables sharing eligible unshown ads across matching placements and policies. Disabled by default. */
     public suspend fun setReuseUnshownAds(enabled: Boolean)
+
+    /** Suspends until a session slot is available or reclaimable. Other callers can still acquire it first. */
     public suspend fun awaitCapacity()
+
+    /** Opens an independent session. The caller must close it when the screen ends. */
     public suspend fun open(
         placement: MaxPlacement, policy: MaxNativePoolPolicy = MaxNativePoolPolicy(),
         reuseUnshownAds: Boolean = true, onEvent: (MaxAdEvent) -> Unit = {},
     ): MaxNativeFeedControl
+    /** Opens a session with explicit [retention]. Reuse requires both [reuseUnshownAds] and manager opt-in. */
     public suspend fun open(
         placement: MaxPlacement, policy: MaxNativePoolPolicy, retention: MaxNativeRetentionPolicy,
         reuseUnshownAds: Boolean = true, onEvent: (MaxAdEvent) -> Unit = {},
     ): MaxNativeFeedControl
+    /**
+     * Opens or retrieves a manager-owned session by nonblank [key]. Use a distinct key per
+     * concurrent screen. Detach the previous host before changing the placement or policy.
+     * Call [closeSession] when the screen will no longer return.
+     */
     public suspend fun session(
         key: String, placement: MaxPlacement, policy: MaxNativePoolPolicy = MaxNativePoolPolicy(),
         retention: MaxNativeRetentionPolicy = MaxNativeRetentionPolicy(),
         reuseUnshownAds: Boolean = true, onEvent: (MaxAdEvent) -> Unit = {},
     ): MaxNativeFeedControl
+    /** Permanently removes a keyed session if present. */
     public suspend fun closeSession(key: String)
+
+    /** Releases current inventory while keeping session handles available for future window updates. */
     public suspend fun clear()
+
+    /** Reports host memory pressure. Restore [MaxNativeMemoryPressure.Normal] when the host recovers. */
     public suspend fun setMemoryPressure(value: MaxNativeMemoryPressure)
 }
 
-/** Shares an inventory and request limit across all feed sessions created by this manager. */
+/**
+ * Shares inventory across feeds. Use one manager across screens to enforce a common budget.
+ * [maximumAds] includes in-flight requests. [maximumConcurrentLoads] must be between one and
+ * [maximumAds]. Each session also observes its own [MaxNativePoolPolicy.capacity].
+ *
+ * Opening a session can throw [MaxNativeFeedCapacityException] when all sessions are active.
+ * A session that no longer needs inventory should be paused or closed.
+ */
 public class MaxNativeFeedManager internal constructor(
     override val maximumAds: Int,
     override val maximumConcurrentLoads: Int,
@@ -210,7 +262,6 @@ public class MaxNativeFeedManager internal constructor(
 
     override suspend fun awaitCapacity(): Unit = withContext(dispatcher) {
         state.first { it.sessions < limits.maxSessions || inactive.isNotEmpty() }
-        Unit
     }
 
     override suspend fun open(
@@ -254,7 +305,11 @@ public class MaxNativeFeedManager internal constructor(
         }
     }
 
-    /** Retrieves the existing session for a key when its configuration matches. */
+    /**
+     * Reuses a matching session and updates its event listener. A different configuration
+     * replaces a detached inactive or parked session. A conflicting live owner causes
+     * [IllegalArgumentException].
+     */
     override suspend fun session(
         key: String,
         placement: MaxPlacement,
@@ -559,7 +614,11 @@ public class MaxNativeFeedManager internal constructor(
     }
 }
 
-/** Maintains ad leases by stable slot ID for a single screen or list. */
+/**
+ * Schedules Native ads by stable slot ID for one screen. Submit the current viewport with
+ * [updateWindow] and collect [state]. For keyed sessions, use [attachHost] to obtain an
+ * exclusive binding and send lifecycle and window updates through that binding.
+ */
 public class MaxNativeFeedSession internal constructor(
     private val manager: MaxNativeFeedManager,
     private val defaultPlacement: MaxPlacement,
@@ -639,7 +698,7 @@ public class MaxNativeFeedSession internal constructor(
         }
     }
 
-    /** Gives a new host exclusive control of the window and lifecycle of this session. */
+    /** Revokes the previous host. Close the returned binding when its host leaves. */
     override suspend fun attachHost(): MaxNativeFeedBinding = hosts.attach()
 
     /** Pausing trims to the inactive retention budget and preserves the last requested window. */
@@ -685,6 +744,7 @@ public class MaxNativeFeedSession internal constructor(
         close()
     }
 
+    /** Makes failed slots eligible for scheduling again, subject to current demand and capacity. */
     override suspend fun retryFailed(): Unit = withContext(manager.dispatcher) {
         slots.values.forEach { it.failed = false }
         publish()
@@ -694,7 +754,11 @@ public class MaxNativeFeedSession internal constructor(
     /** Reserves a lease for one native view. The platform confirms the attachment. */
     public suspend fun mount(slotId: String): MaxNativeLease? = mount(slotId) { true }
 
-    /** Reserves only when [canRender] accepts the creative and available layout space. */
+    /**
+     * Reserves a ready, visible slot only when [canRender] accepts its creative and layout space.
+     * Returns null when unavailable. Pair a successful reservation with [release] even if the
+     * native view never attaches.
+     */
     override suspend fun mount(slotId: String, canRender: (MaxNativeLease) -> Boolean): MaxNativeLease? {
         var acquired: MaxNativeLease? = null
         try {
@@ -754,6 +818,7 @@ public class MaxNativeFeedSession internal constructor(
         }
     }
 
+    /** Returns the matching reservation or mounted view to this session. Stale releases have no effect. */
     override suspend fun release(slotId: String, lease: MaxNativeLease): Unit = manager.dispatcher.nativeCleanup {
         val slot = slots[slotId]
         if (slot?.lease === lease) {
@@ -780,6 +845,7 @@ public class MaxNativeFeedSession internal constructor(
         }
     }
 
+    /** Permanently releases this session's slots and its place in the manager's session budget. */
     override suspend fun close(): Unit = manager.dispatcher.nativeCleanup {
         if (!closed) {
             closed = true

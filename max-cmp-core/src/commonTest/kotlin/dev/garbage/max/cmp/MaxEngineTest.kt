@@ -1059,6 +1059,40 @@ class MaxEngineTest {
     }
 
     @Test
+    fun throwingListenersDoNotInterruptRewardDeliveryOrPresentationCleanup() = runTest {
+        val platform = FakePlatform()
+        val engine = readyEngine(platform)
+        var callbacks = 0
+        var rewardEvents = 0
+        val ad = engine.fullScreen(MaxFormat.Rewarded, placement, MaxPreloadPolicy()) { event ->
+            if (event is MaxAdEvent.RewardEarned) rewardEvents++
+            error("Host event listener failed")
+        }
+        val load = async { ad.load() }
+        runCurrent()
+        val driver = platform.drivers.single()
+        driver.loaded()
+        assertIs<MaxLoadState.Ready>(load.await())
+        val show = async {
+            ad.show(MaxFullScreenShowOptions()) {
+                callbacks++
+                error("Host reward listener failed")
+            }
+        }
+        runCurrent()
+        driver.reward()
+        driver.reward()
+        driver.dismiss()
+        assertEquals(MaxReward(2, "coin"), assertIs<MaxShowResult.Dismissed>(show.await()).reward)
+        assertEquals(1, callbacks)
+        assertEquals(1, rewardEvents)
+        assertEquals(null, engine.showing)
+        driver.pay()
+        ad.close()
+        assertTrue(driver.closed)
+    }
+
+    @Test
     fun representsRevenueInUsdMicrosWithoutInventingMissingValues() {
         assertEquals(MaxAdValue(2_500, MaxRevenuePrecision.PublisherProvided), maxRevenue(0.0025, "publisher_defined"))
         assertEquals(null, maxRevenue(-1.0, ""))

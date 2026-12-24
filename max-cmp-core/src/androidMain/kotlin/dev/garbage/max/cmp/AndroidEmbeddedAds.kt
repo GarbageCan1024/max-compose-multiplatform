@@ -55,6 +55,10 @@ internal actual fun createManagedBannerHandle(
     onEvent: (MaxAdEvent) -> Unit,
 ): MaxBannerHandle<out Any> = AndroidBanner(maxBannerContext(), placement, configuration, onEvent)
 
+/**
+ * Creates a Android banner host on the main thread. Forward visibility changes to
+ * [MaxEmbeddedView.setVisible] and call [MaxEmbeddedView.close] when the host leaves the UI.
+ */
 @MaxPlatformViewApi
 public fun createMaxBanner(
     context: Context,
@@ -95,6 +99,7 @@ public fun createMaxBanner(
     }
 }
 
+/** Binds [lease] to a preset MAX view on the main thread. Close the binding when removing the view. */
 @MaxPlatformViewApi
 public fun createMaxNativeView(
     context: Context,
@@ -102,6 +107,10 @@ public fun createMaxNativeView(
     layout: MaxNativeLayout,
 ): MaxEmbeddedView<View> = bindNativeView(context, lease, layout) { it.render(context, layout) }
 
+/**
+ * Renders [layout] in a native MAX view using the available [widthDp] on the main thread.
+ * Only one host can bind [lease] at a time. Close the returned binding when removing the view.
+ */
 @MaxPlatformViewApi
 public fun createMaxNativeView(
     context: Context,
@@ -346,7 +355,7 @@ private class AndroidBanner(
                     (event as? MaxAdEvent.Loaded)?.ad,
                 )
             }
-            runCatching { onEvent(event) }
+            runMaxSafely("Banner event listener failed.") { onEvent(event) }
             if (terminal) syncVisibility()
         }
     }

@@ -26,6 +26,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/**
+ * Timing limits for App Open ads. All durations must be finite and nonnegative.
+ *
+ * @property minimumBackground Minimum time away before a warm return is eligible.
+ * @property cooldown Minimum interval since the last App Open dismissal.
+ * @property loadingWindow Maximum cold-start wait for an ad. Warm returns use ready ads only.
+ */
 public data class MaxAppOpenPolicy(
     public val minimumBackground: Duration = 30.seconds,
     public val cooldown: Duration = 2.minutes,
@@ -36,6 +43,7 @@ public data class MaxAppOpenPolicy(
     }
 }
 
+/** Why a foreground return was skipped or the result of the presentation attempt. */
 public sealed interface MaxAppOpenReturn {
     public data object NoBackgroundSession : MaxAppOpenReturn
     public data object AwayTooShort : MaxAppOpenReturn
@@ -56,6 +64,11 @@ public data class MaxAppOpenReturnReport(
     public val initialization: MaxInitializationState,
 )
 
+/**
+ * Automatic behavior for [MaxAppOpenCoordinator.start]. By default, preload on the first
+ * eligible foreground and refill on returns. [showOnColdStart] opts into one cold-start
+ * presentation opportunity while the host loading UI is visible.
+ */
 public data class MaxAppOpenLifecycleOptions(
     public val preloadOnStart: Boolean = true,
     public val reloadOnReturn: Boolean = true,
@@ -74,7 +87,11 @@ public interface MaxAppOpenEnvironment {
     public fun markNow(): TimeMark = TimeSource.Monotonic.markNow()
 }
 
-/** Coordinates cold and warm App Open opportunities while the host's loading UI is still visible. */
+/**
+ * Coordinates cold and warm App Open opportunities while the host's loading UI is visible.
+ * Use [start] for automatic lifecycle handling, or pair [onBackground] with [evaluateReturn]
+ * for manual handling. Call [stop] before closing the controller owned by the host.
+ */
 public class MaxAppOpenCoordinator(
     private val controller: MaxFullScreenControl,
     public val placementId: String,
@@ -87,8 +104,10 @@ public class MaxAppOpenCoordinator(
     }
 
     private val returnEvents = MutableSharedFlow<MaxAppOpenReturn>(extraBufferCapacity = 16)
+    /** Warm return decisions for active collectors, including skipped opportunities. */
     public val returns: SharedFlow<MaxAppOpenReturn> = returnEvents.asSharedFlow()
     private val reportEvents = MutableSharedFlow<MaxAppOpenReturnReport>(extraBufferCapacity = 16)
+    /** Warm return decisions with placement, time away and initialization state. */
     public val returnReports: SharedFlow<MaxAppOpenReturnReport> = reportEvents.asSharedFlow()
     private var backgroundSince: TimeMark? = null
     private var lastHandledClick: Long = environment.clickSequence
@@ -227,6 +246,7 @@ public class MaxAppOpenCoordinator(
         previous?.cancel()
     }
 
+    /** Stops observing the lifecycle. Leaves the controller and any active native ad intact. */
     public suspend fun stop(): Unit = withContext(NonCancellable) {
         withContext(environment.dispatcher) { replaceObserver(null) }
     }
@@ -235,8 +255,10 @@ public class MaxAppOpenCoordinator(
         if (controller is MaxFullScreenAd) controller.loadForAppOpen(origin)
         else controller.load(MaxFullScreenRequest(), origin)
 
+    /** Manually prepares an ad using the controller defaults. */
     public suspend fun preload(): MaxLoadState = controller.load()
 
+    /** Starts the time-away measurement for manual lifecycle handling. Repeated calls keep the original time. */
     public suspend fun onBackground(): Unit = withContext(environment.dispatcher) {
         if (backgroundSince == null) {
             backgroundSince = environment.markNow()
@@ -248,6 +270,7 @@ public class MaxAppOpenCoordinator(
         this@MaxAppOpenCoordinator.blocked = blocked
     }
 
+    /** Uses this coordinator's single cold-start opportunity. Returns null if presentation is skipped. */
     public suspend fun showAtColdStart(loadingVisible: () -> Boolean): MaxShowResult? =
         withContext(environment.dispatcher) {
             if (coldStartAttempted) return@withContext null
@@ -255,9 +278,11 @@ public class MaxAppOpenCoordinator(
             showWhileLoading(allowWait = true, loadingVisible)
         }
 
+    /** Consumes a return and yields null when presentation is skipped. Use [evaluateReturn] for the reason. */
     public suspend fun showOnReturn(loadingVisible: () -> Boolean): MaxShowResult? =
         (evaluateReturn(loadingVisible) as? MaxAppOpenReturn.Attempted)?.showResult
 
+    /** Consumes the last background session and attempts to show only an already loaded ad. */
     public suspend fun evaluateReturn(loadingVisible: () -> Boolean): MaxAppOpenReturn =
         withContext(environment.dispatcher) {
             val background = backgroundSince

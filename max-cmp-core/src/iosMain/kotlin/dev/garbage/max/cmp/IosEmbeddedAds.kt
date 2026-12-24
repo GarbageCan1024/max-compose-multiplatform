@@ -66,6 +66,10 @@ internal actual fun createManagedBannerHandle(
     onEvent: (MaxAdEvent) -> Unit,
 ): MaxBannerHandle<out Any> = IosBanner(placement, configuration, onEvent)
 
+/**
+ * Creates a UIKit banner host on the main thread. Forward visibility changes to
+ * [MaxEmbeddedView.setVisible] and call [MaxEmbeddedView.close] when the host leaves the UI.
+ */
 @MaxPlatformViewApi
 public fun createMaxBanner(
     placement: MaxPlacement,
@@ -109,12 +113,17 @@ public fun createMaxBanner(
     }
 }
 
+/** Binds [lease] to a preset MAX view on the main thread. Close the binding when removing the view. */
 @MaxPlatformViewApi
 public fun createMaxNativeView(
     lease: MaxNativeLease,
     layout: MaxNativeLayout,
 ): MaxEmbeddedView<UIView> = bindNativeView(lease, layout) { it.render(layout) }
 
+/**
+ * Renders [layout] in a native MAX view using the available [widthDp] on the main thread.
+ * Only one host can bind [lease] at a time. Close the returned binding when removing the view.
+ */
 @MaxPlatformViewApi
 public fun createMaxNativeView(
     lease: MaxNativeLease,
@@ -323,7 +332,7 @@ private class IosBanner(
                     (event as? MaxAdEvent.Loaded)?.ad,
                 )
             }
-            runCatching { onEvent(event) }
+            runMaxSafely("Banner event listener failed.") { onEvent(event) }
             if (terminal) syncVisibility()
         }
     }

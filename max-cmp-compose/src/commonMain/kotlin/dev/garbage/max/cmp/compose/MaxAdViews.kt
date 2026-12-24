@@ -51,7 +51,14 @@ import kotlin.math.floor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Set [visible] to false for hidden placements. Change [refreshKey] to manually request a new ad. */
+/**
+ * Hosts a MAX banner and releases its controller when the placement leaves composition.
+ *
+ * With [MaxBannerRefresh.Manual], change [refreshKey] to request a replacement. If a request
+ * is pending or the banner is hidden, multiple changes can coalesce into one refresh.
+ * Set [visible] to false when an overlay or navigation hides a banner that stays composed.
+ * Refresh resumes when the host is resumed and at least half the banner area is in view.
+ */
 @Composable
 public fun MaxBanner(
     placement: MaxPlacement,
@@ -65,7 +72,11 @@ public fun MaxBanner(
     MaxBannerContent(placement, modifier, MaxBannerConfiguration(size, refresh), visible, refreshKey, null, onEvent)
 }
 
-/** Starts a host-managed refresh timer while at least half of the banner is visible. */
+/**
+ * Uses a Compose timer and disables MAX automatic refresh.
+ * [refreshInterval] must be between 30 and 120 seconds, inclusive. The timer restarts when
+ * [visible] is true, the host is resumed and at least half the banner area is in view.
+ */
 @Composable
 public fun MaxBanner(
     placement: MaxPlacement,
@@ -80,7 +91,10 @@ public fun MaxBanner(
     MaxBannerContent(placement, modifier, MaxBannerConfiguration(size, MaxBannerRefresh.Manual), visible, refreshKey, refreshInterval, onEvent)
 }
 
-/** Uses the supplied timeout and telemetry tag. Compose measures the available width. */
+/**
+ * Uses the refresh mode, retry policy, timeout and diagnostic tag from [configuration].
+ * Compose supplies the measured width and skips placements too narrow for the requested size.
+ */
 @Composable
 public fun MaxBanner(
     placement: MaxPlacement,
@@ -195,7 +209,10 @@ private fun MaxBannerContent(
     }
 }
 
-/** Creates and disposes a single native placement, with a manually bound MAX native view. */
+/**
+ * Shows a single manually bound MAX Native ad using the compact or card template.
+ * Set [visible] to false to remove demand for this slot. The session closes on disposal.
+ */
 @Composable
 public fun MaxNativeAd(
     placement: MaxPlacement,
@@ -208,7 +225,12 @@ public fun MaxNativeAd(
     MaxNativeFeedSlot(session, singleNativeSlot, modifier, layout)
 }
 
-/** Renders a manual MAX native placement using a custom layout declared in common code. */
+/**
+ * Displays a manually bound Native ad using a [layout] built in common code.
+ * Give the ad a bounded width and room for its measured height. The native MAX view binds
+ * creative assets and handles privacy controls, taps and impressions. Keep app controls,
+ * including dismissal buttons, outside the native view.
+ */
 @Composable
 public fun MaxNativeAd(
     placement: MaxPlacement,
@@ -226,7 +248,11 @@ private const val singleNativeSlot = "ad"
 private fun singleNativeWindow(visible: Boolean) =
     MaxNativeFeedWindow(if (visible) listOf(singleNativeSlot) else emptyList())
 
-/** Renders one ad from a shared pool. Use stable keys for your Compose feed items. */
+/**
+ * Takes an ad from [pool] when visible and resumed. If initially empty, requests one ad,
+ * then waits for fresh inventory. Use stable item keys to keep leases with their list items.
+ * The composable releases its lease on disposal. The caller retains ownership of [pool].
+ */
 @Composable
 public fun MaxNativeAd(
     pool: MaxNativePool,
@@ -239,7 +265,10 @@ public fun MaxNativeAd(
     }
 }
 
-/** Uses stable feed item keys and the same custom layout API as a single placement. */
+/**
+ * Displays an ad from [pool] with a custom [layout]. Keep the layout stable for each lease.
+ * Hiding this slot releases its lease. Control preloading separately on the shared pool.
+ */
 @Composable
 public fun MaxNativeAd(
     pool: MaxNativePool,
@@ -304,7 +333,10 @@ internal suspend fun <T : Any> awaitNativeLease(
     }
 }
 
-/** Renders a lease obtained from [MaxNativePool.take]. This view owns that lease once attached. */
+/**
+ * Displays one [lease] from [MaxNativePool.take]. Use it in only one view. Call
+ * [MaxNativeLease.close] when the owner ends, including when the view never attached.
+ */
 @Composable
 public fun MaxNativeAd(
     lease: MaxNativeLease,
@@ -322,8 +354,9 @@ internal fun rememberNativeTemplate(layout: MaxNativeLayout): MaxNativeAdLayout 
 }
 
 /**
- * Renders and owns a lease using [layout]. The layout is captured once per lease.
- * Provide a bounded width and enough height for the declared assets.
+ * Captures [layout] once per [lease]. Provide a bounded width and enough height for all assets.
+ * A lease that never fits may remain unattached. Close manually acquired leases when leaving
+ * the screen, even if no native view was created.
  */
 @OptIn(MaxPlatformViewApi::class)
 @Composable
@@ -364,7 +397,10 @@ public fun MaxNativeAd(
     }
 }
 
-/** Prefetches while the host is active and clears the cache on disposal. */
+/**
+ * Creates a pool with capacity [preloadCount] and fills it while [enabled] and resumed.
+ * The composition closes the pool on disposal. Set the ad's visibility separately.
+ */
 @Composable
 public fun rememberMaxNativePool(
     placement: MaxPlacement,
@@ -375,7 +411,11 @@ public fun rememberMaxNativePool(
     return rememberMaxNativePool(placement, MaxNativePoolPolicy(capacity = preloadCount), enabled = enabled, onEvent = onEvent)
 }
 
-/** Pass a stable viewport snapshot to refill the pool when visible feed items change. */
+/**
+ * Remembers a pool for [placement] and [policy]. Changing [viewportKey] requests a refill
+ * while [enabled] and resumed. Use a stable snapshot such as the first visible item ID.
+ * Loss of request permission clears the cache. Disposal closes the pool.
+ */
 @Composable
 public fun rememberMaxNativePool(
     placement: MaxPlacement,

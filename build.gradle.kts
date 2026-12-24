@@ -1,5 +1,7 @@
 import java.io.StringReader
 import java.util.Properties
+import org.jetbrains.dokka.gradle.DokkaExtension
+import org.jetbrains.dokka.gradle.engine.plugins.DokkaHtmlPluginParameters
 
 plugins {
     alias(libs.plugins.android.app) apply false
@@ -7,6 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.dokka) apply false
     alias(libs.plugins.maven.publish) apply false
 }
 
@@ -55,6 +58,19 @@ val testVersionManagement = tasks.register<Exec>("testVersionManagement") {
     commandLine("python3", "-B", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_*.py")
 }
 subprojects {
+    pluginManager.withPlugin("org.jetbrains.dokka") {
+        extensions.configure<DokkaExtension> {
+            moduleName.set(project.findProperty("POM_ARTIFACT_ID")?.toString() ?: project.name)
+            moduleVersion.set(sdkVersion)
+            dokkaPublications.configureEach {
+                offlineMode.set(true)
+                suppressInheritedMembers.set(true)
+            }
+            pluginsConfiguration.withType<DokkaHtmlPluginParameters>().configureEach {
+                footerMessage.set("© 2026 GarbageCan1024 and contributors")
+            }
+        }
+    }
     tasks.matching { it.name == "check" }.configureEach {
         dependsOn(checkVersionConsistency, testVersionManagement)
     }

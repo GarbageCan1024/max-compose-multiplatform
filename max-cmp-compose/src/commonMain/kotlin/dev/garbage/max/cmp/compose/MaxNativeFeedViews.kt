@@ -50,7 +50,8 @@ import kotlinx.coroutines.withContext
 /**
  * Converts LazyColumn or LazyRow geometry into visible and lookahead ad slots.
  * Budgets count neighboring ad slots, skipping content items. Map item indices to stable slot IDs.
- * Update the map when the dataset changes; transient unmeasured frames preserve the last window.
+ * Replace the map when items move. A transient unmeasured frame keeps the last window.
+ * The default window retains one ad slot behind the current scroll direction.
  */
 @Composable
 public fun rememberMaxNativeFeedWindow(
@@ -59,6 +60,11 @@ public fun rememberMaxNativeFeedWindow(
     prefetchItems: Int = 1,
 ): MaxNativeFeedWindow = rememberMaxNativeFeedWindow(listState, adSlotsByIndex, prefetchItems, retainItems = 1)
 
+/**
+ * Tracks up to [prefetchItems] ad slots ahead and [retainItems] behind the viewport.
+ * Both counts must be nonnegative. Use [placements] to override the feed placement by slot ID.
+ * An empty list clears demand for all slots.
+ */
 @Composable
 public fun rememberMaxNativeFeedWindow(
     listState: LazyListState,
@@ -115,7 +121,11 @@ internal fun nativeFeedWindowForViewport(
     return MaxNativeFeedWindow(visible, ahead, behind, placements)
 }
 
-/** Opens a feed through the current ad manager and observes this host's lifecycle. */
+/**
+ * Opens a screen-owned feed through the current ad manager. Pass the nullable result directly
+ * to [MaxNativeFeedSlot] while the session is opening or waiting for permission or capacity.
+ * Set [enabled] to false for a hidden screen. Leaving composition closes the session.
+ */
 @Composable
 public fun rememberMaxNativeFeed(
     placement: MaxPlacement,
@@ -126,6 +136,7 @@ public fun rememberMaxNativeFeed(
 ): MaxNativeFeedControl? =
     rememberNativeFeed(null, placement, window, MaxNativeRetentionPolicy(), policy, enabled, null, onEvent)
 
+/** Applies [retention] while the screen-owned feed is disabled or its host is paused. */
 @Composable
 public fun rememberMaxNativeFeed(
     placement: MaxPlacement,
@@ -136,6 +147,7 @@ public fun rememberMaxNativeFeed(
     onEvent: (MaxAdEvent) -> Unit = {},
 ): MaxNativeFeedControl? = rememberNativeFeed(null, placement, window, retention, policy, enabled, null, onEvent)
 
+/** Opens a screen-owned feed sharing the inventory and request limits of [manager]. */
 @Composable
 public fun rememberMaxNativeFeed(
     placement: MaxPlacement,
@@ -147,6 +159,7 @@ public fun rememberMaxNativeFeed(
 ): MaxNativeFeedSession? =
     rememberMaxNativeFeed(placement, window, MaxNativeRetentionPolicy(), policy, enabled, manager, onEvent)
 
+/** Opens a feed with explicit [retention] and closes its session on disposal. Share [manager] across screens. */
 @Composable
 public fun rememberMaxNativeFeed(
     placement: MaxPlacement,
@@ -159,7 +172,12 @@ public fun rememberMaxNativeFeed(
 ): MaxNativeFeedSession? =
     rememberNativeFeed(null, placement, window, retention, policy, enabled, manager, onEvent) as? MaxNativeFeedSession
 
-/** Uses a manager-owned key so inventory can survive navigation or configuration changes. */
+/**
+ * Reattaches a returning screen to a manager-owned feed. Give concurrent screens distinct
+ * [sessionKey] values. Detach the previous host before changing the placement or policy.
+ * Leaving composition detaches the host. Call the manager's `closeSession(sessionKey)`
+ * when permanently removing the screen.
+ */
 @Composable
 public fun rememberMaxNativeFeed(
     sessionKey: String,
@@ -171,6 +189,7 @@ public fun rememberMaxNativeFeed(
     onEvent: (MaxAdEvent) -> Unit = {},
 ): MaxNativeFeedControl? = rememberNativeFeed(sessionKey, placement, window, retention, policy, enabled, null, onEvent)
 
+/** Attaches to [manager]'s keyed session. Call its `closeSession(sessionKey)` when the screen is retired. */
 @Composable
 public fun rememberMaxNativeFeed(
     sessionKey: String,
@@ -184,7 +203,10 @@ public fun rememberMaxNativeFeed(
 ): MaxNativeFeedSession? =
     rememberNativeFeed(sessionKey, placement, window, retention, policy, enabled, manager, onEvent) as? MaxNativeFeedSession
 
-/** Uses any implementation of the process-wide Native manager contract. */
+/**
+ * Opens a feed with an injected [manager]. A non-null [sessionKey] requires revocable host
+ * bindings. Omit the key to close the session when the composable leaves the screen.
+ */
 @Composable
 public fun rememberMaxNativeFeed(
     placement: MaxPlacement,
@@ -312,6 +334,10 @@ private fun rememberNativeFeed(
     return currentFeed
 }
 
+/**
+ * Renders the slot identified by [slotId] in the session window. Use the same ID as the list
+ * item key. Reserve space in [placeholder] so the slot can enter the viewport before ad load.
+ */
 @Composable
 public fun MaxNativeFeedSlot(
     session: MaxNativeFeedControl?,
@@ -323,6 +349,11 @@ public fun MaxNativeFeedSlot(
     MaxNativeFeedSlot(session, slotId, rememberNativeTemplate(layout), modifier, placeholder)
 }
 
+/**
+ * Shows [placeholder] until the default renderer can fit [layout] at a bounded width and
+ * reserve a creative. The slot releases the lease back to [session] on disposal.
+ * Only MAX callbacks establish an impression, even after the native view is mounted.
+ */
 @OptIn(MaxPlatformViewApi::class)
 @Composable
 public fun MaxNativeFeedSlot(

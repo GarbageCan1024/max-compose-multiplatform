@@ -38,10 +38,15 @@ Run the relevant checks from [CI](.github/workflows/verify.yml).
 
 For intentional API changes, run `updateKotlinAbi` on each affected module, review the baseline diff and describe compatibility impact in the PR.
 
+Document public APIs in KDoc. To preview the HTML included in each module’s `javadoc.jar`, run
+`./gradlew :max-cmp-core:dokkaGeneratePublicationHtml :max-cmp-compose:dokkaGeneratePublicationHtml`
+and open the module’s `build/dokka/html/index.html`.
+
 ### Native dependencies and packaging
 
 - Maintain MAX and UMP versions in the [version catalog](gradle/libs.versions.toml). Keep the compatibility tables in both READMEs and guides in sync.
 - Ship unobfuscated AARs with each module’s `consumer-rules.pro`. The Android host applies R8.
+- Keep [LICENSE](LICENSE) and [NOTICE](NOTICE) with the SDK archives. Review third-party notices when changing native dependencies.
 - After changing iOS dependencies, close Xcode and regenerate the linkage package.
 
 ```sh

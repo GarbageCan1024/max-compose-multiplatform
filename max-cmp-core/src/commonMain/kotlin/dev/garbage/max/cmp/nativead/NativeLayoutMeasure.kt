@@ -4,6 +4,7 @@ import dev.garbage.max.cmp.MaxNativeInfo
 import dev.garbage.max.cmp.MaxNativeLease
 import dev.garbage.max.cmp.MaxPlatformViewApi
 
+/** Returns measured height in dp, or null when the layout cannot safely render at [widthDp]. */
 @MaxPlatformViewApi
 public fun MaxNativeLease.measureNativeLayoutHeight(layout: MaxNativeAdLayout, widthDp: Double): Double? =
     layout.measure(widthDp, creative.layoutAssets)?.height
@@ -11,12 +12,15 @@ public fun MaxNativeLease.measureNativeLayoutHeight(layout: MaxNativeAdLayout, w
 /** Updated by a bound native view when its environment changes its measured content. */
 public data class MaxNativeLayoutMeasurement(public val widthDp: Double, public val heightDp: Double)
 
+/** Latest size from the bound native view. Initially null. Match its width to the current slot before use. */
 @MaxPlatformViewApi
 public val MaxNativeLease.nativeLayoutMeasurements: kotlinx.coroutines.flow.StateFlow<MaxNativeLayoutMeasurement?>
     get() = nativeSize
 
+/** Measured text bounds in dp before the layout adds button padding. */
 public data class MaxNativeTextSize(public val widthDp: Double, public val heightDp: Double)
 
+/** Measures styled text within a width in dp using the renderer's font and line limits. */
 public fun interface MaxNativeTextMeasurer {
     public fun measure(text: String, style: MaxNativeTextStyle, options: MaxNativeSlotStyle, widthDp: Double): MaxNativeTextSize
 }
@@ -129,7 +133,7 @@ private fun NativeNode.fitsFixedWidths(): Boolean =
 private fun NativeNode.minimumWidth(): Double {
     val content = when (this) {
         is NativeGroup -> if (horizontal && !overlay) {
-            children.sumOf(NativeNode::minimumWidth) + gapDp.toDouble() * (children.size - 1)
+            children.sumOf(NativeNode::minimumWidth) + gapDp * (children.size - 1)
         } else {
             children.maxOf(NativeNode::minimumWidth)
         }
@@ -413,6 +417,7 @@ private fun MaxNativeAlignment.offset(space: Double): Double = when (this) {
     MaxNativeAlignment.End -> space
 }
 
+/** A drawing element with absolute bounds in dp and the clipping regions inherited from its layout. */
 public data class MaxNativePreviewElement(
     public val xDp: Double,
     public val yDp: Double,
@@ -430,12 +435,18 @@ public data class MaxNativePreviewElement(
     public val elevationDp: Float = 0f,
 )
 
+/** Total measured height in dp and preview elements ordered from back to front. */
 public data class MaxNativePreview(
     public val heightDp: Double,
     public val elements: List<MaxNativePreviewElement>,
 )
 
-/** Measures a preview with supplied mock assets. No SDK initialization or request is performed. */
+/**
+ * Measures mock assets without a MAX session or ad request. Omit optional asset keys to check
+ * fallback spacing. Supply [textMeasurer] for font-specific metrics.
+ *
+ * @return Preview bounds and drawing elements, or null when the layout cannot fit safely.
+ */
 public fun MaxNativeAdLayout.preview(
     widthDp: Double,
     assets: Map<MaxNativeAsset, String> = MaxNativeAsset.entries.associateWith { it.name },

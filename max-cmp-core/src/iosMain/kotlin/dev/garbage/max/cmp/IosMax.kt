@@ -427,16 +427,19 @@ internal fun MAAd.toCommon(): MaxAdInfo = MaxAdInfo(
 private fun MAMediatedNetworkInfo.toCommon(): MaxMediatedNetwork =
     MaxMediatedNetwork(name, adapterClassName, adapterVersion, sdkVersion, maxAdapterStatus(initializationStatus.toInt()))
 
+// The shared iOS metadata sees an open set of expect enum entries.
+private fun MAAdLoadState.toCommon(): MaxNetworkLoadState = when {
+    this == MAAdLoadState.MAAdLoadStateAdLoadNotAttempted -> MaxNetworkLoadState.NotAttempted
+    this == MAAdLoadState.MAAdLoadStateAdLoaded -> MaxNetworkLoadState.Loaded
+    this == MAAdLoadState.MAAdLoadStateAdFailedToLoad -> MaxNetworkLoadState.Failed
+    else -> MaxNetworkLoadState.Unknown
+}
+
 private fun MAAdWaterfallInfo.toCommon(): MaxWaterfall = MaxWaterfall(
     name, testName, latency.toMillis(),
     networkResponses.filterIsInstance<MANetworkResponseInfo>().map {
         MaxNetworkResponse(
-            when (it.adLoadState) {
-                MAAdLoadState.MAAdLoadStateAdLoadNotAttempted -> MaxNetworkLoadState.NotAttempted
-                MAAdLoadState.MAAdLoadStateAdLoaded -> MaxNetworkLoadState.Loaded
-                MAAdLoadState.MAAdLoadStateAdFailedToLoad -> MaxNetworkLoadState.Failed
-                else -> MaxNetworkLoadState.Unknown
-            },
+            it.adLoadState.toCommon(),
             it.mediatedNetwork.toCommon(), it.latency.toMillis(), it.isBidding(),
             it.error?.code, it.error?.message,
         )

@@ -31,6 +31,38 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
+/**
+ * Process-wide entry point for AppLovin MAX on Android and iOS.
+ *
+ * Configure the platform host, then call [initialize] with the SDK key and the consent flow
+ * chosen by the app. Observe [canRequestAds] before opening ad inventory. Controllers
+ * and revenue subscriptions belong to the caller and should be closed by their owners.
+ *
+ * This example preloads a rewarded ad and asks for a decision when it is ready.
+ *
+ * ```kotlin
+ * suspend fun offerReward(
+ *     placement: MaxPlacement,
+ *     transaction: String,
+ *     userAccepted: suspend () -> Boolean,
+ *     grantOnce: (String, MaxReward) -> Unit,
+ * ) {
+ *     if (!MaxAds.canRequestAds.value) return
+ *     val rewarded = MaxAds.fullScreen(MaxFormat.Rewarded, placement)
+ *     try {
+ *         if (rewarded.load() is MaxLoadState.Ready && userAccepted()) {
+ *             val options = MaxFullScreenShowOptions(customData = transaction)
+ *             rewarded.show(options) { reward -> grantOnce(transaction, reward) }
+ *         }
+ *     } finally {
+ *         rewarded.close()
+ *     }
+ * }
+ * ```
+ *
+ * The callback can arrive after dismissal. Use a unique transaction ID tied to the
+ * intended recipient and retain the grant handler beyond the screen's lifetime.
+ */
 public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, MaxSdkDiagnostics {
     override val consentControls: MaxConsentControls get() = this
     override val publisherControls: MaxPublisherControls get() = this
@@ -59,27 +91,56 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
     /** SDK-reported requests for Banner and full-screen formats. */
     override val requests: SharedFlow<MaxAdRequest> get() = engine.requests
     override val privacyOptionsAvailable: StateFlow<Boolean> get() = engine.privacyOptionsAvailable
+    /** Changes when cached ads must be discarded, including after a publisher or privacy change. */
     public val adInventoryRevision: StateFlow<Long> get() = engine.inventoryRevision
     internal val inventoryChanging: Boolean get() = engine.inventoryChanging
     override val publisherInfo: StateFlow<MaxPublisherInfo> get() = engine.publisherInfo
 
+    /** Starts MAX using [MaxStartupOptions] defaults and waits for the startup result. */
     public suspend fun initialize(configuration: MaxConfiguration): MaxInitializationState = engine.initialize(configuration)
 
+    /**
+     * Joins a matching startup already in progress. Once native startup is committed,
+     * retry a timeout with the same settings. Incompatible startup settings return
+     * [MaxInitializationState.Failed] without replacing the active SDK configuration.
+     *
+     * A [MaxInitializationState.Ready] result can coexist with [canRequestAds] being false,
+     * for example when [MaxStartupOptions.requireTestMode] is enabled outside test mode.
+     */
     override suspend fun initialize(configuration: MaxConfiguration, options: MaxStartupOptions): MaxInitializationState =
         engine.initialize(configuration, options)
 
-    /** Delivers valid MAX revenue events on the main dispatcher while subscribed. */
+    /**
+     * Subscribes to future [MaxAdEvent.Paid] callbacks across all placements on the main
+     * dispatcher. Register before displaying ads, keep the listener alive for late callbacks,
+     * and call [MaxRevenueSubscription.close] when its owner stops tracking revenue.
+     *
+     * The same revenue event can appear in [events] and the controller callback. Choose one
+     * delivery path for analytics. [MaxAdInfo.instanceId] can correlate revenue to an ad.
+     */
     public suspend fun addRevenueListener(listener: (MaxAdEvent.Paid) -> Unit): MaxRevenueSubscription =
         engine.addRevenueListener(listener)
 
+    /**
+     * Refreshes UMP consent information. Set [present] to true to display a required form.
+     * Keep the presenter available until completion. MAX-managed sessions reject this operation.
+     */
     override suspend fun refreshConsent(
         configuration: MaxConsentConfiguration,
         present: Boolean,
     ): MaxConsentState = engine.refreshConsent(configuration, present)
 
+    /**
+     * Displays the configured privacy options when [privacyOptionsAvailable] is true.
+     * Opening the form pauses ad requests and invalidates cached ads. Wait for [canRequestAds]
+     * before requesting replacements.
+     */
     override suspend fun showPrivacyOptions(): MaxConsentState = engine.showPrivacyOptions()
 
-    /** Development only. Recreate the app process before testing SDK startup again. */
+    /**
+     * Clears UMP state for development. Recreate the process to test startup again.
+     * Throws [IllegalStateException] while a form owns presentation or MAX manages consent.
+     */
     override suspend fun resetConsentForTesting(): Unit = engine.resetConsent()
 
     override suspend fun trackingAuthorization(): MaxTrackingAuthorization =
@@ -146,7 +207,14 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
         nativeFeeds.session(sessionKey, placement, policy, retention, onEvent = onEvent)
     }
 
-    /** Use a MAX Rewarded ad unit for [MaxFormat.RewardedInterstitial]. Only show after the host's introduction. */
+    /**
+     * Opens a controller for one full-screen ad unit. Call [MaxFullScreenAd.load] to preload
+     * and [MaxFullScreenAd.close] when finished. Only one controller can own a native format
+     * and ad unit at a time.
+     *
+     * For [MaxFormat.RewardedInterstitial], use a MAX Rewarded unit and present a dismissible
+     * introduction in the host before showing the ad.
+     */
     public suspend fun fullScreen(
         format: MaxFormat,
         placement: MaxPlacement,
@@ -154,6 +222,7 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
         onEvent: (MaxAdEvent) -> Unit = {},
     ): MaxFullScreenAd = engine.fullScreen(format, placement, policy, onEvent = onEvent)
 
+    /** Opens a full-screen controller with a custom delay multiplier and maximum retry delay. */
     public suspend fun fullScreen(
         format: MaxFormat,
         placement: MaxPlacement,
@@ -162,6 +231,7 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
         onEvent: (MaxAdEvent) -> Unit = {},
     ): MaxFullScreenAd = engine.fullScreen(format, placement, policy, retryBackoff, onEvent)
 
+    /** Forwards an event from an SDK-owned platform view into the process-wide event stream. */
     @MaxPlatformViewApi
     public fun reportPlatformEvent(event: MaxAdEvent): Unit = engine.emit(event)
 
@@ -179,10 +249,13 @@ public object MaxAds : MaxAdManager, MaxConsentControls, MaxPublisherControls, M
     override val inventoryRevision: StateFlow<Long> get() = engine.inventoryRevision
 }
 
+/** Registration returned by [MaxAds.addRevenueListener]. Each call registers a separate listener. */
 public class MaxRevenueSubscription internal constructor(private val unsubscribe: suspend () -> Unit) {
+    /** Removes this listener from future revenue deliveries. Safe to call more than once. */
     public suspend fun close(): Unit = unsubscribe()
 }
 
+/** Marks integration hooks reserved for SDK view implementations. */
 @RequiresOptIn(message = "This API is for the SDK platform view and Compose modules.")
 public annotation class MaxPlatformViewApi
 
@@ -332,7 +405,11 @@ internal class MaxEngine(
                 if (publisherAttempted) {
                     publisherNeedsRepair = runCatching { platform.setPublisherId(previous.userIdentifier) }.isFailure
                 }
-                if (settings.muted != null) runCatching { platform.setMuted(presentationMuted ?: sdkMuted) }
+                if (settings.muted != null) {
+                    runMaxSafely("Could not restore the previous mute setting.") {
+                        platform.setMuted(presentationMuted ?: sdkMuted)
+                    }
+                }
                 throw failure
             }
         }

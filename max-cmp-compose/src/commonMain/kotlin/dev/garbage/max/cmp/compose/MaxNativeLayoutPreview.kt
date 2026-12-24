@@ -43,7 +43,12 @@ import dev.garbage.max.cmp.nativead.MaxNativeAdLayout
 import dev.garbage.max.cmp.nativead.MaxNativeAsset
 import dev.garbage.max.cmp.nativead.preview
 
-/** Shows layout geometry with mock assets and without initialization, tracking, or click handlers. */
+/**
+ * Previews [layout] with mock assets without initializing MAX or sending ad requests.
+ * Omit optional entries from [assets] to test missing content, and set [mediaAspectRatio]
+ * to test media sizing. [fontResolver] maps native slot styles to preview fonts.
+ * Use a live test ad to verify native binding and click handling.
+ */
 @Composable
 public fun MaxNativeLayoutPreview(
     layout: MaxNativeAdLayout,

@@ -1,0 +1,16 @@
+MAX Compose Multiplatform
+Copyright 2026 GarbageCan1024 and contributors
+
+MAX Compose Multiplatform is distributed under the Apache License, Version 2.0.
+See LICENSE for the full text.
+
+Third-party SDKs
+
+AppLovin MAX, Google User Messaging Platform (UMP), and any mediation
+adapters and network SDKs selected by the host app are subject to their
+respective providers' terms. This project's license covers the integration
+code and does not grant rights to those SDKs or their trademarks.
+
+AppLovin Terms of Use: https://legal.applovin.com/terms/
+Google UMP for Android: https://developers.google.com/admob/android/privacy
+Google UMP for iOS: https://developers.google.com/admob/ios/privacy

@@ -1,11 +1,17 @@
 package dev.garbage.max.cmp.nativead
 
-/** A vendor-owned asset. PrivacyOptions is the SDK's interactive privacy information view. */
+/**
+ * One MAX asset to bind to a native view. Each asset may appear once in a layout.
+ * Keep the interactive privacy control in [PrivacyOptions] exposed to taps.
+ */
 public enum class MaxNativeAsset {
     Title, Advertiser, Body, CallToAction, Icon, Media, StarRating, PrivacyOptions,
 }
 
-/** Styling in logical units. Colors are packed ARGB integers. */
+/**
+ * Native text styling with a packed ARGB [color]. [fontSizeSp] overrides [sizeSp] and
+ * [fontWeight] overrides [bold]. Use [wrapContentHeight] to accommodate scaled text.
+ */
 public data class MaxNativeTextStyle(
     public val sizeSp: Int = 14,
     public val color: Int = 0xff171717.toInt(),
@@ -22,9 +28,16 @@ public data class MaxNativeTextStyle(
     }
 }
 
+/** Weight requested from the native font family for a text asset or label. */
 public enum class MaxNativeFontWeight { Normal, Medium, Bold }
+
+/** Keep the original button label or convert all-capitals labels to sentence case. */
 public enum class MaxNativeButtonTextCase { AsProvided, SentenceCase }
 
+/**
+ * Presentation of the native call-to-action button. [radiusDp] overrides [cornerRadiusDp].
+ * Allow room for the creative's label after [horizontalPaddingDp] on each side.
+ */
 public data class MaxNativeButtonStyle(
     public val textStyle: MaxNativeTextStyle = MaxNativeTextStyle(color = 0xffffffff.toInt(), bold = true),
     public val backgroundColor: Int = 0xff174ea6.toInt(),
@@ -44,10 +57,19 @@ public fun MaxNativeButtonTextCase.applyTo(text: String): String {
     return text.take(first) + text[first].uppercase() + text.drop(first + 1).lowercase()
 }
 
+/** Positions content within the space left over on the selected axis. */
 public enum class MaxNativeAlignment { Start, Center, End }
+
+/** Collapse removes an absent optional asset from measurement. ReserveSpace keeps its slot empty. */
 public enum class MaxNativeMissingAsset { Collapse, ReserveSpace }
+
+/** Icon scaling. Fit and Crop preserve aspect ratio. Fill stretches the icon to the slot bounds. */
 public enum class MaxNativeImageScale { Fit, Crop, Fill }
 
+/**
+ * Per-asset presentation. Use [missingAsset] to collapse an absent optional asset or keep
+ * its space. Use [family] to supply weight-specific faces for native text.
+ */
 public data class MaxNativeSlotStyle(
     public val alignment: MaxNativeAlignment = MaxNativeAlignment.Start,
     public val fontFamily: String? = null,
@@ -70,6 +92,7 @@ public class MaxNativeFont private constructor(
     internal constructor(face: Any) : this(byteArrayOf(), "", face)
 }
 
+/** Nonnegative spacing in whole dp on each edge. Use [MaxNativeSpacing] for fractional values. */
 public data class MaxNativeInsets(
     public val leftDp: Int = 0,
     public val topDp: Int = 0,
@@ -81,14 +104,17 @@ public data class MaxNativeInsets(
     internal val vertical: Double get() = topDp.toDouble() + bottomDp
 }
 
+/** Identifies a declaration error independently of the diagnostic message. */
 public enum class MaxNativeLayoutIssueCode { DuplicateAsset, MissingTitle, MissingPrivacy, PrivacyTooSmall, AttributionCount }
 
+/** One validation finding. [asset] is null for layout-wide issues such as the attribution count. */
 public data class MaxNativeLayoutIssue(
     public val code: MaxNativeLayoutIssueCode,
     public val message: String,
     public val asset: MaxNativeAsset? = null,
 )
 
+/** Result of checking asset declarations. Use [MaxNativeAdLayout.preview] to check available space. */
 public data class MaxNativeLayoutValidation(public val issues: List<MaxNativeLayoutIssue>) {
     public val isValid: Boolean get() = issues.isEmpty()
 }
@@ -109,11 +135,13 @@ public data class MaxNativeSize(
     }
 }
 
+/** A positive-width stroke with a packed ARGB color. [thicknessDp] overrides [widthDp] for fractional widths. */
 public data class MaxNativeBorder(public val widthDp: Int, public val color: Int, public val thicknessDp: Float? = null) {
     public val resolvedWidthDp: Float get() = thicknessDp ?: widthDp.toFloat()
     init { require(widthDp > 0 && resolvedWidthDp.isFinite() && resolvedWidthDp > 0f) }
 }
 
+/** Clips a box and its children. Circle uses the largest centered circle that fits the box. */
 public sealed interface MaxNativeClip {
     public data object Bounds : MaxNativeClip
     public data class Rounded(public val radiusDp: Int, public val preciseRadiusDp: Float? = null) : MaxNativeClip {
@@ -122,7 +150,11 @@ public sealed interface MaxNativeClip {
     public data object Circle : MaxNativeClip
 }
 
-/** A fixed width or a flexible share of a row. Columns expand children with a flexible width. */
+/**
+ * Geometry and decoration of a group, asset or label. [margin] is outside the box.
+ * [insets] replaces uniform [paddingDp]. Values in [dimensions] override their integer
+ * counterparts. By default a flexible child shares row width and expands across a column.
+ */
 public data class MaxNativeBox(
     public val widthDp: Int? = null,
     public val weight: Int = 1,
@@ -171,13 +203,20 @@ public class MaxNativeAdLayout internal constructor(internal val root: NativeGro
     public val validation: MaxNativeLayoutValidation = validateNativeLayout(root)
 }
 
+/** Restricts implicit layout calls to the innermost group in [maxNativeAdLayout]. */
 @DslMarker
 public annotation class MaxNativeLayoutDsl
 
+/**
+ * Declares a native view hierarchy with [row], [column] and [box]. Use [asset] for MAX
+ * content, [attribution] for the localized ad label and [text] for static host copy.
+ * Place interactive host controls outside the ad so MAX can receive taps.
+ */
 @MaxNativeLayoutDsl
 public class MaxNativeLayoutScope internal constructor() {
     private val children = mutableListOf<NativeNode>()
 
+    /** Places children horizontally and distributes remaining width among flexible children. */
     public fun row(
         gapDp: Int = 0,
         box: MaxNativeBox = MaxNativeBox(),
@@ -186,6 +225,7 @@ public class MaxNativeLayoutScope internal constructor() {
         group(horizontal = true, gapDp, box, content)
     }
 
+    /** Places children vertically, separated by [gapDp] between adjacent children. */
     public fun column(
         gapDp: Int = 0,
         box: MaxNativeBox = MaxNativeBox(),
@@ -194,6 +234,7 @@ public class MaxNativeLayoutScope internal constructor() {
         group(horizontal = false, gapDp, box, content)
     }
 
+    /** Aligns children vertically within the row and aligns the group within unused width. */
     public fun row(
         verticalAlignment: MaxNativeAlignment,
         gapDp: Int = 0,
@@ -205,6 +246,7 @@ public class MaxNativeLayoutScope internal constructor() {
         children += group.copy(verticalAlignment = verticalAlignment, horizontalAlignment = horizontalAlignment)
     }
 
+    /** Aligns children horizontally within the column and aligns the group within unused height. */
     public fun column(
         horizontalAlignment: MaxNativeAlignment,
         gapDp: Int = 0,
@@ -216,6 +258,7 @@ public class MaxNativeLayoutScope internal constructor() {
         children += group.copy(horizontalAlignment = horizontalAlignment, verticalAlignment = verticalAlignment)
     }
 
+    /** Lays out a row with a nonnegative, fractional gap in dp. */
     public fun row(
         gapDp: Float, box: MaxNativeBox = MaxNativeBox(),
         horizontalAlignment: MaxNativeAlignment = MaxNativeAlignment.Start,
@@ -227,6 +270,7 @@ public class MaxNativeLayoutScope internal constructor() {
             gapDp = gapDp.toDouble(), horizontalAlignment = horizontalAlignment, verticalAlignment = verticalAlignment)
     }
 
+    /** Lays out a column with a nonnegative, fractional gap in dp. */
     public fun column(
         gapDp: Float, box: MaxNativeBox = MaxNativeBox(),
         horizontalAlignment: MaxNativeAlignment = MaxNativeAlignment.Start,
@@ -251,6 +295,10 @@ public class MaxNativeLayoutScope internal constructor() {
         asset(asset, MaxNativeSlotStyle(), heightDp, box, textStyle)
     }
 
+    /**
+     * Declares an asset with custom [style]. Set [MaxNativeSlotStyle.missingAsset] to
+     * [MaxNativeMissingAsset.ReserveSpace] to preserve the slot when an optional asset is absent.
+     */
     public fun asset(
         asset: MaxNativeAsset,
         style: MaxNativeSlotStyle,
@@ -262,6 +310,10 @@ public class MaxNativeLayoutScope internal constructor() {
         children += NativeAsset(asset, heightDp, box, textStyle, style)
     }
 
+    /**
+     * Binds [MaxNativeAsset.CallToAction] as a centered native button with MAX click handling.
+     * A custom [box] supplies its own background and corner radius.
+     */
     public fun callToAction(
         style: MaxNativeButtonStyle = MaxNativeButtonStyle(),
         heightDp: Int = 48,
@@ -271,7 +323,10 @@ public class MaxNativeLayoutScope internal constructor() {
             heightDp, box, style.textStyle)
     }
 
-    /** Stacks children in declaration order. Last child is on top. */
+    /**
+     * Stacks children by increasing z-index, using declaration order for ties. Keep the title,
+     * attribution, privacy control and action button unobstructed.
+     */
     public fun box(
         box: MaxNativeBox = MaxNativeBox(),
         horizontalAlignment: MaxNativeAlignment = MaxNativeAlignment.Start,
@@ -282,6 +337,7 @@ public class MaxNativeLayoutScope internal constructor() {
         children += group.copy(overlay = true, horizontalAlignment = horizontalAlignment, verticalAlignment = verticalAlignment)
     }
 
+    /** Reserves a positive height in dp without creating a bound asset. */
     public fun spacer(heightDp: Int, box: MaxNativeBox = MaxNativeBox()) {
         require(heightDp > 0)
         children += NativeSpacer(heightDp, box)
@@ -299,6 +355,7 @@ public class MaxNativeLayoutScope internal constructor() {
         children += NativeAttribution(text, heightDp, box, textStyle, style, isAttribution = false)
     }
 
+    /** Places static text that wraps to its measured height by default. Use [attribution] for the ad label. */
     public fun text(
         text: String,
         box: MaxNativeBox = MaxNativeBox().wrapContentHeight(),
@@ -332,7 +389,26 @@ public class MaxNativeLayoutScope internal constructor() {
     }
 }
 
-/** Creates a vertical root. Include a title, ad attribution and a privacy slot. */
+/**
+ * Builds a vertical Native layout for manual MAX binding. Declare each asset at most once.
+ * Include a title, exactly one localized attribution and a privacy slot with at least 32 × 32 dp
+ * of clear space. Check the intended width and sample assets with [preview].
+ *
+ * ```kotlin
+ * val layout = maxNativeAdLayout {
+ *     row(gapDp = 8) {
+ *         attribution("Ad")
+ *         asset(MaxNativeAsset.PrivacyOptions)
+ *     }
+ *     asset(MaxNativeAsset.Title, box = MaxNativeBox().wrapContentHeight())
+ *     asset(MaxNativeAsset.Media)
+ *     callToAction(MaxNativeButtonStyle(cornerRadiusDp = 12))
+ * }
+ * ```
+ *
+ * @throws IllegalArgumentException if a declaration is invalid. Use [validateMaxNativeAdLayout]
+ * to collect binding issues before building a layout.
+ */
 public fun maxNativeAdLayout(
     gapDp: Int = 6,
     box: MaxNativeBox = MaxNativeBox(paddingDp = 12, backgroundColor = 0xffffffff.toInt()),
@@ -344,6 +420,7 @@ public fun maxNativeAdLayout(
     return layout
 }
 
+/** Builds a validated vertical layout with a finite, nonnegative fractional gap in dp. */
 public fun maxNativeAdLayout(
     gapDp: Float,
     box: MaxNativeBox = MaxNativeBox(paddingDp = 12, backgroundColor = 0xffffffff.toInt()),
@@ -356,7 +433,11 @@ public fun maxNativeAdLayout(
     }
 }
 
-/** Validates the declared asset bindings without a MAX SDK session. */
+/**
+ * Reports duplicate assets, missing title or privacy control, undersized privacy slots and
+ * invalid attribution counts without initializing MAX. Sizing arguments are still validated
+ * as nodes are created. Use [MaxNativeAdLayout.preview] to check the measured result.
+ */
 public fun validateMaxNativeAdLayout(
     content: MaxNativeLayoutScope.() -> Unit,
 ): MaxNativeLayoutValidation = validateNativeLayout(

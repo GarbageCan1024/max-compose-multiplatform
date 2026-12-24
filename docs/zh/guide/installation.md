@@ -17,6 +17,8 @@ kotlin {
 
 `max-cmp` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}`。
 
+两个模块均提供源码和离线 API 文档。解压对应模块的 `-javadoc.jar`，打开 `index.html` 即可查阅共享、Android 和 iOS API。
+
 两种接入方式均自动引入 MAX 和 Google UMP。宿主按实际启用的广告网络添加[中介适配器](./mediation.md)。
 
 ## 配置宿主应用

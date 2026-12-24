@@ -38,7 +38,13 @@ internal interface MaxBannerHandle<T> : MaxEmbeddedView<T> {
     fun prepareAttempt(attempt: Int) = Unit
 }
 
-/** Owns a MAX Banner view independently of Compose. Construct it with the platform factory. */
+/**
+ * Owns a banner outside Compose. Create it with the platform's `openMaxBannerController`,
+ * observe [views] for replacements, and forward host visibility through [setVisible].
+ *
+ * Call [close] when the owner ends. A change of inventory can also close the controller.
+ * Open a new controller when requests are allowed again.
+ */
 public class MaxBannerController<T> internal constructor(
     private val create: (MaxPlacement, MaxBannerConfiguration, (MaxAdEvent) -> Unit) -> MaxBannerHandle<out T>,
     private val onEvent: (MaxAdEvent) -> Unit,
@@ -55,6 +61,7 @@ public class MaxBannerController<T> internal constructor(
     private val eventStream = MutableSharedFlow<MaxAdEvent>(extraBufferCapacity = 32)
     override val events: SharedFlow<MaxAdEvent> = eventStream.asSharedFlow()
     private val viewState = MutableStateFlow<T?>(null)
+    /** The current platform view. Remove the old view when this changes, including a transition to null. */
     public val views: StateFlow<T?> = viewState.asStateFlow()
     private inner class Entry {
         lateinit var handle: MaxBannerHandle<out T>
@@ -82,6 +89,7 @@ public class MaxBannerController<T> internal constructor(
     private var manual: RefreshIntent? = null
     private val refreshWorkers = mutableMapOf<CompletableDeferred<MaxLoadState>, Job?>()
 
+    /** Returns the current view or throws [IllegalStateException] if unavailable. Prefer [views] during recovery. */
     public val view: T get() = checkNotNull(viewState.value) { "No Banner view is available. Observe views for recovery." }
 
     internal fun bind(placement: MaxPlacement, config: MaxBannerConfiguration) {
@@ -227,7 +235,7 @@ public class MaxBannerController<T> internal constructor(
     private fun emit(event: MaxAdEvent) {
         globalEvent(event)
         eventStream.tryEmit(event)
-        runCatching { onEvent(event) }
+        runMaxSafely("Banner event listener failed.") { onEvent(event) }
     }
 
     private fun receive(entry: Entry, event: MaxAdEvent) {
@@ -285,11 +293,17 @@ public class MaxBannerController<T> internal constructor(
         return true
     }
 
+    /** Returns a ready ad if available or waits up to [timeout] for a load. Use [refresh] for a replacement. */
     override suspend fun load(timeout: Duration): MaxLoadState = withContext(dispatcher) {
         require(timeout.isFinite() && timeout.isPositive())
         withTimeoutOrNull(timeout) { request() } ?: callerTimeout()
     }
 
+    /**
+     * Switches to [placement] and [configuration] before loading. A change retires old views
+     * and pending refreshes. [timeout] bounds the caller's wait. The request sequence has its
+     * own deadline in [MaxBannerConfiguration.loadTimeout].
+     */
     public suspend fun load(
         placement: MaxPlacement,
         configuration: MaxBannerConfiguration,
@@ -302,7 +316,10 @@ public class MaxBannerController<T> internal constructor(
         load(timeout)
     }
 
-    /** Cancelling or timing out a waiter does not cancel the accepted refresh intent. */
+    /**
+     * Requests a replacement even when the banner is offscreen. Cancelling the waiter or
+     * reaching [timeout] leaves the accepted refresh queued. Use [enqueueRefresh] for UI events.
+     */
     override suspend fun refresh(timeout: Duration): MaxLoadState = withContext(dispatcher) {
         require(timeout.isFinite() && timeout.isPositive())
         val result = queueRefresh(visibleOnly = false)
@@ -312,7 +329,6 @@ public class MaxBannerController<T> internal constructor(
     /** Coalesces UI signals until a visible refresh starts. Ownership lasts until close or reconfiguration. */
     override suspend fun enqueueRefresh(): Unit = withContext(dispatcher) {
         queueRefresh(visibleOnly = true)
-        Unit
     }
 
     private fun queueRefresh(visibleOnly: Boolean): CompletableDeferred<MaxLoadState> {
@@ -416,6 +432,7 @@ public class MaxBannerController<T> internal constructor(
         }
     }
 
+    /** Controls automatic refresh and visibility-gated requests. Forward changes even when the view is absent. */
     override suspend fun setVisible(visible: Boolean): Unit = withContext(dispatcher) {
         if (isCurrent()) {
             requestedVisible = visible
@@ -425,6 +442,7 @@ public class MaxBannerController<T> internal constructor(
         }
     }
 
+    /** Permanently retires views and completes pending operations with [MaxLoadState.Closed]. */
     override suspend fun close(): Unit = withContext(NonCancellable) {
         withContext(dispatcher) { closeNow() }
     }
@@ -464,7 +482,7 @@ internal class MaxBannerInstances {
         views.retired.add(dispose)
         if (--views.active == 0) {
             units.remove(unit)
-            views.retired.forEach { runCatching(it) }
+            views.retired.forEach { release -> runMaxSafely("Banner cleanup failed.", release) }
         }
     }
 }

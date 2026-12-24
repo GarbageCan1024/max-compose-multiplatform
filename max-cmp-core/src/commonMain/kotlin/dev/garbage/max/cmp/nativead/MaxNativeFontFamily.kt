@@ -6,6 +6,7 @@ public interface MaxNativeFontFamily {
     public fun face(weight: MaxNativeFontWeight): MaxNativeFont? = null
 }
 
+/** Generic font families resolved by each platform without supplying custom font files. */
 public enum class MaxNativeSystemFont : MaxNativeFontFamily {
     Default, SansSerif, Serif, Monospace;
     override val system: MaxNativeSystemFont get() = this

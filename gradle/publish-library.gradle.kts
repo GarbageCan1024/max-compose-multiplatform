@@ -1,6 +1,17 @@
 val publishToCentral = providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(false)
 val repositoryUrl = providers.gradleProperty("POM_URL").get().trimEnd('/').removeSuffix(".git")
 
+val notices = rootProject.files("LICENSE", "NOTICE")
+tasks.withType<Zip>().configureEach {
+    // Keep KLIB resources inside the default component and AAR notices outside classes.jar.
+    val destination = when {
+        name.endsWith("Klib") -> "default/resources/META-INF"
+        this is org.gradle.jvm.tasks.Jar || name.endsWith("Aar") -> "META-INF"
+        else -> return@configureEach
+    }
+    from(notices) { into(destination) }
+}
+
 val checkPublicationVersion = tasks.register<Exec>("checkPublicationVersion") {
     group = "verification"
     description = "Checks release metadata before publishing this module to any Maven repository."

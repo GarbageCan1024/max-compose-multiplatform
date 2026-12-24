@@ -28,6 +28,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Pairs a test placement with the ad format configured for its MAX ad unit. */
 public data class MaxDiagnosticPlacement(public val format: MaxFormat, public val placement: MaxPlacement)
 
 /** Exercises one supplied test placement of each selected format in a development screen. */

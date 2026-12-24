@@ -17,6 +17,8 @@ kotlin {
 
 `max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}` in `commonMain`.
 
+Both modules publish source code and an offline API reference. Extract the module’s `-javadoc.jar` and open `index.html` to browse common, Android and iOS APIs.
+
 Both modules include MAX and Google UMP. Add [mediation adapters](./mediation.md) for the networks you enable.
 
 ## Configure the hosts

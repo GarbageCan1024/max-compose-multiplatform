@@ -275,6 +275,7 @@ private class NativeCtaButton(private val textCase: MaxNativeButtonTextCase) : U
     }
 }
 
+/** Wraps a UIKit typeface for use in the shared Native layout DSL. */
 public fun maxNativeFont(font: UIFont): MaxNativeFont = MaxNativeFont(font)
 
 /** Registers resource font bytes, discovering the PostScript name from the font itself. */

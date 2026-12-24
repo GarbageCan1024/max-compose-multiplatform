@@ -103,7 +103,7 @@ class MaxLoggerTest {
         assertEquals(2, platformCalls)
     }
 
-    @Test fun publicSwitchesControlTheCustomSinkAndKeepTheFixedTag() {
+    private fun withLogSink(test: (List<Record>) -> Unit) {
         val previousEnabled = MaxLogger.enabled
         val previousDebug = MaxLogger.debugEnabled
         val previousRelease = MaxLogger.releaseEnabled
@@ -112,25 +112,8 @@ class MaxLoggerTest {
         val previousSink = MaxLogger.sink
         val output = mutableListOf<Record>()
         try {
-            assertEquals("MaxCMP", MaxLogger.TAG)
             MaxLogger.sink = MaxLogSink { level, tag, text, error -> output += Record(level, tag, text, error) }
-            MaxLogger.minLevel = MaxLogLevel.Warn
-            MaxLogger.buildMode = MaxLogBuildMode.Release
-            MaxLogger.releaseEnabled = true
-            MaxLogger.enabled = false
-            MaxLogger.e("master off")
-            MaxLogger.enabled = true
-            MaxLogger.d("below minimum")
-            MaxLogger.w("release enabled")
-            MaxLogger.releaseEnabled = false
-            MaxLogger.e("release off")
-            MaxLogger.buildMode = MaxLogBuildMode.Debug
-            MaxLogger.debugEnabled = false
-            MaxLogger.e("debug off")
-            MaxLogger.debugEnabled = true
-            MaxLogger.e("debug enabled")
-            assertEquals(listOf("release enabled", "debug enabled"), output.map { it.message })
-            assertTrue(output.all { it.tag == "MaxCMP" })
+            test(output)
         } finally {
             MaxLogger.enabled = previousEnabled
             MaxLogger.debugEnabled = previousDebug
@@ -141,9 +124,53 @@ class MaxLoggerTest {
         }
     }
 
+    @Test fun publicSwitchesControlTheCustomSinkAndKeepTheFixedTag() = withLogSink { output ->
+        assertEquals("MaxCMP", MaxLogger.TAG)
+        MaxLogger.minLevel = MaxLogLevel.Warn
+        MaxLogger.buildMode = MaxLogBuildMode.Release
+        MaxLogger.releaseEnabled = true
+        MaxLogger.enabled = false
+        MaxLogger.e("master off")
+        MaxLogger.enabled = true
+        MaxLogger.d("below minimum")
+        MaxLogger.w("release enabled")
+        MaxLogger.releaseEnabled = false
+        MaxLogger.e("release off")
+        MaxLogger.buildMode = MaxLogBuildMode.Debug
+        MaxLogger.debugEnabled = false
+        MaxLogger.e("debug off")
+        MaxLogger.debugEnabled = true
+        MaxLogger.e("debug enabled")
+        assertEquals(listOf("release enabled", "debug enabled"), output.map { it.message })
+        assertTrue(output.all { it.tag == "MaxCMP" })
+    }
+
+    @Test fun callbackFailureIsIsolatedAndRespectsLoggingSwitches() = withLogSink { output ->
+        val failure = IllegalStateException("listener")
+        val message = "Banner event listener failed."
+        MaxLogger.enabled = true
+        MaxLogger.minLevel = MaxLogLevel.Warn
+        MaxLogger.buildMode = MaxLogBuildMode.Release
+        MaxLogger.releaseEnabled = false
+        runMaxSafely(message) { throw failure }
+        assertTrue(output.isEmpty())
+        MaxLogger.releaseEnabled = true
+        runMaxSafely(message) { throw failure }
+        var continued = false
+        runMaxSafely(message) { continued = true }
+        assertTrue(continued)
+        assertEquals(Record(MaxLogLevel.Warn, "MaxCMP", message, failure), output.single())
+    }
+
     @Test fun unavailablePlatformLoggingCannotBreakSdkCleanup() {
-        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, _, _ -> error("platform logging unavailable") }
+        val attempts = mutableListOf<String>()
+        val logger = MaxLogDispatcher({ MaxLogBuildMode.Debug }) { _, _, message, _ ->
+            attempts += message
+            error("platform logging unavailable")
+        }
         logger.sink = MaxLogSink { _, _, _, _ -> error("sink unavailable") }
         logger.log(MaxLogLevel.Error, "cleanup continues")
+        assertEquals(2, attempts.size)
+        assertEquals("cleanup continues", attempts.last())
     }
 }

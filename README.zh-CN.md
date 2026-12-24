@@ -101,4 +101,5 @@ MAX CMP 1.0.0 使用以下原生 SDK。
 
 ## 许可证
 
-[Apache License 2.0](LICENSE)
+MAX Compose Multiplatform 使用 [Apache License 2.0](LICENSE)。
+AppLovin MAX、Google UMP 和可选的中介 SDK 分别适用各自的条款，详见 [NOTICE](NOTICE)。

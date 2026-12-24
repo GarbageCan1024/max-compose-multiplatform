@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.android.kmp)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish)
 }
 

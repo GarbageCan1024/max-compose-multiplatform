@@ -22,6 +22,17 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
+/**
+ * Owns at most one ready ad for a single native format and ad unit. Create it with
+ * [MaxAds.fullScreen], preload with [load] and call [show] only when the host can present.
+ * [availability] checks freshness without making a request.
+ *
+ * Cancelling a coroutine waiting for a load or show does not cancel the native operation.
+ * Use [cancelPreload] to discard inventory and [close] when the owner is finished.
+ *
+ * @property requestedFormat The host's format, preserved even when a rewarded interstitial
+ *   uses a native MAX Rewarded ad.
+ */
 public class MaxFullScreenAd internal constructor(
     private val engine: MaxEngine,
     private val platform: MaxPlatform,
@@ -41,6 +52,7 @@ public class MaxFullScreenAd internal constructor(
     internal val placementId get() = placement.id
     internal val inventoryRevision get() = engine.inventoryRevision
     internal val reloadAfterDisplay get() = policy.reloadAfterDisplay
+    /** Environment used by [MaxAppOpenCoordinator] to observe foreground and request permission. */
     public val appOpenEnvironment: MaxAppOpenEnvironment = object : MaxAppOpenEnvironment {
         override val dispatcher get() = engine.dispatcher
         override val foreground get() = platform.foreground
@@ -70,6 +82,7 @@ public class MaxFullScreenAd internal constructor(
     private val lifetime = policy.lifetime ?: checkNotNull(MaxPreloadPolicy.forFormat(format).lifetime)
     private var currentRequest = MaxFullScreenRequest()
 
+    /** Rechecks permission, native readiness and the cache lifetime on the main dispatcher. */
     override suspend fun availability(): MaxFullScreenAvailability = withContext(engine.dispatcher) {
         val ready = state.value is MaxLoadState.Ready && isFresh()
         MaxFullScreenAvailability(
@@ -81,6 +94,10 @@ public class MaxFullScreenAd internal constructor(
     /** Returns when the shared preload finishes. Cancelling a waiter leaves other callers attached. */
     override suspend fun load(): MaxLoadState = load(MaxFullScreenRequest())
 
+    /**
+     * Reuses a fresh ad or joins an in-flight request with matching adapter extras.
+     * Different extras wait for the active load to finish before requesting fresh inventory.
+     */
     override suspend fun load(request: MaxFullScreenRequest): MaxLoadState = load(request, MaxLoadOrigin.Host)
 
     override suspend fun load(request: MaxFullScreenRequest, origin: MaxLoadOrigin): MaxLoadState =
@@ -247,7 +264,7 @@ public class MaxFullScreenAd internal constructor(
                                     }
                                     val onReward = delivery.onReward
                                     delivery.onReward = null
-                                    runCatching { onReward?.invoke(event.reward) }
+                                    runMaxSafely("Reward listener failed.") { onReward?.invoke(event.reward) }
                                     dispatch(event)
                                     settleLateCallbacks(delivery)
                                 }
@@ -286,8 +303,17 @@ public class MaxFullScreenAd internal constructor(
 
     override suspend fun show(): MaxShowResult = show(MaxFullScreenShowOptions())
 
+    /** Shows a cached ad with per-presentation overrides. Use the callback overload for rewards. */
     public suspend fun show(options: MaxFullScreenShowOptions): MaxShowResult = show(options) {}
 
+    /**
+     * Presents a cached ad. A missing host, expired creative, busy presenter or revoked
+     * request permission produces [MaxShowResult.Unavailable].
+     *
+     * [onReward] belongs to this show and runs at most once, including for an eligible late
+     * reward after dismissal. Capture a stable recipient and avoid crediting the same reward
+     * again from the result or the event stream.
+     */
     override suspend fun show(
         options: MaxFullScreenShowOptions,
         onReward: (MaxReward) -> Unit,
@@ -374,6 +400,7 @@ public class MaxFullScreenAd internal constructor(
     /** Bounds the caller's wait. An active native ad keeps its presentation lock. */
     public suspend fun show(timeout: Duration): MaxShowResult = show(timeout, MaxFullScreenShowOptions())
 
+    /** Returns a timeout error if the wait expires. A visible native ad can still complete later. */
     public suspend fun show(timeout: Duration, options: MaxFullScreenShowOptions): MaxShowResult {
         require(timeout.isFinite() && timeout.isPositive())
         return withTimeoutOrNull(timeout) { show(options) } ?: MaxShowResult.Unavailable(
@@ -466,7 +493,7 @@ public class MaxFullScreenAd internal constructor(
     private fun dispatch(event: MaxAdEvent) {
         engine.emit(event)
         engine.emitDiagnostic(eventStream, event)
-        runCatching { onEvent(event) }
+        runMaxSafely("Full-screen ad event listener failed.") { onEvent(event) }
     }
 
     private fun endPresentation(result: MaxShowResult) {
@@ -478,9 +505,13 @@ public class MaxFullScreenAd internal constructor(
         presentation = null
         presentationWatchdog?.cancel()
         presentationWatchdog = null
-        if (result is MaxShowResult.Dismissed) runCatching { dismissed?.invoke() }
+        if (result is MaxShowResult.Dismissed) {
+            runMaxSafely("Dismissal listener failed.") { dismissed?.invoke() }
+        }
         engine.showing = null
-        runCatching { engine.applyPresentationMute(platform, null) }
+        runMaxSafely("Could not restore the mute setting after presentation.") {
+            engine.applyPresentationMute(platform, null)
+        }
         if (result is MaxShowResult.Dismissed) retainLateCallbacks()
         if (closeRequested) {
             cancelLoading(MaxLoadState.Closed)
@@ -522,7 +553,7 @@ public class MaxFullScreenAd internal constructor(
         val grace = maxOf(rewardGrace(delivery), paidGrace(delivery))
         if (grace == Duration.ZERO) {
             delivery.acceptRevenue = false
-            runCatching { driver.close() }
+            runMaxSafely("Full-screen ad cleanup failed.") { driver.close() }
             return
         }
         retained[delivery] = driver
@@ -543,7 +574,7 @@ public class MaxFullScreenAd internal constructor(
         delivery.acceptRevenue = false
         delivery.onReward = null
         delivery.retirement?.cancel()
-        runCatching { driver.close() }
+        runMaxSafely("Full-screen ad cleanup failed.") { driver.close() }
         if (closeRequested) finishClose()
     }
 
@@ -599,7 +630,7 @@ public class MaxFullScreenAd internal constructor(
         loadedAt = null
         val driver = source
         source = null
-        runCatching { driver?.close() }
+        runMaxSafely("Full-screen ad cleanup failed.") { driver?.close() }
     }
 }
 

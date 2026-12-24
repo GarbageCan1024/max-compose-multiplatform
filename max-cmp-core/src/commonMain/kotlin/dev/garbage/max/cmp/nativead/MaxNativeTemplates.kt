@@ -18,14 +18,17 @@ public data class MaxNativePalette(
     }
 }
 
-/** Ready-to-bind layouts for constrained placements, standard cards and full-width feeds. */
+/** Built-in Native layouts. Pass a localized ad label and a palette matching the host theme. */
 public object MaxNativeTemplates {
+    /** A compact layout without a media slot. */
     public fun compact(colors: MaxNativePalette = MaxNativePalette.Light, adLabel: String = "Ad"): MaxNativeAdLayout =
         template(colors, adLabel, media = false, richMetadata = false)
 
+    /** Standard card with a media slot that uses the creative's aspect ratio when available. */
     public fun medium(colors: MaxNativePalette = MaxNativePalette.Light, adLabel: String = "Ad"): MaxNativeAdLayout =
         template(colors, adLabel, media = true, richMetadata = false)
 
+    /** Spacious feed card with media, a larger icon and an optional star rating. */
     public fun feedCard(colors: MaxNativePalette = MaxNativePalette.Light, adLabel: String = "Ad"): MaxNativeAdLayout =
         template(colors, adLabel, media = true, richMetadata = true)
 

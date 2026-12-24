@@ -37,6 +37,14 @@ import kotlin.coroutines.resume
 internal suspend fun <T> CoroutineDispatcher.nativeCleanup(block: suspend () -> T): T =
     withContext(NonCancellable) { withContext(this@nativeCleanup) { block() } }
 
+/**
+ * Loading policy for a Native pool or feed session.
+ *
+ * [capacity] limits cached ads in a pool or inventory in one feed session. Both [capacity] and
+ * [attempts] must be positive. The first request counts as an attempt. Retryable failures
+ * wait for [retryDelay] and follow [retryBackoff] within the deadline for that creative.
+ * [lifetime] bounds time in the cache. MAX may expire a creative earlier.
+ */
 public data class MaxNativePoolPolicy(
     public val capacity: Int = 3,
     public val lifetime: Duration = 1.hours,
@@ -56,7 +64,11 @@ public data class MaxNativePoolPolicy(
     }
 }
 
-/** Owns prefetched native ads. A taken lease can attach to one native view and must be closed. */
+/**
+ * Holds Native ads for one placement. After initialization and consent, call [preload] to
+ * fill the cache, then [take] to transfer one ad to a view owner. Close the pool when the
+ * screen ends. Each lease already taken has its own lifetime and requires separate cleanup.
+ */
 public class MaxNativePool internal constructor(
     placement: MaxPlacement,
     private val policy: MaxNativePoolPolicy = MaxNativePoolPolicy(),
@@ -73,6 +85,7 @@ public class MaxNativePool internal constructor(
     private val cacheScope = CoroutineScope(runtime.dispatcher)
     private val ready = ArrayDeque<Cached>()
     private val readyState = MutableStateFlow(0)
+    /** Number of cached ads. A concurrent consumer can take the last ad before the next [take]. */
     public val readyCount: StateFlow<Int> = readyState.asStateFlow()
     private val requests = Mutex()
     private val generation = MutableStateFlow(0L)
@@ -85,7 +98,12 @@ public class MaxNativePool internal constructor(
     private var cancelRequest: (() -> Unit)? = null
     private var loadSequence: Job? = null
 
-    /** Fills up to [count] in FIFO order and respects the configured capacity and timeout. */
+    /**
+     * Loads the difference between the target [count] and the current cache size, one ad at a time.
+     * [count] must be between one and the configured capacity. A terminal failure ends this batch.
+     *
+     * @return Number of ads in the cache when this call finishes, including previously cached ads.
+     */
     public suspend fun preload(count: Int = policy.capacity): Int = preload(count, MaxLoadOrigin.Host)
 
     internal suspend fun preload(count: Int, origin: MaxLoadOrigin): Int =
@@ -169,6 +187,10 @@ public class MaxNativePool internal constructor(
         }
     }
 
+    /**
+     * Removes the oldest usable ad without starting a load. Returns null if none is available
+     * or requests are blocked. The caller must close the returned lease even if no view attaches.
+     */
     public suspend fun take(): MaxNativeLease? {
         val requestedGeneration = generation.value
         val inventory = runtime.revision
@@ -190,6 +212,7 @@ public class MaxNativePool internal constructor(
         }
     }
 
+    /** Cancels pending loads and retry delays, then releases cached ads. The pool can be refilled. */
     public suspend fun clear(): Unit = runtime.dispatcher.nativeCleanup {
         generation.value++
         cancelRequest?.invoke()
@@ -197,6 +220,7 @@ public class MaxNativePool internal constructor(
         releaseReady()
     }
 
+    /** Cancels pending work and permanently closes the pool. Leases already taken remain with their owners. */
     public suspend fun close(): Unit = runtime.dispatcher.nativeCleanup {
         closed = true
         generation.value++
@@ -365,9 +389,14 @@ public class MaxNativePool internal constructor(
 private fun NativePoolRuntime.emit(event: MaxAdEvent, listener: (MaxAdEvent) -> Unit) {
     if (event is MaxAdEvent.Expired) expire(event.placementId)
     this.event(event)
-    runCatching { listener(event) }
+    runMaxSafely("Native event listener failed.") { listener(event) }
 }
 
+/**
+ * Exclusive access to one Native creative. Never share a lease across simultaneous views.
+ * Close leases from [MaxNativePool.take] when finished. Return feed reservations to their
+ * session with [MaxNativeFeedSession.release] so the session can apply its retention policy.
+ */
 public class MaxNativeLease internal constructor(
     internal val creative: MaxNativeCreative,
     private val lifetime: Duration,
@@ -456,7 +485,7 @@ public class MaxNativeLease internal constructor(
     internal fun expiredAt(inventoryRevision: Long): Boolean =
         !isCurrent(inventoryRevision) || loadedAt.elapsedNow() >= lifetime
 
-    /** Releases the native ad on the platform UI thread. */
+    /** Releases the native ad on the platform UI thread. Safe to call again after cleanup. */
     public suspend fun close(): Unit = Dispatchers.Main.immediate.nativeCleanup { destroy() }
 
     internal fun claim(revision: Long = MaxAds.adInventoryRevision.value): Boolean {

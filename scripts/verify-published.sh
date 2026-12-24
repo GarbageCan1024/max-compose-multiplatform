@@ -52,6 +52,7 @@ import io, json, pathlib, sys, zipfile
 import xml.etree.ElementTree as ET
 
 root, repo, version = sys.argv[1:]
+notices = {name: pathlib.Path(root, name).read_bytes() for name in ("LICENSE", "NOTICE")}
 for path in pathlib.Path(repo).glob(f"max-cmp*/{version}/*.pom"):
     publication = ET.parse(path)
     for field in (
@@ -63,6 +64,31 @@ for path in pathlib.Path(repo).glob(f"max-cmp*/{version}/*.pom"):
         values = publication.findall("{*}" + field.replace("/", "/{*}"))
         if len(values) != 1 or not (values[0].text or "").strip():
             raise SystemExit(f"Expected one non-empty {field} in {path.name}")
+
+    for artifact in path.parent.iterdir():
+        if artifact.suffix not in {".aar", ".jar", ".klib"}:
+            continue
+        prefix = "default/resources/META-INF" if artifact.suffix == ".klib" else "META-INF"
+        with zipfile.ZipFile(artifact) as archive:
+            for name, contents in notices.items():
+                entry = f"{prefix}/{name}"
+                if archive.namelist().count(entry) != 1 or archive.read(entry) != contents:
+                    raise SystemExit(f"Missing, duplicate or stale {entry} in {artifact.name}")
+
+    javadoc = path.with_name(f"{path.stem}-javadoc.jar")
+    with zipfile.ZipFile(javadoc) as archive:
+        api_pages = (
+            ("-max-ads/initialize.html", "-max-native-ad-layout/index.html", "install-max-android.html",
+             "set-max-ios-google-native-container-factory.html")
+            if path.name.startswith("max-cmp-core-")
+            else ("-max-banner.html", "-max-native-ad.html", "-max-native-feed-slot.html")
+        )
+        if not archive.read("index.html").strip():
+            raise SystemExit(f"Empty Dokka index in {javadoc.name}")
+        for page in api_pages:
+            if not any(n.endswith("/" + page) and archive.read(n).strip() for n in archive.namelist()):
+                raise SystemExit(f"Missing Dokka page {page} in {javadoc.name}")
+    print(f"Verified POM, API documentation and notices for {path.stem}")
 
 pom = ET.parse(pathlib.Path(repo, "max-cmp", version, f"max-cmp-{version}.pom"))
 compile_deps = {
@@ -130,6 +156,10 @@ PY
 
 # Start with the application sources, without generated packages or local settings.
 mkdir -p "$consumer/gradle"
+# Android Studio can provide the SDK path solely through local.properties.
+if [[ -z "${ANDROID_HOME:-}" && -z "${ANDROID_SDK_ROOT:-}" && -f "$root/local.properties" ]]; then
+    sed -n '/^sdk\.dir=/p' "$root/local.properties" > "$consumer/local.properties"
+fi
 cp -R "$root/gradle/wrapper" "$root/gradle/gradle-daemon-jvm.properties" "$consumer/gradle/"
 # The consumer must get native ad dependencies and versions from the SDK.
 sed -E '/^(max|ump)-(android|ios)[[:space:]]*=/d' "$root/gradle/libs.versions.toml" > "$consumer/gradle/libs.versions.toml"
