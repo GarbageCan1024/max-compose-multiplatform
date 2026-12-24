@@ -19,12 +19,12 @@
 // shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("io.github.garbagecan1024:max-cmp:1.0.0")
+        implementation("io.github.garbagecan1024:max-cmp:1.0.1")
     }
 }
 ```
 
-`max-cmp` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `io.github.garbagecan1024:max-cmp-core:1.0.0`。
+`max-cmp` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `io.github.garbagecan1024:max-cmp-core:1.0.1`。
 
 ## 2. 配置宿主
 
@@ -89,13 +89,13 @@ UMP 允许请求广告后，MAX 在每个进程中[初始化](docs/zh/guide/init
 
 | MAX CMP | Kotlin | Compose Multiplatform | Android 最低版本 | iOS 最低版本 |
 | --- | --- | --- | --- | --- |
-| 1.0.0 | 2.5.0 | 1.12.0 | API 26 | 15.0 |
+| 1.0.1 | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
 <!-- sdk-version-current:end -->
 
 Android 编译目标为 JVM 17。iOS 支持 `iosArm64` 和 `iosSimulatorArm64`。添加广告网络前请核对[工具链与适配器要求](docs/zh/guide/compatibility.md)。
 
-MAX CMP 1.0.0 使用以下原生 SDK。
+MAX CMP 1.0.1 使用以下原生 SDK。
 
 | 平台 | AppLovin MAX | Google UMP | 引入方式 |
 | --- | --- | --- | --- |

@@ -19,12 +19,12 @@ Include `google()` and `mavenCentral()` in `settings.gradle.kts` under `dependen
 // shared/build.gradle.kts
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("io.github.garbagecan1024:max-cmp:1.0.0")
+        implementation("io.github.garbagecan1024:max-cmp:1.0.1")
     }
 }
 ```
 
-`max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:1.0.0` in `commonMain`.
+`max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:1.0.1` in `commonMain`.
 
 ## 2. Configure the hosts
 
@@ -89,13 +89,13 @@ MAX [initializes](docs/guide/initialization.md) once per process after UMP allow
 
 | MAX CMP | Kotlin | Compose Multiplatform | Android minimum | iOS minimum |
 | --- | --- | --- | --- | --- |
-| 1.0.0 | 2.5.0 | 1.12.0 | API 26 | 15.0 |
+| 1.0.1 | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
 <!-- sdk-version-current:end -->
 
 Android targets JVM 17. The iOS targets are `iosArm64` and `iosSimulatorArm64`. Check [toolchain and adapter requirements](docs/guide/compatibility.md) before adding networks.
 
-MAX CMP 1.0.0 uses the following native SDKs.
+MAX CMP 1.0.1 uses the following native SDKs.
 
 | Platform | AppLovin MAX | Google UMP | Dependency source |
 | --- | --- | --- | --- |
