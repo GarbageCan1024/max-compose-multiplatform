@@ -52,6 +52,18 @@ import io, json, pathlib, sys, zipfile
 import xml.etree.ElementTree as ET
 
 root, repo, version = sys.argv[1:]
+for path in pathlib.Path(repo).glob(f"max-cmp*/{version}/*.pom"):
+    publication = ET.parse(path)
+    for field in (
+        "name", "description", "url", "licenses/license/name", "licenses/license/url",
+        "licenses/license/distribution", "developers/developer/id", "developers/developer/name",
+        "developers/developer/url", "scm/url", "scm/connection", "scm/developerConnection",
+        "issueManagement/system", "issueManagement/url",
+    ):
+        values = publication.findall("{*}" + field.replace("/", "/{*}"))
+        if len(values) != 1 or not (values[0].text or "").strip():
+            raise SystemExit(f"Expected one non-empty {field} in {path.name}")
+
 pom = ET.parse(pathlib.Path(repo, "max-cmp", version, f"max-cmp-{version}.pom"))
 compile_deps = {
     (dep.findtext("{*}groupId"), dep.findtext("{*}artifactId"))

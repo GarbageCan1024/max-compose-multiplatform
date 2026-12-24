@@ -1,5 +1,5 @@
 val publishToCentral = providers.gradleProperty("centralRelease").map(String::toBoolean).getOrElse(false)
-val repositoryUrl = providers.gradleProperty("POM_URL").orElse("https://github.com/GarbageCan1024/max-compose-multiplatform")
+val repositoryUrl = providers.gradleProperty("POM_URL").get().trimEnd('/').removeSuffix(".git")
 
 val checkPublicationVersion = tasks.register<Exec>("checkPublicationVersion") {
     group = "verification"
@@ -43,25 +43,16 @@ extensions.configure<PublishingExtension> {
                 }
             }
         }
+        // The publishing plugin reads the remaining POM fields from gradle.properties.
         pom {
-            name.set(if (project.name == "max-cmp-compose") "max-cmp" else project.name)
-            description.set("AppLovin MAX integration for Kotlin and Compose Multiplatform on Android and iOS.")
-            url.set(repositoryUrl)
-            licenses {
-                license {
-                    name.set("Apache License, Version 2.0")
-                    url.set("https://www.apache.org/licenses/LICENSE-2.0")
-                }
-            }
             scm {
                 url.set(repositoryUrl)
-                connection.set(repositoryUrl.map { "scm:git:$it.git" })
+                connection.set("scm:git:$repositoryUrl.git")
+                developerConnection.set("scm:git:ssh://git@${repositoryUrl.substringAfter("://")}.git")
             }
-            developers {
-                developer {
-                    id.set(providers.gradleProperty("POM_DEVELOPER_ID").orElse("GarbageCan1024"))
-                    name.set(providers.gradleProperty("POM_DEVELOPER_NAME").orElse("GarbageCan1024"))
-                }
+            issueManagement {
+                system.set("GitHub Issues")
+                url.set("$repositoryUrl/issues")
             }
         }
     }
@@ -71,7 +62,7 @@ if (publishToCentral) {
     require(!project.version.toString().endsWith("-SNAPSHOT")) {
         "Central requires a release VERSION_NAME."
     }
-    listOf("POM_URL", "POM_DEVELOPER_ID", "POM_DEVELOPER_NAME").forEach {
+    listOf("POM_URL", "POM_DEVELOPER_ID", "POM_DEVELOPER_NAME", "POM_DEVELOPER_URL").forEach {
         require(providers.gradleProperty(it).orNull?.isNotBlank() == true) { "Central requires $it." }
     }
 }
