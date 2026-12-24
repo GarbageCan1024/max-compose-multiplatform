@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a problem with MAX Compose Multiplatform on Android or iOS.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Chinese are welcome. 欢迎使用中文填写。
+        Remove SDK keys, ad unit IDs, device and user identifiers, credentials and personal data from code, logs and screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: MAX CMP version
+      description: Give the Maven dependency version or Git commit for a source build.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Affected platform
+      options:
+        - Android
+        - iOS
+        - Both Android and iOS
+        - Shared code or build configuration
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include Kotlin and Compose versions if applicable, OS version, device type or simulator, and Debug or Release. For build failures, include Gradle, JDK and Xcode versions as relevant.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Share the smallest example that triggers the issue. For ads, mention the format, consent flow and any foreground or background transitions.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Describe what happened and how often. Include a short, redacted MaxCMP log or build error if useful.
+    validations:
+      required: true

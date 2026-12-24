@@ -1,5 +1,10 @@
 # MAX Compose Multiplatform
 
+[![Maven Central · max-cmp](https://img.shields.io/badge/Maven%20Central-max--cmp-006D77)](https://central.sonatype.com/artifact/io.github.garbagecan1024/max-cmp)
+[![Apache License 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Verify](https://github.com/GarbageCan1024/max-compose-multiplatform/actions/workflows/verify.yml/badge.svg?branch=master)](https://github.com/GarbageCan1024/max-compose-multiplatform/actions/workflows/verify.yml)
+[![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](#compatibility)
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 AppLovin MAX for **Kotlin Multiplatform** on Android and iOS. Manage consent, ad loading, presentation and revenue callbacks in `commonMain`. Use Compose Multiplatform for Banner and Native views.

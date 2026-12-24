@@ -2,6 +2,10 @@
 
 To use the SDK in your own app, start with the [English README](README.md) or [中文接入说明](README.zh-CN.md). For SDK changes, see the [module boundaries and conventions](AGENTS.md).
 
+## Report a problem or suggest a feature
+
+Use the [bug report](https://github.com/GarbageCan1024/max-compose-multiplatform/issues/new?template=bug_report.yml) or [feature request](https://github.com/GarbageCan1024/max-compose-multiplatform/issues/new?template=feature_request.yml) form. English and Chinese are welcome. Remove credentials, real ad and device IDs, and personal data from examples and attachments.
+
 ## Run the project
 
 Use the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to JDK 21. The Android modules target JVM 17. The version checks require Python 3.
@@ -89,9 +93,11 @@ python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
 
 ## Submit a pull request
 
-Keep the PR focused. Describe the behavior, how to exercise it, which checks passed and what still requires a device or a live ad network. Include regression tests and update the relevant examples in both languages.
+Keep the PR focused. Use the [PR template](.github/pull_request_template.md) to describe the behavior, how to exercise it, which checks passed and what still requires a device or a live ad network. Include regression tests and update the relevant examples in both languages.
 
 ## Maintainers
+
+### Versions and documentation
 
 Edit `VERSION_NAME` in [gradle.properties](gradle.properties). Run the following commands and commit the synchronized READMEs and `iosApp/Version.xcconfig` with the version change.
 
@@ -103,5 +109,29 @@ npm run docs:build
 
 Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` are independent build numbers.
 
-- **GitHub Pages** uses the [Documentation workflow](.github/workflows/docs.yml). Select **GitHub Actions** as the Pages source. Matching changes on `master` deploy automatically.
-- **Maven Central** is owner-only. Keep credentials and signing keys in the protected `release` environment. Manually run [Stage Maven Central release](.github/workflows/release.yml) on the default branch and approve the deployment in Central Portal. Create the tag and GitHub release after the artifacts resolve.
+GitHub Pages uses the [Documentation workflow](.github/workflows/docs.yml). Select **GitHub Actions** as the Pages source. Matching changes on `master` deploy automatically.
+
+### Publish to Maven Central
+
+Only the repository owner publishes releases, manually from macOS. Pushes, tags and GitHub releases do not publish Maven artifacts.
+
+1. Start with a clean checkout of the reviewed commit on `master`. Confirm that `VERSION_NAME` is an unpublished release version. Run the version checks above and the [Android, iOS and ABI checks](#check-a-change). Verify the packaged SDK in a separate app with `./scripts/verify-published.sh --maven-local`.
+2. Give the release process access to the following environment variables from a local secret manager. Use a Central Portal user token with access to `io.github.garbagecan1024`. Keep credentials and signing material out of the repository, command history and build logs.
+
+   | Environment variable | Value |
+   | --- | --- |
+   | `ORG_GRADLE_PROJECT_mavenCentralUsername` | Central token username |
+   | `ORG_GRADLE_PROJECT_mavenCentralPassword` | Central token password |
+   | `ORG_GRADLE_PROJECT_signingInMemoryKey` | ASCII-armored PGP private key |
+   | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` | Passphrase for the encrypted key |
+
+3. Run the following command from the repository root to sign and upload both modules for validation.
+
+   ```sh
+   ./gradlew -PcentralRelease=true \
+     :max-cmp-core:publishToMavenCentral \
+     :max-cmp-compose:publishToMavenCentral
+   ```
+
+4. Both modules set `automaticRelease = false`. In [Central Portal](https://central.sonatype.com/publishing/deployments), check the version, `max-cmp-core`, `max-cmp` and their platform artifacts. Select **Publish** only after validation succeeds.
+5. Confirm the release resolves in a clean KMP app using `mavenCentral()` with no local Maven repository. Tag the reviewed commit as `v<version>` and create the GitHub release.

@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest an improvement to the shared API, platform integration or tools.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Chinese are welcome. 欢迎使用中文填写。
+        Use placeholders for keys, identifiers and personal data.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What is your app trying to do, and where does the current SDK fall short?
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target platform
+      options:
+        - Both Android and iOS
+        - Android
+        - iOS
+        - Shared code or build configuration
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the result you need. A short commonMain example or a link to the relevant MAX API can help explain platform differences.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and compatibility
+      description: What workarounds have you tried? Would existing apps need to change?

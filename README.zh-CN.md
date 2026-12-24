@@ -1,5 +1,10 @@
 # MAX Compose Multiplatform
 
+[![Maven Central · max-cmp](https://img.shields.io/badge/Maven%20Central-max--cmp-006D77)](https://central.sonatype.com/artifact/io.github.garbagecan1024/max-cmp)
+[![Apache License 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Verify](https://github.com/GarbageCan1024/max-compose-multiplatform/actions/workflows/verify.yml/badge.svg?branch=master)](https://github.com/GarbageCan1024/max-compose-multiplatform/actions/workflows/verify.yml)
+[![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](#兼容版本)
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 面向 Android 和 iOS 的 **Kotlin Multiplatform** 项目，在 `commonMain` 中统一处理 AppLovin MAX 的隐私同意、广告加载、展示与收入回调。使用 Compose Multiplatform 可直接展示 Banner 和 Native 广告。
