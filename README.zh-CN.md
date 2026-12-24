@@ -9,7 +9,7 @@
 
 面向 Android 和 iOS 的 **Kotlin Multiplatform** 项目，在 `commonMain` 中统一处理 AppLovin MAX 的隐私同意、广告加载、展示与收入回调。使用 Compose Multiplatform 可直接展示 Banner 和 Native 广告。
 
-[中文文档站](https://garbagecan1024.github.io/max-compose-multiplatform/zh/) · [接入指南](docs/zh/guide/installation.md) · [兼容版本](docs/zh/guide/compatibility.md)
+[中文文档站](https://garbagecan1024.github.io/max-compose-multiplatform/zh/) · [API 参考](https://garbagecan1024.github.io/max-compose-multiplatform/api/) · [接入指南](docs/zh/guide/installation.md) · [兼容版本](docs/zh/guide/compatibility.md)
 
 ## 1. 引入 SDK
 

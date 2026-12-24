@@ -3,6 +3,7 @@
 
 import argparse
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
@@ -54,6 +55,37 @@ def resolve_link(site, source, link, base):
     return target, unquote(url.fragment)
 
 
+def check_api(site, pages, version):
+    api = site / "api"
+    for path in ("index.html", "max-cmp/index.html", "max-cmp-core/index.html"):
+        page = pages.get(api / path)
+        if not page or version not in (text.strip() for text in page.text):
+            raise ValueError(f"Missing Dokka index or wrong SDK version: {path}")
+    for module in ("max-cmp", "max-cmp-core"):
+        if f"{module}/index.html" not in pages[api / "index.html"].links:
+            raise ValueError(f"Missing Dokka module link: {module}")
+    if api / "navigation.html" not in pages:
+        raise ValueError("Missing Dokka navigation")
+
+    # Dokka loads its search index at runtime, outside the HTML link graph.
+    entries = json.loads((api / "scripts/pages.json").read_text(encoding="utf-8"))
+    locations = {entry["location"] for entry in entries}
+    for location in locations:
+        if api / location not in pages:
+            raise ValueError(f"Missing Dokka search target: {location}")
+    for location in (
+        "max-cmp-core/dev.garbage.max.cmp/-max-ads/initialize.html",
+        "max-cmp-core/dev.garbage.max.cmp.nativead/-max-native-ad-layout/index.html",
+        "max-cmp-core/dev.garbage.max.cmp/install-max-android.html",
+        "max-cmp-core/dev.garbage.max.cmp/set-max-ios-google-native-container-factory.html",
+        "max-cmp/dev.garbage.max.cmp.compose/-max-banner.html",
+        "max-cmp/dev.garbage.max.cmp.compose/-max-native-ad.html",
+        "max-cmp/dev.garbage.max.cmp.compose/-max-native-feed-slot.html",
+    ):
+        if location not in locations or not "".join(pages[api / location].text).strip():
+            raise ValueError(f"Missing or empty API page in Dokka search: {location}")
+
+
 def check_site(site, base, version):
     pages = {}
     for path in site.rglob("*.html"):
@@ -73,8 +105,11 @@ def check_site(site, base, version):
                 raise ValueError(f"{source.relative_to(site)}: missing target {link}")
             if fragment and target in pages and fragment not in pages[target].ids:
                 raise ValueError(f"{source.relative_to(site)}: missing anchor {link}")
+    check_api(site, pages, version)
     for prefix in ("", "zh/"):
         installation = site / (prefix + "guide/installation.html")
+        if base + "api/index.html" not in pages[installation.resolve()].links:
+            raise ValueError(f"{installation}: missing API reference link")
         text = "".join(pages[installation.resolve()].text)
         for module in ("max-cmp", "max-cmp-core"):
             if f"io.github.garbagecan1024:{module}:{version}" not in text:

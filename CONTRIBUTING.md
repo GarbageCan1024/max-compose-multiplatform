@@ -40,9 +40,7 @@ Run the relevant checks from [CI](.github/workflows/verify.yml).
 
 For intentional API changes, run `updateKotlinAbi` on each affected module, review the baseline diff and describe compatibility impact in the PR.
 
-Document public APIs in KDoc. To preview the generated API reference, run
-`./gradlew :max-cmp-core:dokkaGeneratePublicationHtml :max-cmp-compose:dokkaGeneratePublicationHtml`
-and open the module’s `build/dokka/html/index.html`.
+Document public APIs in KDoc. The [API reference](https://garbagecan1024.github.io/max-compose-multiplatform/api/) combines both modules. Each Maven Javadoc JAR links to the latest reference for its module and the source for that release.
 
 ### Native dependencies and packaging
 
@@ -84,7 +82,9 @@ npm ci --ignore-scripts
 npm run docs:dev
 ```
 
-Run `npm run docs:build` after documentation or version changes to check the site and its links.
+**API reference** opens the online docs unless a local copy exists. To preview KDoc changes, run `npm run docs:api` on macOS with the Android and iOS build tools above before starting the dev server.
+
+Run `npm run docs:build` on macOS after documentation or version changes. It generates the Dokka reference, builds both languages and checks the rendered links.
 
 ### SDK version
 

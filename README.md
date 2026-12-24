@@ -9,7 +9,7 @@
 
 AppLovin MAX for **Kotlin Multiplatform** on Android and iOS. Manage consent, ad loading, presentation and revenue callbacks in `commonMain`. Use Compose Multiplatform for Banner and Native views.
 
-[Documentation](https://garbagecan1024.github.io/max-compose-multiplatform/) · [Installation](docs/guide/installation.md) · [Compatibility](docs/guide/compatibility.md)
+[Documentation](https://garbagecan1024.github.io/max-compose-multiplatform/) · [API reference](https://garbagecan1024.github.io/max-compose-multiplatform/api/) · [Installation](docs/guide/installation.md) · [Compatibility](docs/guide/compatibility.md)
 
 ## 1. Add the SDK
 

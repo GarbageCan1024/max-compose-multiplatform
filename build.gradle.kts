@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
-    alias(libs.plugins.dokka) apply false
+    alias(libs.plugins.dokka)
     alias(libs.plugins.maven.publish) apply false
 }
 
@@ -57,20 +57,32 @@ val testVersionManagement = tasks.register<Exec>("testVersionManagement") {
     workingDir(rootDir)
     commandLine("python3", "-B", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_*.py")
 }
-subprojects {
+
+dependencies {
+    dokka(project(":max-cmp-core"))
+    dokka(project(":max-cmp-compose"))
+}
+
+allprojects {
     pluginManager.withPlugin("org.jetbrains.dokka") {
         extensions.configure<DokkaExtension> {
-            moduleName.set(project.findProperty("POM_ARTIFACT_ID")?.toString() ?: project.name)
+            val artifact = project.findProperty("POM_ARTIFACT_ID")?.toString() ?: project.name
+            moduleName.set(if (project == rootProject) "MAX CMP" else artifact)
+            if (project != rootProject) modulePath.set(artifact)
             moduleVersion.set(sdkVersion)
             dokkaPublications.configureEach {
                 offlineMode.set(true)
                 suppressInheritedMembers.set(true)
             }
             pluginsConfiguration.withType<DokkaHtmlPluginParameters>().configureEach {
+                homepageLink.set(providers.gradleProperty("DOCS_URL"))
                 footerMessage.set("© 2026 GarbageCan1024 and contributors")
             }
         }
     }
+}
+
+subprojects {
     tasks.matching { it.name == "check" }.configureEach {
         dependsOn(checkVersionConsistency, testVersionManagement)
     }

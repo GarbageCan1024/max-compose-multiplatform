@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { readSdkVersion, sdkVersionPlugin } from './sdk-version.mjs'
@@ -7,6 +8,11 @@ const repository = process.env.GITHUB_REPOSITORY || 'GarbageCan1024/max-compose-
 const [owner, name] = repository.split('/')
 const branch = process.env.DOCS_BRANCH || 'master'
 const repoUrl = `https://github.com/${repository}`
+const siteUrl = `https://${owner.toLowerCase()}.github.io/${name}/`
+// Guide-only previews can run without the Android and iOS toolchains.
+const apiLink = existsSync(new URL('../public/api/index.html', import.meta.url))
+  ? '/api/index.html'
+  : `${siteUrl}api/`
 
 const guides = {
   en: [
@@ -58,6 +64,7 @@ function theme(locale) {
     nav: [
       { text: zh ? '接入指南' : 'Guide', link: `${prefix}/guide/installation` },
       { text: zh ? '广告格式' : 'Ad formats', link: `${prefix}/guide/full-screen` },
+      { text: zh ? 'API 参考' : 'API reference', link: apiLink, target: '_blank', rel: 'noopener' },
       { text: `v${version}`, link: `${prefix}/guide/compatibility` },
     ],
     sidebar: guides[locale].map(([text, pages]) => ({
@@ -81,7 +88,7 @@ export default defineConfig({
   description: 'AppLovin MAX for Kotlin and Compose Multiplatform on Android and iOS.',
   base: `/${name}/`,
   cleanUrls: false,
-  sitemap: { hostname: `https://${owner.toLowerCase()}.github.io/${name}/` },
+  sitemap: { hostname: siteUrl },
   locales: {
     root: { label: 'English', lang: 'en', themeConfig: theme('en') },
     zh: { label: '简体中文', lang: 'zh-CN', description: '面向 Android 与 iOS 的 AppLovin MAX Kotlin／Compose Multiplatform SDK。', themeConfig: theme('zh') },

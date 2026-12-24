@@ -7,10 +7,17 @@ on:
       - 'docs/**'
       - 'README*.md'
       - 'gradle.properties'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'max-cmp-*/**'
+      - '.swiftpm-locks/**'
       - 'package*.json'
       - '.nvmrc'
       - 'scripts/versioning.py'
       - 'scripts/check-docs.py'
+      - 'scripts/prepare-api.py'
       - 'scripts/tests/**'
       - '.github/workflows/docs.yml'
   pull_request:
@@ -18,10 +25,17 @@ on:
       - 'docs/**'
       - 'README*.md'
       - 'gradle.properties'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'max-cmp-*/**'
+      - '.swiftpm-locks/**'
       - 'package*.json'
       - '.nvmrc'
       - 'scripts/versioning.py'
       - 'scripts/check-docs.py'
+      - 'scripts/prepare-api.py'
       - 'scripts/tests/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
@@ -35,13 +49,22 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-26
     env:
       DOCS_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
