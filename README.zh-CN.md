@@ -1,6 +1,6 @@
 # MAX Compose Multiplatform
 
-[![Maven Central · max-cmp](https://img.shields.io/badge/Maven%20Central-max--cmp-006D77)](https://central.sonatype.com/artifact/io.github.garbagecan1024/max-cmp)
+[![Maven Central · max-cmp](https://img.shields.io/maven-central/v/io.github.garbagecan1024/max-cmp?strategy=releaseProperty&label=Maven%20Central&color=006D77)](https://central.sonatype.com/artifact/io.github.garbagecan1024/max-cmp)
 [![Apache License 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Verify](https://github.com/GarbageCan1024/max-compose-multiplatform/actions/workflows/verify.yml/badge.svg?branch=master)](https://github.com/GarbageCan1024/max-compose-multiplatform/actions/workflows/verify.yml)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](#兼容版本)
