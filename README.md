@@ -26,14 +26,12 @@ kotlin {
 
 `max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:1.0.0` in `commonMain`.
 
-The Android AARs include R8 consumer rules. No extra MAX CMP rules are required in the host app.
-
 ## 2. Configure the hosts
 
-The SDK supplies MAX and Google UMP. Add [mediation adapters](docs/guide/mediation.md) for the networks you use. For the default UMP flow, configure a privacy message for each platform's Google app.
+Both modules include AppLovin MAX and Google UMP. Add [adapters](docs/guide/mediation.md) for the networks you mediate. For the default UMP flow, configure a privacy message for each platform's Google app.
 
-- [Android](docs/guide/android.md) — Call `installMaxAndroid` from `Application.onCreate()` and set the Google application ID in the manifest under `com.google.android.gms.ads.APPLICATION_ID`.
-- [iOS](docs/guide/ios.md) — Use a static framework with direct Xcode integration and set `GADApplicationIdentifier` in `Info.plist`. Before the first build, close Xcode and run this command with your project path and module name.
+- [Android](docs/guide/android.md) — Wrap `installMaxAndroid(application)` in a function in `shared/src/androidMain`. Call it from `Application.onCreate()`. Set `com.google.android.gms.ads.APPLICATION_ID` in the manifest. The AARs include all required MAX CMP consumer rules for R8.
+- [iOS](docs/guide/ios.md) — Integrate the static framework directly with Xcode and set `GADApplicationIdentifier` in `Info.plist`. Kotlin links MAX and UMP through the generated Swift package. Before the first build, close Xcode and run the following command with your project path and module name.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
@@ -41,7 +39,13 @@ XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkag
 
 ## 3. Show a Banner in commonMain
 
-Call `AppRoot` in the foreground with your MAX SDK key, the current platform's Google application ID and [MAX ad unit IDs](docs/guide/placements.md). Use `MaxAdUnitIds(androidBannerId, iosBannerId)` for both platforms or supply just `android = androidBannerId` or `ios = iosBannerId`.
+Call `AppRoot` above your navigation host when the app is in the foreground. For [test ads](docs/guide/consent.md#test-max-ad-delivery), configure test devices before initialization. Without a MAX SDK key, you can [preview Native layouts offline](docs/guide/native-layouts.md#offline-preview).
+
+| Argument | Value |
+| --- | --- |
+| `sdkKey` | Your AppLovin MAX SDK key. |
+| `googleAppId` | The Google application ID from the current platform’s manifest or `Info.plist`. |
+| `bannerIds` | [MAX Banner ad unit IDs](docs/guide/placements.md). Use `MaxAdUnitIds(androidBannerId, iosBannerId)` for both platforms or supply just `android = androidBannerId` or `ios = iosBannerId`. |
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -64,9 +68,7 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 }
 ```
 
-[Initialize](docs/guide/initialization.md) once per process. By default, UMP runs first and MAX starts when ad requests are allowed. The Banner loads once it has permission and is visible.
-
-You can [preview Native layouts offline](docs/guide/native-layouts.md) without a MAX SDK key. Loading [test ads](docs/guide/consent.md) requires a valid SDK key and ad unit ID.
+MAX [initializes](docs/guide/initialization.md) once per process after UMP allows ad requests. A visible `MaxBanner` loads automatically when the SDK is ready.
 
 ## Ad formats and settings
 
@@ -91,7 +93,7 @@ You can [preview Native layouts offline](docs/guide/native-layouts.md) without a
 
 <!-- sdk-version-current:end -->
 
-This repository runs Gradle on JDK 21. Android modules target JVM 17. The iOS targets are `iosArm64` and `iosSimulatorArm64`. Check [toolchain and adapter requirements](docs/guide/compatibility.md) before adding networks.
+Android targets JVM 17. The iOS targets are `iosArm64` and `iosSimulatorArm64`. Check [toolchain and adapter requirements](docs/guide/compatibility.md) before adding networks.
 
 MAX CMP 1.0.0 uses the following native SDKs.
 

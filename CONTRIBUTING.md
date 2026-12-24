@@ -8,14 +8,12 @@ Use the [bug report](https://github.com/GarbageCan1024/max-compose-multiplatform
 
 ## Run the project
 
-Use the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to JDK 21. The Android modules target JVM 17. The version checks require Python 3.
+Run the Gradle wrapper from the repository root. Set `JAVA_HOME` and the IDE Gradle JVM to JDK 21. The Android modules target JVM 17.
 
-| Host | Requirements | Run |
-| --- | --- | --- |
-| Android | Android SDK Platform 37 and Build Tools 37.0.0 | Sync Gradle in Android Studio and run `androidApp`. |
-| iOS | macOS, Xcode and an iOS 27.3 or later device or Apple Silicon simulator | Open `iosApp/MaxCmpApp.xcodeproj` and run the `MaxCmp` scheme. |
+- **Android** requires SDK Platform 37 and Build Tools 37.0.0. Run `androidApp` in Android Studio.
+- **iOS** requires macOS and Xcode. Run the `MaxCmp` scheme on a device or Apple Silicon simulator with iOS 27.3 or later. This deployment target applies to the repository app. See [SDK compatibility](docs/guide/compatibility.md) for consuming apps.
 
-For test devices, ad units and UMP settings, see [Run the included apps](docs/guide/run-apps.md) or [运行仓库内应用](docs/zh/guide/run-apps.md).
+For offline previews, test ads and UMP settings, see [Run the included apps](docs/guide/run-apps.md) or [运行仓库内应用](docs/zh/guide/run-apps.md).
 
 ## Check a change
 
@@ -42,7 +40,7 @@ Run the relevant checks from [CI](.github/workflows/verify.yml).
 
 For intentional API changes, run `updateKotlinAbi` on each affected module, review the baseline diff and describe compatibility impact in the PR.
 
-Document public APIs in KDoc. To preview the HTML included in each module’s `javadoc.jar`, run
+Document public APIs in KDoc. To preview the generated API reference, run
 `./gradlew :max-cmp-core:dokkaGeneratePublicationHtml :max-cmp-compose:dokkaGeneratePublicationHtml`
 and open the module’s `build/dokka/html/index.html`.
 
@@ -59,7 +57,7 @@ XCODEPROJ_PATH="$PWD/iosApp/MaxCmpApp.xcodeproj" ./gradlew :shared:integrateLink
 
 Resolve packages in Xcode. Include the updated project, `iosApp/KotlinMultiplatformLinkedPackage/`, the workspace’s `Package.resolved` and `.swiftpm-locks/default/swiftImport/Package.resolved` in the PR.
 
-After dependency or packaging changes, run `./scripts/verify-published.sh --maven-local` on macOS. It checks the artifacts and builds an independent Android and iOS app using a temporary Maven repository.
+After dependency or packaging changes, run `./scripts/verify-published.sh --maven-local` on macOS. It checks the artifacts in a temporary Maven repository and builds a separate KMP app for Android and iOS.
 
 ### Use a local SDK build in another app
 
@@ -77,38 +75,30 @@ Follow the [installation guide](docs/guide/installation.md) with the version in 
 
 ### Documentation
 
-Use Node.js 24 and Python 3. Keep the quick starts and matching guides in `docs/guide` and `docs/zh/guide` aligned. Use `{{ sdkVersion }}` in site Markdown.
+Keep the English and Chinese READMEs and guides in sync. Describe how to use the current SDK and its limits. Put change history and test results in the PR. Use `{{ sdkVersion }}` for SDK versions in site Markdown.
+
+Preview the site with Node.js 24 and Python 3.
 
 ```sh
 npm ci --ignore-scripts
 npm run docs:dev
 ```
 
-Before submitting documentation or version changes, run both checks.
+Run `npm run docs:build` after documentation or version changes to check the site and its links.
 
-```sh
-npm run docs:build
-python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
-```
+### SDK version
 
-## Submit a pull request
-
-Keep the PR focused. Use the [PR template](.github/pull_request_template.md) to describe the behavior, how to exercise it, which checks passed and what still requires a device or a live ad network. Include regression tests and update the relevant examples in both languages.
-
-## Maintainers
-
-Maven Central releases are managed exclusively by the repository owner.
-
-### Versions and documentation
-
-Edit `VERSION_NAME` in [gradle.properties](gradle.properties). Run the following commands and commit the synchronized READMEs and `iosApp/Version.xcconfig` with the version change.
+Edit `VERSION_NAME` in [gradle.properties](gradle.properties). Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` are independent build numbers.
 
 ```sh
 ./gradlew syncVersion
 ./gradlew checkVersionConsistency testVersionManagement
-npm run docs:build
 ```
 
-Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` are independent build numbers.
+Include both updated READMEs and `iosApp/Version.xcconfig` in the same commit.
 
-GitHub Pages uses the [Documentation workflow](.github/workflows/docs.yml). Select **GitHub Actions** as the Pages source. Matching changes on `master` deploy automatically.
+## Submit a pull request
+
+Use the [PR template](.github/pull_request_template.md) to describe the change, its compatibility impact and how to test it. Include regression tests for behavior changes. Note anything that still requires a device or a live ad network.
+
+Maven Central releases are managed exclusively by the repository owner.

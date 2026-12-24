@@ -1,6 +1,6 @@
 # Banner
 
-Pass a [placement](./placements.md) to `MaxBanner` in `commonMain`. For automatic refresh, use `MaxBanner(placement = homeBanner, visible = homeIsVisible)`. To control refreshes yourself, use `Manual` and increment `refreshCount` each time you want a new ad.
+In `commonMain`, pass a [placement](./placements.md) to `MaxBanner(placement = homeBanner, visible = homeIsVisible)` for automatic refresh. For manual refresh, increment `refreshCount` in the example below.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -21,7 +21,7 @@ fun HomeBanner(placement: MaxPlacement, homeIsVisible: Boolean, refreshCount: In
 }
 ```
 
-Set `visible = false` when navigation or an overlay hides the ad. Compose measures the available width, manages the native view and releases it when the Banner leaves composition.
+Set `visible = false` when navigation or an overlay hides the ad. Leaving composition releases the Banner. Reserve enough space for the selected size.
 
 | `MaxBannerSize` | Space to reserve |
 | --- | --- |
@@ -32,7 +32,7 @@ Set `visible = false` when navigation or an overlay hides the ad. Compose measur
 
 ## Refresh
 
-Leave enough space for the full ad. Compose refreshes while the host is resumed, `visible` is true and at least half the Banner area is visible.
+Compose refreshes while the host is resumed, `visible` is true and at least half the Banner area is visible.
 
 | Mode | Configuration |
 | --- | --- |
@@ -40,8 +40,8 @@ Leave enough space for the full ad. Compose refreshes while the host is resumed,
 | Manual | `MaxBannerRefresh.Manual` loads the first ad automatically. Change `refreshKey` to request a replacement. The current ad stays visible until the new one loads. |
 | Timed | Use the `refreshInterval` overload with 30–120 seconds, for example `MaxBanner(placement = homeBanner, refreshInterval = 60.seconds)`. Import `kotlin.time.Duration.Companion.seconds`. |
 
-A pending refresh waits for the current load to finish and the Banner to become visible. Keep the Banner in composition to resume when it returns to view.
+While the Banner is hidden or loading, multiple `refreshKey` changes can become one pending refresh. In timed mode, the timer restarts when the Banner becomes visible again.
 
 For a custom load policy, pass `configuration = MaxBannerConfiguration(...)`. The defaults allow two attempts within 30 seconds, with a 2-second delay before retrying. Use `loadTag` to identify requests in [diagnostics](./diagnostics.md).
 
-If you manage the native view in a KMP platform source set, use `openMaxBannerController` and observe `views` for replacements. Call `setVisible` when the host visibility changes. `enqueueRefresh()` waits for visibility, while `refresh()` also allows offscreen loading. Call `close()` in `finally`. If the controller enters `Closed` after a consent or publisher change, open a new one once requests are allowed.
+For platform views, use `openMaxBannerController`, observe `views` and forward visibility through `setVisible`. Use `enqueueRefresh()` to wait for visibility or `refresh()` to allow offscreen loading. Call `close()` in `finally`. If a consent or publisher change closes the controller, reopen it when requests are allowed.

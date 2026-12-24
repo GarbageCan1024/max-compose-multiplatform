@@ -12,7 +12,7 @@ const guides = {
   en: [
     ['Get started', [
       ['Installation', 'installation'], ['Compatibility', 'compatibility'],
-      ['Android host', 'android'], ['iOS / Swift Package Manager', 'ios'],
+      ['Android host', 'android'], ['iOS host', 'ios'],
       ['Initialization', 'initialization'], ['Placements', 'placements'],
     ]],
     ['Ad formats', [
@@ -32,7 +32,7 @@ const guides = {
   zh: [
     ['开始接入', [
       ['引入依赖', 'installation'], ['兼容版本', 'compatibility'],
-      ['Android 宿主', 'android'], ['iOS／Swift Package Manager', 'ios'],
+      ['Android 宿主', 'android'], ['iOS 宿主', 'ios'],
       ['初始化', 'initialization'], ['广告位', 'placements'],
     ]],
     ['广告格式', [

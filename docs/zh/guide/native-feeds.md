@@ -1,8 +1,8 @@
 # Native 信息流与手动预加载
 
-信息流会话会预加载 `LazyColumn` 或 `LazyRow` 中临近的广告。单张卡片可直接使用 [Native 布局](./native-layouts.md)。如需控制加载时机，请使用[广告池](#手动预加载)。
+使用信息流会话预加载 `LazyColumn` 或 `LazyRow` 中临近的广告。如需控制加载时机，请使用[广告池](#手动预加载)。
 
-把广告项的当前索引映射到稳定的槽位 ID，列表项的 `key` 和 `MaxNativeFeedSlot` 使用同一 ID。下例中广告紧跟文章，索引为 1。占位组件为加载中的广告预留高度。
+将广告项的列表索引映射到稳定的槽位 ID，列表项的 `key` 和 `MaxNativeFeedSlot` 使用同一 ID。下例在索引 1 处插入[自定义卡片](./native-layouts.md)，并在加载时预留高度。
 
 ```kotlin
 import androidx.compose.foundation.layout.Spacer
@@ -45,13 +45,18 @@ fun ArticleFeed(
 
 ## 会话生命周期
 
-- 列表项移动时更新索引映射。导航切换后页面仍保留在组合中时，传入 `enabled = false` 暂停隐藏页面的会话。
-- 省略 `sessionKey` 时，页面离开组合后会话自动关闭。使用稳定的键可以在返回页面时复用会话。不同页面同时展示时请分别设键。要修改同一个键对应的广告位或策略，请先解绑旧宿主。
-- 永久移除具名页面时，在协程中调用 `MaxAds.nativeFeeds.closeSession("home-feed")`。如果自行调用了 `attachHost()`，宿主离开时请调用 `binding.close()`。
+- 列表项移动时更新索引映射。隐藏页面仍在组合中时，传入 `enabled = false` 暂停会话。
+- 省略 `sessionKey` 时，页面离开组合后会话自动关闭。要在返回时复用会话，请为每个页面设置稳定且唯一的键。修改该键对应的广告位或策略前，先解绑旧宿主。
+- 永久移除设有 `sessionKey` 的页面时，在协程中调用 `MaxAds.nativeFeeds.closeSession("home-feed")`。若手动调用 `attachHost()`，宿主离开时请关闭绑定。
 
 ## 信息流默认配置
 
-默认管理器在多个信息流之间共享 6 条广告的容量，最多同时加载 2 条。每个会话最多持有 3 条，沿滚动方向向前预取 1 个槽位、向后保留 1 个。可通过 `MaxNativeFeedManager`、`MaxNativePoolPolicy` 和 `rememberMaxNativeFeedWindow` 调整，使用 `MaxNativeRetentionPolicy` 控制页面停用后保留的广告。
+| 范围 | 默认值 | 配置方式 |
+| --- | --- | --- |
+| 所有信息流 | 共 6 条广告，最多同时请求 2 条 | `MaxNativeFeedManager` |
+| 单个会话 | 最多 3 条广告 | `MaxNativePoolPolicy` |
+| 滚动窗口 | 沿滚动方向向前预取 1 个槽位、向后保留 1 个 | `rememberMaxNativeFeedWindow` |
+| 停用的会话 | 最多保留 1 条广告 | `MaxNativeRetentionPolicy` |
 
 布局相同且宿主兼容时，保留的视图可以回到原槽位。跨槽位复用默认关闭。在协程中调用 `MaxAds.nativeFeeds.setReuseUnshownAds(true)` 后，可复用从未挂载且未展示过的合格素材。
 
@@ -72,9 +77,9 @@ fun ArticleCard(placement: MaxPlacement, visible: Boolean) {
 }
 ```
 
-首次遇到空池时，`MaxNativeAd(pool = …)` 会请求一条广告。无填充或渲染失败后，组件会等待新素材。在协程中调用 `pool.preload()` 可补充库存，通过 `pool.readyCount` 可观察可用数量。
+广告池初始为空时，`MaxNativeAd` 会请求一条广告。无填充或渲染失败后，可在协程中调用 `pool.preload()` 补载。通过 `pool.readyCount` 观察可用数量。
 
-要自行管理广告池，可创建 `MaxNativePool(placement)`，在[初始化完成且允许请求](./initialization.md)后调用 `preload()`。素材默认有效期为 1 小时，MAX 可能使其提前过期。发布商用户 ID 或请求许可变化后，请在允许请求时重新预加载。
+自行创建 `MaxNativePool(placement)` 时，请在[允许请求](./initialization.md)后调用 `preload()`。发布商用户 ID 或请求许可变化后也需按此条件补载。素材默认有效期为 1 小时，MAX 可能使其提前过期。
 
 - `pool.take()` 按顺序返回下一个 `MaxNativeLease`，没有可用广告时返回 `null`。每个租约仅供一个 `MaxNativeAd(lease)` 使用。用完后在 `finally` 中调用 `lease.close()`，即使视图从未挂载。
 - `pool.clear()` 取消待完成的加载并释放缓存。自行创建的广告池应在宿主离开时调用 `pool.close()` 关闭。已领取的租约仍需单独关闭。

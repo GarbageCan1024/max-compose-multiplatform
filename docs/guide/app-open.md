@@ -1,6 +1,6 @@
 # App Open
 
-Run one coordinator in an app-level coroutine after [initialization](./initialization.md). Pass your [App Open placement](./placements.md) and a callback that returns `true` only while the loading screen is visible. The coordinator observes foreground changes on Android and iOS.
+After [initialization](./initialization.md), run one coordinator for your [App Open placement](./placements.md) in an application scope. On Android and iOS, it observes foreground changes and checks `loadingVisible` before showing an ad. Return `true` only while the loading screen is visible.
 
 ```kotlin
 import dev.garbage.max.cmp.*
@@ -25,18 +25,20 @@ suspend fun runAppOpen(
 }
 ```
 
-Keep this coroutine alive across foreground and background transitions. Cancel it when the app stops using this placement. The example enables cold-start ads. On a return from the background, the coordinator only shows a ready ad.
+Keep this coroutine running in the background. Cancel it when the app stops using the placement.
 
-| Option | Default | Effect |
+## When ads can appear
+
+The example enables cold-start ads. Once requests are allowed, the coordinator waits up to 2 seconds for an ad (`MaxAppOpenPolicy.loadingWindow`). On return it only shows a ready ad, by default after at least 30 seconds away (`minimumBackground`) and 2 minutes since dismissal (`cooldown`).
+
+| `MaxAppOpenLifecycleOptions` | Default | Effect |
 | --- | --- | --- |
 | `preloadOnStart` | `true` | Preload on the first foreground once requests are allowed. Refill an empty cache when permission returns in the foreground. |
 | `showOnColdStart` | `false` | Allow one presentation during startup. |
 | `reloadOnReturn` | `true` | Replenish the cache on foreground returns, including after a successful warm-start dismissal. |
 
-Pass `MaxAppOpenPolicy` to `MaxAppOpenCoordinator` to change the minimum time in the background (`minimumBackground = 30.seconds`), the cooldown after dismissal (`cooldown = 2.minutes`) or the cold-start wait for an ad (`loadingWindow = 2.seconds`).
-
 - Call `setBlocked(true)` during a checkout or another uninterrupted flow. Call `setBlocked(false)` when it ends.
-- `setSkipAfterAdClick(true)` skips the next foreground return after an ad click. This option is off by default.
+- Call `setSkipAfterAdClick(true)` to skip one foreground return after an ad click. Clicks while this option is off (the default) do not count.
 - Observe `returnReports` for the placement, time away and presentation or skip reason.
 
-For manual control, use `showAtColdStart` once requests are allowed, then pair `onBackground()` with `evaluateReturn`. Use this approach in place of `start()`. With a custom controller, keep `MaxAppOpenEnvironment.requestPermission` and `anotherAdShowing` up to date.
+For manual control, omit `start()`. Call `showAtColdStart` once requests are allowed. Pair `onBackground()` with `evaluateReturn` on each return and call `preload()` to refill the cache.

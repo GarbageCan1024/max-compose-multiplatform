@@ -1,8 +1,8 @@
 # Full-screen ads and preloading
 
-After [initialization](./initialization.md), wait for `MaxAds.canRequestAds` to be true. Open one controller per format and ad unit. Use `load()` to preload, check `availability().isReady` before offering the ad and call `show()` when the user is ready.
+After [initialization](./initialization.md), wait for `MaxAds.canRequestAds.value` to be true. Open one controller per format and ad unit. Call `load()` to preload and use `availability().isReady` to enable the ad entry point.
 
-For a [Rewarded placement](./placements.md), run this function in the screen’s coroutine scope. The app emits a unique, opaque transaction ID to `watchRequests` each time the user chooses to watch. Use a flow that does not replay previous requests.
+Run this [Rewarded placement](./placements.md) example in the screen’s coroutine scope. Each time the user chooses to watch, send a unique, opaque transaction ID to `watchRequests`. Use a flow with no replay.
 
 ```kotlin
 import dev.garbage.max.cmp.*
@@ -35,19 +35,17 @@ suspend fun runRewarded(
 }
 ```
 
-**Grant each reward once.** Keep `grantOnce` in an app-level service and deduplicate by transaction ID. A reward may arrive after `show()` returns with `Dismissed.reward == null` or the screen closes. Use the callback as the single grant path. If your app has accounts, associate the transaction with the account before showing. Reconcile valuable rewards with server-side callbacks.
+**Grant rewards only from the callback.** A reward may arrive after `show()` returns with `Dismissed.reward == null` or the screen closes. Implement `grantOnce` in an app-level service and deduplicate by transaction ID. Link each transaction to its recipient before showing and reconcile valuable rewards with server-side callbacks.
 
 For interstitials use `MaxFormat.Interstitial`. For `MaxFormat.RewardedInterstitial`, use a MAX Rewarded unit and show a dismissible introduction. Call `show()` only if the user accepts. For `MaxFormat.AppOpen`, see [App Open](./app-open.md).
 
 ## Rewarded pool
 
-MAX caches one ad per unit. For several ready ads, replace the controller in the example with a pool. Supply distinct IDs on the current platform and reserve those units for this pool.
+Each MAX unit holds one ad. To cache several, add `additionalUnits: List<MaxAdUnitIds>` to `runRewarded` and use the following function body. Reserve distinct Rewarded units for the pool.
 
 ```kotlin
 val pool = MaxAds.fullScreenPool(
-    format = MaxFormat.Rewarded,
-    placement = reward,
-    additionalUnits = listOf(MaxAdUnitIds(otherAndroidRewardId, otherIosRewardId)),
+    MaxFormat.Rewarded, reward, additionalUnits,
     policy = MaxPreloadPolicy(reloadAfterDisplay = true),
 )
 try {
@@ -62,13 +60,13 @@ try {
 }
 ```
 
-`pool.availability().cachedAds` gives the ready count. Each `show` selects a ready unit and keeps its own reward callback, even when rewards arrive out of order.
+`pool.availability().cachedAds` gives the ready count. Each `show` selects the first ready unit and keeps the reward callback for that transaction.
 
 ## Preload policy
 
 | Setting | Default | Behavior |
 | --- | --- | --- |
-| `attempts` | 2 | The initial request counts. Only transient failures are retried. No fill ends the load. |
+| `attempts` | 2 | Includes the first request. Set to 1 to disable retries. Only transient failures are retried. No fill ends the load. |
 | `loadTimeout` | 30 seconds | Total time for the load, including retries and delays. |
 | `retryDelay` | 2 seconds | `MaxRetryBackoff` doubles the delay up to 30 seconds. |
 | `lifetime` | Format default | 4 hours for App Open, 1 hour for other formats. MAX can expire an ad earlier. |
@@ -81,4 +79,4 @@ Changing `networkExtras` or `localExtras` in `MaxFullScreenRequest` replaces the
 
 ## Presentation timeouts and recovery
 
-`show(timeout)` limits how long the caller waits. A running ad still blocks other presentations with `Busy`. Wait for dismissal before showing another ad. A timeout or display failure alone never grants a reward or triggers a refill. After a failure, preload again when appropriate.
+`show(timeout)` only limits the caller’s wait. An active ad still blocks other presentations with `Busy`. For Rewarded ads, use the callback overload shown above. A timeout or display failure alone never grants a reward or triggers a refill. After a display failure, call `load()` or `pool.preload()` when appropriate.

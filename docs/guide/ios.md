@@ -1,6 +1,6 @@
-# iOS setup with Swift Package Manager
+# iOS setup
 
-[Add the SDK](./installation.md) to the shared module. Kotlin SwiftPM Import links [MAX and Google UMP](./compatibility.md) through a local package. Keep Gradle Module Metadata enabled and link each native SDK only once.
+[Add the SDK](./installation.md) to the shared module and keep Gradle Module Metadata enabled. Kotlin SwiftPM Import supplies [MAX and Google UMP](./compatibility.md) through a generated local package. There is no need to add either SDK separately in Xcode.
 
 ## Link the shared Kotlin framework
 
@@ -24,17 +24,17 @@ cd "$SRCROOT/.."
 ./gradlew :shared:embedAndSignAppleFrameworkForXcode
 ```
 
-This example assumes `iosApp/` and `shared/` are siblings. Adjust the paths and module name to match your project. Make JDK 21 available to the Gradle build launched by Xcode.
+This example assumes `iosApp/` and `shared/` are siblings. Adjust the paths and module name to match your project. Ensure Xcode can run Gradle with your project’s JDK.
 
 ## Generate the linkage package once
 
-Close Xcode. From the project root, run the following command with your project path.
+Close Xcode and run this command from the KMP project root with your `.xcodeproj` path.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
 ```
 
-Reopen Xcode. Confirm that each app target using the SDK links `KotlinMultiplatformLinkedPackage`. Keep the generated package next to the `.xcodeproj` and commit both with the corresponding `Package.resolved` files. Repeat this step after changing native dependencies.
+Reopen Xcode and confirm that each app target using the SDK links `KotlinMultiplatformLinkedPackage`. Keep the generated package next to the `.xcodeproj` and commit both with the corresponding `Package.resolved` files. Regenerate the package when native dependencies change.
 
 ## Configure the application target
 
@@ -56,13 +56,13 @@ For the default UMP flow, set your iOS **Google application ID** in `Info.plist`
 <true/>
 ```
 
-Pass the same Google app ID to `MaxConsentConfiguration.expectedGoogleAppId` during [initialization in commonMain](./initialization.md). No second MAX initialization is needed in the app delegate.
+[Initialize MAX in commonMain](./initialization.md) only once. If you set `MaxConsentConfiguration.expectedGoogleAppId`, use the same Google app ID as in `Info.plist`.
 
 For [ATT](./consent.md), add a localized `NSUserTrackingUsageDescription`. Include the [SKAdNetwork IDs](https://support.applovin.com/en/max/ios/overview/skadnetwork) and other metadata required by the networks you enable.
 
 ## Add mediation adapters
 
-For each [enabled network](./mediation.md), add its MAX adapter repository in Xcode and link the indicated product to the app target. Choose **Exact Version** and enter the SwiftPM tag in the second column. SwiftPM resolves the network SDK.
+For each [enabled network](./mediation.md), add the adapter repository in Xcode under **File → Add Package Dependencies**. Select **Exact Version**, enter the SwiftPM tag in the second column and link the listed product to the app target. SwiftPM resolves the network SDK.
 
 | Network / SPM repository | Exact Version (SPM tag) | Adapter version | Network SDK | Product |
 | --- | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ For other versions, check the [adapter directory](https://support.applovin.com/e
 
 ## Google-mediated Native ads
 
-If Google can serve a Native placement, link the Google adapter’s `GoogleMobileAds` product to the app target. Register a factory on the main thread before the first Native preload. Use the framework’s `baseName` in place of `Shared`.
+If Google can serve a Native placement, also link the `GoogleMobileAds` product from the Google Mobile Ads package to the app target. Register a factory on the main thread before the first Native preload. Replace `Shared` with your framework’s `baseName`.
 
 ```kotlin
 // shared/src/iosMain/kotlin/GoogleNativeHost.kt

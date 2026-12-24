@@ -26,14 +26,12 @@ kotlin {
 
 `max-cmp` 已包含 `max-cmp-core`。不使用 Compose 的 KMP 项目只需在 `commonMain` 引入 `io.github.garbagecan1024:max-cmp-core:1.0.0`。
 
-Android 端自带 R8 消费规则，宿主无需为 MAX CMP 额外配置混淆规则。
-
 ## 2. 配置宿主
 
-SDK 自动引入 MAX 和 Google UMP。按需添加[中介适配器](docs/zh/guide/mediation.md)。使用默认 UMP 流程时，请为各平台的 Google 应用配置隐私消息。
+两个模块均自动引入 AppLovin MAX 和 Google UMP。按启用的广告网络添加[中介适配器](docs/zh/guide/mediation.md)。使用默认 UMP 流程时，请为各平台的 Google 应用配置隐私消息。
 
-- [Android](docs/zh/guide/android.md) 在 `Application.onCreate()` 中调用 `installMaxAndroid`，在清单的 `com.google.android.gms.ads.APPLICATION_ID` 中填写 Google 应用 ID。
-- [iOS](docs/zh/guide/ios.md) 将共享模块以静态 Framework 直接集成到 Xcode，在 `Info.plist` 中设置 `GADApplicationIdentifier`。首次构建前关闭 Xcode，按实际路径和模块名运行下方命令。
+- [Android](docs/zh/guide/android.md) 在 `shared/src/androidMain` 中封装调用 `installMaxAndroid(application)` 的函数，再从 `Application.onCreate()` 调用该函数。在清单中设置 `com.google.android.gms.ads.APPLICATION_ID`。AAR 自带 R8 消费规则，宿主无需为 MAX CMP 额外配置混淆规则。
+- [iOS](docs/zh/guide/ios.md) 将共享模块以静态 Framework 直接集成到 Xcode，在 `Info.plist` 中设置 `GADApplicationIdentifier`。Kotlin 通过生成的 Swift 包链接 MAX 和 UMP。首次构建前关闭 Xcode，按实际路径和模块名运行下方命令。
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
@@ -41,7 +39,13 @@ XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkag
 
 ## 3. 在 commonMain 展示 Banner
 
-在应用前台的根组件调用 `AppRoot`。传入 MAX SDK Key、当前平台的 Google 应用 ID 和 [MAX 广告位 ID](docs/zh/guide/placements.md)。双端可用 `MaxAdUnitIds(androidBannerId, iosBannerId)`，单端可用 `MaxAdUnitIds(android = androidBannerId)` 或 `MaxAdUnitIds(ios = iosBannerId)`。
+应用进入前台后，在导航容器外层调用 `AppRoot`。加载[测试广告](docs/zh/guide/consent.md#测试-max-广告)前，请在初始化时配置测试设备。没有 MAX SDK Key 时，可先[离线预览 Native 布局](docs/zh/guide/native-layouts.md#离线预览)。
+
+| 参数 | 传入值 |
+| --- | --- |
+| `sdkKey` | AppLovin MAX SDK Key。 |
+| `googleAppId` | 当前平台清单或 `Info.plist` 中配置的 Google 应用 ID。 |
+| `bannerIds` | [MAX Banner 广告位 ID](docs/zh/guide/placements.md)。双端使用 `MaxAdUnitIds(androidBannerId, iosBannerId)`，单端只需传入 `android = androidBannerId` 或 `ios = iosBannerId`。 |
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -64,9 +68,7 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 }
 ```
 
-每个进程[初始化](docs/zh/guide/initialization.md)一次。默认先完成 UMP 流程，允许请求广告后启动 MAX。Banner 等待请求许可和广告位可见后加载。
-
-尚未取得 MAX SDK Key 时，可[离线预览 Native 布局](docs/zh/guide/native-layouts.md)。加载[测试广告](docs/zh/guide/consent.md)需要有效的 SDK Key 和广告位 ID。
+UMP 允许请求广告后，MAX 在每个进程中[初始化](docs/zh/guide/initialization.md)一次。SDK 就绪且广告位可见时，`MaxBanner` 自动加载广告。
 
 ## 广告格式与配置
 
@@ -91,7 +93,7 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 
 <!-- sdk-version-current:end -->
 
-本仓库使用 JDK 21 运行 Gradle，Android 模块的 JVM 编译目标为 17。iOS 支持 `iosArm64` 和 `iosSimulatorArm64`。添加广告网络前请核对[工具链与适配器要求](docs/zh/guide/compatibility.md)。
+Android 编译目标为 JVM 17。iOS 支持 `iosArm64` 和 `iosSimulatorArm64`。添加广告网络前请核对[工具链与适配器要求](docs/zh/guide/compatibility.md)。
 
 MAX CMP 1.0.0 使用以下原生 SDK。
 

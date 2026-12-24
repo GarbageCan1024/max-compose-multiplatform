@@ -1,6 +1,6 @@
 # Initialization
 
-After [Android](./android.md) or [iOS](./ios.md) setup, initialize MAX once per app process. Call this `commonMain` composable above your navigation host when the app is in the foreground. Pass the MAX SDK key and the current platform’s Google application ID. The optional `expectedGoogleAppId` checks the value in the manifest or `Info.plist`.
+After [Android](./android.md) or [iOS](./ios.md) setup, initialize MAX once per process while the app is in the foreground. If you fetch the SDK key remotely, wait for a nonblank value. Put `AdsRoot` above navigation in `commonMain`. The optional `expectedGoogleAppId` checks the Google app ID in the manifest or `Info.plist`.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -28,22 +28,22 @@ fun AdsRoot(
 }
 ```
 
-The rest of your app can render while MAX CMP updates UMP, presents a form if required and checks whether ads are allowed. The default flow starts MAX only when UMP permits requests. See [consent modes and test devices](./consent.md) for alternatives.
+The app can render while [UMP](./consent.md) updates consent and displays any required form. By default, MAX starts only when UMP allows ad requests.
 
 ## When to request ads
 
-[Banner](./banner.md) and [Native](./native-layouts.md) composables observe request permission. For manual loads and [full-screen preloading](./full-screen.md), wait for both `MaxAds.state.value is MaxInitializationState.Ready` and `MaxAds.canRequestAds.value`. Permission can change after startup, for example when the user opens privacy settings.
+[Banner](./banner.md) and [Native](./native-layouts.md) observe permission automatically. For manual loads and [preloading](./full-screen.md), wait for `MaxAds.canRequestAds.value` to be true. It includes the `Ready` check and can change when privacy settings open.
 
 ## Initialization failures and retries
 
-Use `onFailure` to inspect `error.kind` and `error.message`. After resolving the issue, increment `retryKey` to retry. Outside Compose, call `MaxAds.initialize` again from a foreground coroutine.
+Inspect `error.kind` and `error.message` in `onFailure`. Once resolved, increment `retryKey` or, outside Compose, call `MaxAds.initialize` again from a foreground coroutine.
 
 | Error | What to do |
 | --- | --- |
 | `NoHost` | The SDK waited up to 2 seconds for a presenter. Retry with a resumed Activity or a single active iOS window. |
 | `Busy` | Wait for the current ad or privacy prompt to close. |
 | `Consent` | Check `MaxAds.consent.value`. Wait for permission before retrying. |
-| `Timeout` | UMP information updates time out after 20 seconds. Check connectivity. If MAX has already started, retry with the same configuration and options to continue waiting for its callback. Noninteractive MAX startup waits up to 40 seconds per call. |
+| `Timeout` | Check connectivity if the UMP update times out (20 seconds). For noninteractive MAX startup (40 seconds per call), retry with the same configuration and options to keep waiting for the original callback. |
 | `Configuration` | Check the SDK key, platform IDs and [publisher settings](./mediation.md). Once MAX accepts startup, keep the configuration and options unchanged for the process. |
 
 Interactive forms have no timeout. Keep the presenter available until the form closes.

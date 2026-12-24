@@ -1,10 +1,12 @@
 # Run the included apps
 
-These settings apply only to the repository apps. For your own KMP project, see [installation](./installation.md). Select **Native layout preview** in either app to try a layout without credentials.
+For your own KMP project, see [installation](./installation.md). The settings below apply only to the apps in this repository. Run Gradle with JDK 21 on both platforms.
+
+To try **Native layout preview**, run either app without credentials. To load test ads, provide your MAX SDK key, a MAX test device ID and an ad unit ID for the format you want to try.
 
 ## Android
 
-Run Gradle with JDK 21. Keep `sdk.dir` in the root `local.properties` and add unquoted values for the ads you want to load. Sync Gradle and run `androidApp` in Android Studio.
+Keep `sdk.dir` in the root `local.properties` and add the test settings without quotes. Sync Gradle and run `androidApp` in Android Studio.
 
 ```properties
 MAX_APP_SDK_KEY=YOUR_MAX_SDK_KEY
@@ -24,7 +26,7 @@ MAX_APP_BANNER = YOUR_IOS_BANNER_AD_UNIT_ID
 
 ## Load test ads
 
-Use the current platform’s MAX ad unit IDs. Leave unused formats empty. Separate multiple device IDs with commas.
+Use the current platform’s MAX ad unit IDs. Leave unused formats empty. Separate multiple device IDs with commas. UMP uses its own hashed device IDs.
 
 | Optional setting | Value |
 | --- | --- |
@@ -33,4 +35,4 @@ Use the current platform’s MAX ad unit IDs. Leave unused formats empty. Separa
 | `MAX_APP_UMP_APP_ID` | Google application ID (`ca-app-pub-…~…`). Leaving it empty selects `AppManaged` in these apps. |
 | `MAX_APP_UMP_TEST_DEVICE_IDS` | Hashed IDs from [UMP](./consent.md) |
 
-Rebuild and select **Initialize MAX**. The apps request ads only when MAX reports test mode. Use **Load diagnostics** to check configuration and requests.
+Rebuild and select **Initialize MAX**. If the button is missing, check `MAX_APP_SDK_KEY` and `MAX_APP_TEST_DEVICE_IDS`. The apps only request ads when MAX confirms test mode. Use **Load diagnostics** to check configuration and requests.

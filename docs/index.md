@@ -16,14 +16,15 @@ features:
     details: Choose Banner, Interstitial, Rewarded, App Open or Native ads.
   - title: Consent before ads
     details: Collect consent with UMP, offer privacy settings and request iOS tracking authorization when needed.
-  - title: Host-controlled delivery
-    details: Preload ads on demand, manage feed placements and subscribe to revenue events.
+  - title: Preloading and revenue
+    details: Preload ads, choose when to show them and track revenue for each impression.
 ---
 
 SDK version **{{ sdkVersion }}**
 
 1. [Check compatibility](./guide/compatibility.md) and [add the SDK](./guide/installation.md) to the shared module.
-2. Configure the [Android](./guide/android.md) or [iOS](./guide/ios.md) host and [test devices](./guide/consent.md).
-3. [Initialize MAX](./guide/initialization.md) and display a [Banner](./guide/banner.md) or [full-screen ad](./guide/full-screen.md).
+2. Configure your [Android](./guide/android.md) or [iOS](./guide/ios.md) app and [ad unit IDs](./guide/placements.md).
+3. Set up [consent](./guide/consent.md) and [MAX test devices](./guide/consent.md#test-max-ad-delivery) before [initialization](./guide/initialization.md).
+4. Show a [Banner](./guide/banner.md) or [full-screen ad](./guide/full-screen.md).
 
 Without a MAX SDK key, you can still [preview Native layouts offline](./guide/native-layouts.md#offline-preview).

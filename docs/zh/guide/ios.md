@@ -1,6 +1,6 @@
-# 使用 Swift Package Manager 配置 iOS
+# 配置 iOS 宿主
 
-在共享模块[引入依赖](./installation.md)后，Kotlin SwiftPM Import 会通过本地包链接 [MAX 和 Google UMP](./compatibility.md)。保留 Gradle 默认的模块元数据解析，无需在 Xcode 手动添加这两个 SDK。
+在共享模块[引入依赖](./installation.md)后，保留 Gradle 默认的模块元数据解析。Kotlin SwiftPM Import 会通过生成的本地包链接 [MAX 和 Google UMP](./compatibility.md)，无需在 Xcode 单独添加这两个 SDK。
 
 ## 链接共享 Kotlin Framework
 
@@ -24,11 +24,11 @@ cd "$SRCROOT/.."
 ./gradlew :shared:embedAndSignAppleFrameworkForXcode
 ```
 
-示例假设 `iosApp/` 与 `shared/` 同级。请按项目实际情况调整路径和模块名，并确保 Xcode 启动的 Gradle 构建可使用 JDK 21。
+示例假设 `iosApp/` 与 `shared/` 同级。请按项目实际情况调整路径和模块名，并确保 Xcode 能使用项目所需的 JDK 运行 Gradle。
 
 ## 首次生成链接包
 
-关闭 Xcode，将工程路径替换为自己的配置，在 KMP 项目根目录执行下方命令。
+关闭 Xcode，将命令中的路径替换为实际的 `.xcodeproj` 路径，在 KMP 项目根目录执行下方命令。
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
@@ -56,13 +56,13 @@ Debug 和 Release 均使用以下设置。
 <true/>
 ```
 
-在 [commonMain 初始化](./initialization.md)时，将同一 Google 应用 ID 传给 `MaxConsentConfiguration.expectedGoogleAppId`。无需在 AppDelegate 中重复初始化 MAX。
+在 [commonMain 中初始化 MAX](./initialization.md) 一次即可。如果设置了 `MaxConsentConfiguration.expectedGoogleAppId`，请传入与 `Info.plist` 中一致的 Google 应用 ID。
 
 使用 [ATT](./consent.md) 时提供本地化的 `NSUserTrackingUsageDescription`。根据所选网络的要求补充 [SKAdNetwork ID](https://support.applovin.com/en/max/ios/overview/skadnetwork) 等元数据。
 
 ## 添加中介适配器
 
-按[启用的广告网络](./mediation.md)在 Xcode 添加对应的 MAX 适配器仓库，并将表中的 Product 链接到应用 target。选择 **Exact Version**，填写第二列的 SwiftPM 标签。SwiftPM 会自动引入对应的广告网络 SDK。
+按[启用的广告网络](./mediation.md)，在 Xcode 的 **File → Add Package Dependencies** 中添加对应的适配器仓库。选择 **Exact Version**，填写第二列的 SwiftPM 标签，将表中的 Product 链接到应用 target。SwiftPM 会自动引入对应的广告网络 SDK。
 
 | 广告网络／SPM 仓库 | Exact Version（SPM 标签） | 适配器版本 | 广告网络 SDK | Product |
 | --- | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Debug 和 Release 均使用以下设置。
 
 ## Google 中介的 Native 广告
 
-Native 广告位可能返回 Google 广告时，将 Google 适配器依赖的 `GoogleMobileAds` Product 链接到应用 target。在首次 Native 预加载前，通过主线程注册视图工厂。将示例中的 `Shared` 替换为 Framework 的 `baseName`。
+如果 Native 广告位可能返回 Google 广告，还需将 Google Mobile Ads 包中的 `GoogleMobileAds` Product 链接到应用 target。首次 Native 预加载前，在主线程注册视图工厂。将示例中的 `Shared` 替换为 Framework 的 `baseName`。
 
 ```kotlin
 // shared/src/iosMain/kotlin/GoogleNativeHost.kt

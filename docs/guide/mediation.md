@@ -2,17 +2,18 @@
 
 ## Enable an ad network
 
-MAX CMP includes MAX and Google UMP. Your app adds the adapters for the networks you enable. To serve Google ads, install the Google adapter even if you already use UMP.
+Add an adapter for each network your app uses. Google UMP handles consent. Serving Google ads also requires the Google adapter.
 
 1. In the MAX dashboard, enable the network, enter its credentials and associate it with your MAX ad units.
-2. Choose an adapter compatible with the [native SDK versions](./compatibility.md). On [Android](./android.md), add the adapter and required network dependencies to the app module and complete its manifest settings. On iOS, add the [adapter package](./ios.md#add-mediation-adapters) to the app target. For Google-mediated Native ads, also configure the [Google Native container](./ios.md#google-mediated-native-ads).
-3. Use the **MAX ad unit ID** in each [shared placement](./placements.md). After initialization, call `MaxAds.showMediationDebugger()` in the foreground to check the integration. Use `MaxAds.mediatedNetworks()` and `MaxAds.adapterStartup` for in-app diagnostics.
-
-To initialize selected ad units, set `MaxStartupOptions.adUnits` for the current platform. MAX ignores this selection in test mode.
+2. Choose an adapter compatible with the [native SDK versions](./compatibility.md).
+   - [Android](./android.md) — Add the adapter and required network dependencies to the app module and complete its manifest settings.
+   - [iOS](./ios.md#add-mediation-adapters) — Link the adapter package to the app target. For Google-mediated Native ads, also configure the [Google Native container](./ios.md#google-mediated-native-ads).
+3. Use the **MAX ad unit ID** in each [shared placement](./placements.md). To initialize only selected units, pass their `MaxAdUnitIds` in `MaxStartupOptions.adUnits`. MAX ignores this selection in test mode.
+4. After initialization, call `MaxAds.showMediationDebugger()` from a foreground coroutine. Use `MaxAds.mediatedNetworks()` and `MaxAds.adapterStartup` for in-app diagnostics.
 
 ## Publisher settings
 
-**The publisher user ID is optional.** Apps without accounts can omit `publisher`. The default `userIdentifier` is `null`. If you need to associate events with a user, supply an opaque ID without personal details. Configure any audience segments at [initialization](./initialization.md).
+`publisher` is optional. Set audience segments at [initialization](./initialization.md). To associate events with a user, pass an opaque ID without personal details. Otherwise leave `userIdentifier` at its default of `null`.
 
 ```kotlin
 val configuration = MaxConfiguration(
@@ -38,9 +39,10 @@ suspend fun updateAdSettings(userId: String?, muted: Boolean): MaxRequestSetting
     )
 ```
 
-Wait for the update to finish before requesting more ads. For a batch update, check for `MaxRequestSettingsResult.Applied`. Changing the user ID or privacy choices clears cached ads and queued preloads. Refresh any account-specific adapter parameters before loading again. Rewards and revenue from an ad already showing still belong to that presentation.
+Changing the user ID or privacy choices clears cached ads and queued preloads. Rewards and revenue from an ad already showing still belong to that presentation.
 
-If you supply `MaxPrivacy`, use only choices the user has made. If an error names a missing setting, resubmit the current ID or actual privacy choices in `MaxConfiguration` before startup or `MaxAds.updateRequestSettings` after startup. Resume loading when `MaxAds.canRequestAds.value` is true.
+- Before loading again, wait for the update to finish, refresh any account-specific adapter parameters and check `MaxAds.canRequestAds.value`. For batch updates, also check for `MaxRequestSettingsResult.Applied`.
+- If a setting is missing, supply the current ID or the user’s actual privacy choices in `MaxConfiguration` before startup or `MaxAds.updateRequestSettings` after startup. Leave unspecified `MaxPrivacy` flags at `null`.
 
 ### Adapter parameters
 

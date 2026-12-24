@@ -1,10 +1,10 @@
 # Installation
 
-Check [compatibility](./compatibility.md) for your Kotlin, Compose and platform versions. You can [preview Native layouts](./native-layouts.md) without a key. To load ads, including test ads, prepare your MAX SDK key and a [MAX ad unit](./placements.md) for each platform and format.
+Check [Kotlin, Compose and platform compatibility](./compatibility.md). The examples use a KMP module named `shared`. Substitute your module name and project paths.
 
 ## Set up Gradle
 
-Add `google()` and `mavenCentral()` to `dependencyResolutionManagement.repositories` in `settings.gradle.kts`. Add one dependency to the shared module.
+Add `google()` and `mavenCentral()` to `dependencyResolutionManagement.repositories` in `settings.gradle.kts`. For Compose Multiplatform, add this dependency to `commonMain`.
 
 ```kotlin
 // shared/build.gradle.kts
@@ -15,18 +15,16 @@ kotlin {
 }
 ```
 
-`max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}` in `commonMain`.
+`max-cmp` includes `max-cmp-core`. For KMP without Compose, use only `io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}`.
 
-Both modules publish source code and an offline API reference. Extract the module’s `-javadoc.jar` and open `index.html` to browse common, Android and iOS APIs.
-
-Both modules include MAX and Google UMP. Add [mediation adapters](./mediation.md) for the networks you enable.
+Both options include MAX and Google UMP. Add [mediation adapters](./mediation.md) for the networks you enable.
 
 ## Configure the hosts
 
-For the default UMP flow, configure a privacy message for each Google app and use that platform’s Google application ID.
+For the default [UMP flow](./consent.md), configure a privacy message for each Google app and set its Google application ID on the corresponding platform.
 
-- [Android](./android.md) — Register `installMaxAndroid` in `Application.onCreate()` and set the Google application ID in the manifest. The SDK includes R8 consumer rules.
-- [iOS](./ios.md) — Integrate the static framework directly with Xcode and set `GADApplicationIdentifier` in `Info.plist`. Before the first build, close Xcode and run the following command with your own path and module name.
+- [Android](./android.md) — Call `installMaxAndroid` through the `androidMain` helper in `Application.onCreate()`. Set `com.google.android.gms.ads.APPLICATION_ID` in the manifest.
+- [iOS](./ios.md) — Integrate the static framework directly with Xcode and set `GADApplicationIdentifier` in `Info.plist`. Before the first iOS build, close Xcode and run this command from the project root.
 
 ```sh
 XCODEPROJ_PATH="$PWD/iosApp/YourApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage
@@ -36,4 +34,4 @@ Reopen Xcode and check that the app target links `KotlinMultiplatformLinkedPacka
 
 ## Load an ad
 
-Configure [test devices](./consent.md) before [initializing MAX](./initialization.md). Use a [Banner](./banner.md) to check your first placement.
+You can [preview Native layouts](./native-layouts.md) without a key. To load test ads, configure [test devices](./consent.md), [initialize MAX](./initialization.md) with your MAX SDK key and create a [placement](./placements.md) with a MAX ad unit ID for the current platform and format. Try a [Banner](./banner.md) in Compose or an [interstitial](./full-screen.md) with either module.

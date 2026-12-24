@@ -1,10 +1,10 @@
 # Android setup
 
-After [adding the SDK](./installation.md) to `shared`, make sure the Android app depends on that module with `implementation(project(":shared"))`. Gradle resolves MAX and Google UMP automatically.
+After [adding the SDK](./installation.md) to `shared`, include `implementation(project(":shared"))` in the Android app’s dependencies. Gradle resolves MAX and Google UMP automatically.
 
 ## Set the JVM target
 
-This repository runs Gradle on JDK 21. Set both Java and Kotlin compilation targets to 17 in the Android app.
+Set the Android app’s Java and Kotlin compilation targets to 17.
 
 ```kotlin
 // androidApp/build.gradle.kts
@@ -25,7 +25,7 @@ In a shared module using `com.android.kotlin.multiplatform.library`, set `compil
 
 ## Register the Android lifecycle
 
-Expose a function in `shared/src/androidMain` so the app can register its `Application` without a direct SDK dependency. Replace `com.example.app` throughout with your package name.
+Expose this function in `shared/src/androidMain` so the app can register its `Application` without a direct SDK dependency. Replace `com.example.app` with your package name.
 
 ```kotlin
 // shared/src/androidMain/kotlin/com/example/app/AndroidHost.kt
@@ -57,7 +57,7 @@ class AdsApplication : Application() {
 
 ## Configure the manifest
 
-Merge the application class into `AndroidManifest.xml`. For the default UMP flow, set the Google application ID for Android and pass the same value to `MaxConsentConfiguration.expectedGoogleAppId`.
+Register your application class in `AndroidManifest.xml`. For the default UMP flow, set the Google application ID for Android. If you use `MaxConsentConfiguration.expectedGoogleAppId`, pass the same ID.
 
 ```xml
 <application android:name="com.example.app.AdsApplication">
@@ -71,4 +71,4 @@ Add [mediation adapters](./mediation.md) and any advertising ID dependencies or 
 
 ## R8 obfuscation
 
-Both SDK AARs retain their original class names and include consumer rules. Gradle merges them when the app enables R8. No extra MAX CMP rules are required. Check the requirements of any additional mediation adapters.
+Both SDK AARs ship unobfuscated with R8 consumer rules. Gradle merges the rules automatically when your app enables R8. Only add rules required by your mediation adapters.

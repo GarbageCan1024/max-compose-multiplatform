@@ -4,7 +4,7 @@
 
 ## 设置 JVM 目标版本
 
-本仓库使用 JDK 21 运行 Gradle。请将 Android 应用的 Java 和 Kotlin 编译目标都设为 17。
+将 Android 应用的 Java 和 Kotlin 编译目标都设为 17。
 
 ```kotlin
 // androidApp/build.gradle.kts
@@ -57,7 +57,7 @@ class AdsApplication : Application() {
 
 ## 配置应用清单
 
-在 `AndroidManifest.xml` 中注册实际使用的应用类。使用默认 UMP 流程时，填写 Android 的 Google 应用 ID，并将相同的值传给 `MaxConsentConfiguration.expectedGoogleAppId`。
+在 `AndroidManifest.xml` 中注册实际使用的应用类。使用默认 UMP 流程时，填写 Android 的 Google 应用 ID。如果设置了 `MaxConsentConfiguration.expectedGoogleAppId`，请传入同一个 ID。
 
 ```xml
 <application android:name="com.example.app.AdsApplication">
@@ -71,4 +71,4 @@ class AdsApplication : Application() {
 
 ## R8 混淆
 
-两个 AAR 保留原始类名，自带 R8 消费规则。宿主开启 R8 后，Gradle 会自动合并规则，无需为 MAX CMP 额外配置。中介适配器请按各广告网络的要求配置。
+两个 AAR 均未预混淆，自带 R8 消费规则。宿主开启 R8 后，Gradle 会自动合并规则，无需为 MAX CMP 额外配置。中介适配器请按各广告网络的要求配置。
