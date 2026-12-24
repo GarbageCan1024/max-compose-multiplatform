@@ -29,9 +29,18 @@ local.properties
 iosApp/Local.xcconfig
 .env
 .env.*
+*.env
 !.env.example
 
 # Publishing credentials and signing material
+.m2/
+.gnupg/
+/settings.xml
+/settings-security.xml
+.mvn/settings.xml
+.mvn/settings-security.xml
+sonatype-token.txt
+maven-central-token.txt
 credentials.properties
 secrets.properties
 maven-central.properties
@@ -51,6 +60,7 @@ key.properties
 *.key
 *.pem
 *.gpg
+*.pgp
 *.asc
 
 # Documentation tooling and generated site
