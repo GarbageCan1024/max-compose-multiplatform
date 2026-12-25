@@ -70,6 +70,15 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 
 MAX [initializes](docs/guide/initialization.md) once per process after UMP allows ad requests. A visible `MaxBanner` loads automatically when the SDK is ready.
 
+## Android-only apps
+
+For a Kotlin Android app, put one dependency from step 1 in the regular `dependencies` block of `app/build.gradle.kts`. You can skip the KMP plugin, `shared` module and iOS setup.
+
+- **Jetpack Compose** — Use `max-cmp` for `MaxBanner` and `MaxNativeAd`. The example above accepts `MaxAdUnitIds(android = bannerId)`.
+- **XML/View** — Use `max-cmp-core` for full-screen ads and `openMaxBannerController` without Compose. For Native ads, see the [View integration options](docs/guide/android.md#native-ads-in-xml).
+
+Call `installMaxAndroid(this)` directly in `Application.onCreate()`. Follow the [Android-only guide](docs/guide/android.md#android-only-apps) for manifest setup, foreground initialization and view cleanup.
+
 ## Ad formats and settings
 
 | Format | Shared API |

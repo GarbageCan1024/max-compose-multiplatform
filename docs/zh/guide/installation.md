@@ -2,6 +2,8 @@
 
 先核对 [Kotlin、Compose 和平台兼容版本](./compatibility.md)。示例中的 KMP 共享模块名为 `shared`，请替换为自己的模块名和工程路径。
 
+仅开发原生 Android 应用时，直接查看 [Jetpack Compose 或 XML/View 接入说明](./android.md#原生-android-项目)。
+
 ## 配置 Gradle
 
 在 `settings.gradle.kts` 的 `dependencyResolutionManagement.repositories` 中添加 `google()` 和 `mavenCentral()`。使用 Compose Multiplatform 时，在 `commonMain` 引入以下依赖。

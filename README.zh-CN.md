@@ -70,6 +70,15 @@ fun AppRoot(sdkKey: String, googleAppId: String, bannerIds: MaxAdUnitIds) {
 
 UMP 允许请求广告后，MAX 在每个进程中[初始化](docs/zh/guide/initialization.md)一次。SDK 就绪且广告位可见时，`MaxBanner` 自动加载广告。
 
+## 原生 Android 项目
+
+使用 Kotlin 的原生 Android 应用，直接在 `app/build.gradle.kts` 的 `dependencies` 中引入第 1 步的一个依赖即可。无需 KMP 插件、`shared` 模块或 iOS 配置。
+
+- **Jetpack Compose** — 选择 `max-cmp`，可使用 `MaxBanner` 和 `MaxNativeAd`。上例的广告位参数只需传 `MaxAdUnitIds(android = bannerId)`。
+- **XML/View** — 选择 `max-cmp-core`，无需 Compose 即可使用全屏广告和 `openMaxBannerController`。展示 Native 广告可参考 [XML 中的 Native 广告](docs/zh/guide/android.md#xml-中的-native-广告)。
+
+在 `Application.onCreate()` 中直接调用 `installMaxAndroid(this)`。清单配置、前台初始化和视图释放请见[原生 Android 接入指南](docs/zh/guide/android.md#原生-android-项目)。
+
 ## 广告格式与配置
 
 | 广告格式 | 共享 API |

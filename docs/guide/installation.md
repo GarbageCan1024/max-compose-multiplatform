@@ -2,6 +2,8 @@
 
 Check [Kotlin, Compose and platform compatibility](./compatibility.md). The examples use a KMP module named `shared`. Substitute your module name and project paths.
 
+Building a Kotlin Android app without KMP? Follow the [Jetpack Compose or XML/View setup](./android.md#android-only-apps).
+
 ## Set up Gradle
 
 Add `google()` and `mavenCentral()` to `dependencyResolutionManagement.repositories` in `settings.gradle.kts`. For Compose Multiplatform, add this dependency to `commonMain`.

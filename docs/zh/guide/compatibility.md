@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | {{ sdkVersion }} | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
-- SDK 使用 kotlinx.coroutines `1.11.0`。只有 `max-cmp` 需要 Compose Multiplatform。使用 Compose 时，Compose Compiler Gradle 插件版本应与 Kotlin 一致。
+- SDK 使用 kotlinx.coroutines `1.11.0`。只有 `max-cmp` 依赖 Compose。Compose Compiler Gradle 插件版本应与 Kotlin 一致。[原生 Android 项目](./android.md#原生-android-项目)可直接使用 Jetpack Compose，无需应用 Compose Multiplatform 插件。
 - [Android](./android.md) 的 Java 和 Kotlin 编译目标均为 JVM 17。
 - [iOS](./ios.md) 支持 `iosArm64` 和 `iosSimulatorArm64`。按 [Kotlin 兼容指南](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)选择 Xcode，并安装配套的 iOS 平台组件。
 

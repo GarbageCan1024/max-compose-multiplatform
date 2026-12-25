@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | {{ sdkVersion }} | 2.5.0 | 1.12.0 | API 26 | 15.0 |
 
-- The SDK uses kotlinx.coroutines `1.11.0`. Only `max-cmp` requires Compose Multiplatform. For Compose, match the Compose Compiler Gradle plugin version to Kotlin.
+- The SDK uses kotlinx.coroutines `1.11.0`. Only `max-cmp` depends on Compose. Match the Compose Compiler Gradle plugin version to Kotlin. [Android-only apps](./android.md#android-only-apps) can use Jetpack Compose without applying the Compose Multiplatform plugin.
 - [Android](./android.md) targets JVM 17 for both Java and Kotlin.
 - [iOS](./ios.md) supports `iosArm64` and `iosSimulatorArm64`. Choose Xcode using the [Kotlin compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) and install its iOS platform components.
 
