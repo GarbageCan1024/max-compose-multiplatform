@@ -15,6 +15,11 @@ spec.loader.exec_module(versioning)
 
 
 class VersionManagementTest(unittest.TestCase):
+    site_pages = tuple(
+        f"{site}/{page}" for site in ("docs", "docs/zh")
+        for page in ("index.md", "guide/android.md", "guide/installation.md", "guide/compatibility.md")
+    )
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix="max-cmp-version-test-")
         self.addCleanup(self.directory.cleanup)
@@ -22,7 +27,7 @@ class VersionManagementTest(unittest.TestCase):
         for name in (
             "gradle.properties", "README.md", "README.zh-CN.md", "settings.gradle.kts",
             "androidApp/build.gradle.kts", "iosApp/AdConfiguration.xcconfig",
-            "iosApp/MaxCmpApp.xcodeproj/project.pbxproj",
+            "iosApp/MaxCmpApp.xcodeproj/project.pbxproj", *self.site_pages,
         ):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -41,21 +46,30 @@ class VersionManagementTest(unittest.TestCase):
         versions = dict(re.findall(r'^([\w-]+)\s*=\s*"([^"]+)"', catalog, re.MULTILINE))
         for name in ("README.md", "README.zh-CN.md", "docs/guide/compatibility.md", "docs/zh/guide/compatibility.md"):
             with self.subTest(page=name):
-                sdk = "{{ sdkVersion }}" if name.startswith("docs/") else self.current
-                row = f"| {sdk} | {versions['kotlin']} | {versions['compose']} |"
+                row = f"| {self.current} | {versions['kotlin']} | {versions['compose']} |"
                 contents = (ROOT / name).read_text(encoding="utf-8")
                 self.assertIn(row, contents)
                 for platform in ("Android", "iOS"):
                     suffix = platform.lower()
                     self.assertIn(f"| {platform} | {versions['max-' + suffix]} | {versions['ump-' + suffix]} |", contents)
 
-    def test_upgrade_updates_both_readmes_and_ios_without_touching_build_numbers_or_tools(self):
+    def test_upgrade_updates_docs_readmes_and_ios_without_touching_build_numbers_or_tools(self):
         independent = ["settings.gradle.kts", "androidApp/build.gradle.kts", "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"]
         before = {name: (self.root / name).read_bytes() for name in independent}
         self.bump()
         changed = versioning.synchronize(self.root, write=True)
-        self.assertEqual({"README.md", "README.zh-CN.md", "iosApp/Version.xcconfig"},
+        self.assertEqual({"README.md", "README.zh-CN.md", "iosApp/Version.xcconfig", *self.site_pages},
                          {str(path.relative_to(self.root)) for path in changed})
+        for name in self.site_pages:
+            with self.subTest(page=name):
+                text = (self.root / name).read_text()
+                if name.endswith("index.md"):
+                    self.assertIn(f"**{self.next}**", text)
+                elif name.endswith("compatibility.md"):
+                    self.assertIn(f"| {self.next} |", text)
+                else:
+                    for module in ("max-cmp", "max-cmp-core"):
+                        self.assertIn(f"io.github.garbagecan1024:{module}:{self.next}", text)
         for name in ("README.md", "README.zh-CN.md"):
             text = (self.root / name).read_text()
             self.assertIn("max-cmp:" + self.next, text)
@@ -76,6 +90,43 @@ class VersionManagementTest(unittest.TestCase):
         with self.assertRaisesRegex(versioning.VersionError, "syncVersion"):
             versioning.synchronize(self.root)
         self.assertEqual(before, (self.root / "README.md").read_bytes())
+
+    def test_check_detects_stale_android_example_and_sync_repairs_it(self):
+        path = self.root / "docs/zh/guide/android.md"
+        original = path.read_text()
+        for invalid in (self.next, "{{ sdkVersion }}"):
+            with self.subTest(version=invalid):
+                stale = original.replace("max-cmp-core:" + self.current, "max-cmp-core:" + invalid)
+                path.write_text(stale)
+                with self.assertRaisesRegex(versioning.VersionError, "android.md"):
+                    versioning.synchronize(self.root)
+                self.assertEqual(stale, path.read_text())
+                self.assertEqual([path], versioning.synchronize(self.root, write=True))
+                self.assertEqual(original, path.read_text())
+
+    def test_missing_module_aborts_before_updating_other_files(self):
+        path = self.root / "docs/guide/installation.md"
+        path.write_text(path.read_text().replace("max-cmp-core:", "max-cmp:"))
+        before = (self.root / "README.md").read_bytes()
+        self.bump()
+        with self.assertRaisesRegex(versioning.VersionError, "installation.md.*max-cmp-core"):
+            versioning.synchronize(self.root, write=True)
+        self.assertEqual(before, (self.root / "README.md").read_bytes())
+
+    def test_new_guide_syncs_only_sdk_coordinates(self):
+        path = self.root / "docs/guide/extra.md"
+        example = 'implementation("io.github.garbagecan1024:max-cmp:' + self.current + '")'
+        other = 'implementation("com.example:library:' + self.current + '")'
+        path.write_text(example + "\n" + other)
+        self.bump()
+        versioning.synchronize(self.root, write=True)
+        self.assertEqual(example.replace(self.current, self.next) + "\n" + other, path.read_text())
+
+    def test_invalid_coordinate_cannot_pass_as_a_version_prefix(self):
+        path = self.root / "docs/guide/android.md"
+        path.write_text(path.read_text().replace("max-cmp:" + self.current, "max-cmp:" + self.current + ".1"))
+        with self.assertRaisesRegex(versioning.VersionError, "invalid max-cmp Maven version"):
+            versioning.synchronize(self.root)
 
     def test_missing_generated_ios_file_is_reported_and_can_be_regenerated(self):
         generated = self.root / "iosApp/Version.xcconfig"
@@ -109,18 +160,21 @@ class VersionManagementTest(unittest.TestCase):
         self.assertEqual(before, (self.root / "README.md").read_bytes())
 
     def test_historical_compatibility_rows_and_third_party_versions_are_preserved(self):
-        path = self.root / "README.md"
+        paths = [self.root / name for name in ("README.md", "docs/zh/guide/compatibility.md")]
         historical = "| 0.9.0 | 2.3.20 | 1.11.1 | API 26 | 15.0 |"
-        native_rows = [line for line in path.read_text().splitlines() if line.startswith(("| Android |", "| iOS |"))]
-        self.assertEqual(2, len(native_rows))
-        path.write_text(path.read_text().replace("<!-- sdk-version-current:end -->",
-                                                "<!-- sdk-version-current:end -->\n" + historical))
+        native_rows = {}
+        for path in paths:
+            native_rows[path] = [line for line in path.read_text().splitlines() if line.startswith(("| Android |", "| iOS |"))]
+            self.assertEqual(2, len(native_rows[path]))
+            path.write_text(path.read_text().replace("<!-- sdk-version-current:end -->",
+                                                    "<!-- sdk-version-current:end -->\n" + historical))
         self.bump()
         versioning.synchronize(self.root, write=True)
-        text = path.read_text()
-        self.assertIn(historical, text)
-        for row in native_rows:
-            self.assertIn(row, text)
+        for path in paths:
+            text = path.read_text()
+            self.assertIn(historical, text)
+            for row in native_rows[path]:
+                self.assertIn(row, text)
 
     def test_ios_project_cannot_override_the_generated_marketing_version(self):
         path = self.root / "iosApp/MaxCmpApp.xcodeproj/project.pbxproj"

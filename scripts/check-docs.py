@@ -110,10 +110,14 @@ def check_site(site, base, version):
         installation = site / (prefix + "guide/installation.html")
         if base + "api/index.html" not in pages[installation.resolve()].links:
             raise ValueError(f"{installation}: missing API reference link")
+        for path in (installation, site / (prefix + "guide/android.html")):
+            fragments = pages[path.resolve()].text
+            text = "".join(fragments)
+            for module in ("max-cmp", "max-cmp-core"):
+                coordinate = f"io.github.garbagecan1024:{module}:{version}"
+                if coordinate not in fragments and f'implementation("{coordinate}")' not in text:
+                    raise ValueError(f"{path}: wrong rendered {module} version")
         text = "".join(pages[installation.resolve()].text)
-        for module in ("max-cmp", "max-cmp-core"):
-            if f"io.github.garbagecan1024:{module}:{version}" not in text:
-                raise ValueError(f"{installation}: wrong rendered {module} version")
         if "XCODEPROJ_PATH=" not in text or ":shared:integrateLinkagePackage" not in text:
             raise ValueError(f"{installation}: expected automatic iOS linkage via Kotlin")
     print(f"Checked {len(pages)} HTML pages: internal links, assets, anchors and SDK {version} examples.")

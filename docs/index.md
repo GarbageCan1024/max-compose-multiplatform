@@ -20,7 +20,7 @@ features:
     details: Preload ads, choose when to show them and track revenue for each impression.
 ---
 
-SDK version **{{ sdkVersion }}**
+SDK version **1.0.1**
 
 1. [Check compatibility](./guide/compatibility.md) and [add the SDK](./guide/installation.md) to the shared module.
 2. Configure your [Android](./guide/android.md) or [iOS](./guide/ios.md) app and [ad unit IDs](./guide/placements.md).

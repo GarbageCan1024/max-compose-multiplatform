@@ -13,16 +13,3 @@ export function readSdkVersion(propertiesPath) {
   }
   return version
 }
-
-export function renderSdkVersion(markdown, version) {
-  return markdown.replace(/\{\{\s*sdkVersion\s*\}\}/g, version)
-}
-
-export function sdkVersionPlugin(version) {
-  return (markdown) => {
-    // Run before Markdown parsing so code fences, inline code and search agree.
-    markdown.core.ruler.before('normalize', 'sdk-version', (state) => {
-      state.src = renderSdkVersion(state.src, version)
-    })
-  }
-}

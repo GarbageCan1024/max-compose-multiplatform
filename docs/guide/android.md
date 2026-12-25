@@ -87,13 +87,13 @@ In `app/build.gradle.kts`, add one dependency to the app’s regular `dependenci
 
 ```kotlin [Jetpack Compose]
 dependencies {
-    implementation("io.github.garbagecan1024:max-cmp:{{ sdkVersion }}")
+    implementation("io.github.garbagecan1024:max-cmp:1.0.1")
 }
 ```
 
 ```kotlin [XML/View]
 dependencies {
-    implementation("io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}")
+    implementation("io.github.garbagecan1024:max-cmp-core:1.0.1")
 }
 ```
 

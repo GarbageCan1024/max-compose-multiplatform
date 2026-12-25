@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { readSdkVersion, renderSdkVersion } from '../../docs/.vitepress/sdk-version.mjs'
+import { readSdkVersion } from '../../docs/.vitepress/sdk-version.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -27,13 +27,25 @@ test('site rejects missing, duplicate, prefixed and suffixed SDK versions', (t) 
   }
 })
 
-test('version substitution covers inline text and copyable dependency code fences', () => {
-  const markdown = '**{{ sdkVersion }}**\n```kotlin\nimplementation("io.github.garbagecan1024:max-cmp:{{ sdkVersion }}")\n```\nMAX 13.7.0 / UMP 3.1.0'
-  const rendered = renderSdkVersion(markdown, '1.0.1')
-  assert.ok(rendered.includes('**1.0.1**'))
-  assert.ok(rendered.includes('max-cmp:1.0.1"'))
-  assert.ok(rendered.includes('MAX 13.7.0 / UMP 3.1.0'))
-  assert.ok(!rendered.includes('{{'))
+test('source Markdown shows the current SDK version without a site build', () => {
+  const version = readSdkVersion(join(root, 'gradle.properties'))
+  for (const [prefix, label] of [['docs', 'SDK version'], ['docs/zh', 'SDK 版本']]) {
+    const home = readFileSync(join(root, prefix, 'index.md'), 'utf8')
+    assert.ok(home.includes(`${label} **${version}**`), prefix)
+    const table = readFileSync(join(root, prefix, 'guide/compatibility.md'), 'utf8')
+    assert.equal(table.match(/^\| MAX CMP \|.*\n.*\n\| ([^|]+?) \|/m)?.[1], version, prefix)
+    for (const guide of ['installation.md', 'android.md']) {
+      const path = join(root, prefix, 'guide', guide)
+      const text = readFileSync(path, 'utf8')
+      for (const module of ['max-cmp', 'max-cmp-core']) {
+        const coordinate = `io.github.garbagecan1024:${module}:${version}`
+        const example = guide === 'installation.md' && module === 'max-cmp-core'
+          ? `\`${coordinate}\``
+          : `implementation("${coordinate}")`
+        assert.ok(text.includes(example), path)
+      }
+    }
+  }
 })
 
 test('English and Chinese guides have matching routes and nonempty content', () => {
@@ -52,20 +64,18 @@ test('English and Chinese guides have matching routes and nonempty content', () 
   }
 })
 
-test('both languages use the published SDK and Kotlin linkage task', () => {
+test('both languages use Kotlin linkage and contain no SDK placeholders', () => {
   for (const prefix of ['docs', 'docs/zh']) {
     const installation = readFileSync(join(root, prefix, 'guide/installation.md'), 'utf8')
-    assert.equal((installation.match(/max-cmp(?:-core)?:\{\{ sdkVersion \}\}/g) || []).length, 2)
     const ios = readFileSync(join(root, prefix, 'guide/ios.md'), 'utf8')
     for (const page of [installation, ios]) {
       assert.ok(page.includes(':shared:integrateLinkagePackage'))
       assert.ok(page.includes('XCODEPROJ_PATH='))
     }
-    assert.ok(readFileSync(join(root, prefix, 'guide/compatibility.md'), 'utf8').includes('| {{ sdkVersion }} |'))
     const files = [join(root, prefix, 'index.md'), ...readdirSync(join(root, prefix, 'guide')).map((name) => join(root, prefix, 'guide', name))]
     for (const path of files) {
       const text = readFileSync(path, 'utf8')
-      assert.doesNotMatch(text, /io\.github\.garbagecan1024:max-cmp(?:-core)?:\d/)
+      assert.doesNotMatch(text, /\{\{\s*sdkVersion\s*\}\}/, path)
       assert.doesNotMatch(text, /id\("dev\.garbage\.max\.cmp\./)
       assert.doesNotMatch(text, /MAX CMP \d+\.\d+\.\d+/)
     }

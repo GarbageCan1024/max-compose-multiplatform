@@ -1,8 +1,12 @@
 # 兼容版本
 
+<!-- sdk-version-current:start -->
+
 | MAX CMP | Kotlin | Compose Multiplatform | Android 最低版本 | iOS 最低版本 |
 | --- | --- | --- | --- | --- |
-| {{ sdkVersion }} | 2.5.0 | 1.12.0 | API 26 | 15.0 |
+| 1.0.1 | 2.5.0 | 1.12.0 | API 26 | 15.0 |
+
+<!-- sdk-version-current:end -->
 
 - SDK 使用 kotlinx.coroutines `1.11.0`。只有 `max-cmp` 依赖 Compose。Compose Compiler Gradle 插件版本应与 Kotlin 一致。[原生 Android 项目](./android.md#原生-android-项目)可直接使用 Jetpack Compose，无需应用 Compose Multiplatform 插件。
 - [Android](./android.md) 的 Java 和 Kotlin 编译目标均为 JVM 17。

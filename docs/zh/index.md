@@ -20,7 +20,7 @@ features:
     details: 按需预加载广告，自行选择展示时机，跟踪每次曝光带来的收入。
 ---
 
-SDK 版本 **{{ sdkVersion }}**
+SDK 版本 **1.0.1**
 
 1. [核对兼容版本](./guide/compatibility.md)，在共享模块中[引入依赖](./guide/installation.md)。
 2. 配置 [Android](./guide/android.md) 或 [iOS](./guide/ios.md) 宿主，填写[广告位 ID](./guide/placements.md)。

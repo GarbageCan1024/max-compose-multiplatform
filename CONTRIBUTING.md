@@ -73,7 +73,7 @@ Follow the [installation guide](docs/guide/installation.md) with the version in 
 
 ### Documentation
 
-Keep the English and Chinese READMEs and guides in sync. Describe how to use the current SDK and its limits. Put change history and test results in the PR. Use `{{ sdkVersion }}` for SDK versions in site Markdown.
+Keep the English and Chinese READMEs and guides in sync. Describe how to use the current SDK and its limits. Put change history and test results in the PR. Use literal SDK versions in Markdown so dependency examples work when copied from GitHub.
 
 Preview the site with Node.js 24 and Python 3.
 
@@ -95,7 +95,7 @@ Edit `VERSION_NAME` in [gradle.properties](gradle.properties). Android `versionC
 ./gradlew checkVersionConsistency testVersionManagement
 ```
 
-Include both updated READMEs and `iosApp/Version.xcconfig` in the same commit.
+Commit the updated READMEs, English and Chinese documentation, and `iosApp/Version.xcconfig` together. Keep the current compatibility table between the `sdk-version-current` markers so version sync preserves historical entries.
 
 ## Submit a pull request
 

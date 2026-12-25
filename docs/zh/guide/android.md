@@ -87,13 +87,13 @@ class AdsApplication : Application() {
 
 ```kotlin [Jetpack Compose]
 dependencies {
-    implementation("io.github.garbagecan1024:max-cmp:{{ sdkVersion }}")
+    implementation("io.github.garbagecan1024:max-cmp:1.0.1")
 }
 ```
 
 ```kotlin [XML/View]
 dependencies {
-    implementation("io.github.garbagecan1024:max-cmp-core:{{ sdkVersion }}")
+    implementation("io.github.garbagecan1024:max-cmp-core:1.0.1")
 }
 ```
 

@@ -40,7 +40,7 @@ tasks.register("publishLocalM2") {
 
 val syncVersion = tasks.register<Exec>("syncVersion") {
     group = "versioning"
-    description = "Synchronizes README examples and iOS marketing version from root VERSION_NAME."
+    description = "Synchronizes the READMEs, documentation and iOS marketing version from root VERSION_NAME."
     workingDir(rootDir)
     commandLine("python3", "scripts/versioning.py", "sync")
 }

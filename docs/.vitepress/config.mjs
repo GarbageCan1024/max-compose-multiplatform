@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
-import { readSdkVersion, sdkVersionPlugin } from './sdk-version.mjs'
+import { readSdkVersion } from './sdk-version.mjs'
 
 const version = readSdkVersion(fileURLToPath(new URL('../../gradle.properties', import.meta.url)))
 const repository = process.env.GITHUB_REPOSITORY || 'GarbageCan1024/max-compose-multiplatform'
@@ -110,6 +110,5 @@ export default defineConfig({
   },
   markdown: {
     languageAlias: { xcconfig: 'ini' },
-    config: (markdown) => markdown.use(sdkVersionPlugin(version)),
   },
 })
